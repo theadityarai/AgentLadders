@@ -72,6 +72,13 @@ export function checkRateLimit(key: string, options: RateLimitOptions): RateLimi
 }
 
 /**
+ * Reset a rate limit bucket after successful authentication.
+ */
+export function clearRateLimit(key: string): void {
+  rateLimitStore.delete(key);
+}
+
+/**
  * Extract client IP from Next.js request headers.
  */
 export function getClientIp(req: Request): string {

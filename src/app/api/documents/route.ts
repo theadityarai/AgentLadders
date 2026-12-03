@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
+import { getDb, saveDb, archiveDeletedRecord } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { canMutateCRMRecords } from '@/lib/rbac';
@@ -90,8 +90,20 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing document id' }, { status: 400 });
 
   if (db.documents) {
-    db.documents = db.documents.filter(d => !(d.id === id && d.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.documents.find(d => d.id === id && d.agencyId === user.agencyId);
+    if (deleted) {
+      db.documents = db.documents.filter(d => !(d.id === id && d.agencyId === user.agencyId));
+      archiveDeletedRecord(db, {
+        agencyId: user.agencyId,
+        userId: user.id,
+        userName: user.name,
+        entityType: 'Document',
+        originalId: deleted.id,
+        name: deleted.name,
+        record: deleted
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

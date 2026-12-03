@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { getDb, saveDb, generateDummyDataForAgency, archiveDeletedRecord } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
@@ -122,8 +122,20 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing client id' }, { status: 400 });
 
   if (db.clients) {
-    db.clients = db.clients.filter(c => !(c.id === id && c.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.clients.find(c => c.id === id && c.agencyId === user.agencyId);
+    if (deleted) {
+      db.clients = db.clients.filter(c => !(c.id === id && c.agencyId === user.agencyId));
+      archiveDeletedRecord(db, {
+        agencyId: user.agencyId,
+        userId: user.id,
+        userName: user.name,
+        entityType: 'Client',
+        originalId: deleted.id,
+        name: deleted.name,
+        record: deleted
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

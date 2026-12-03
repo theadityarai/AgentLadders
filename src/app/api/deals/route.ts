@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { getDb, saveDb, generateDummyDataForAgency, archiveDeletedRecord } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
@@ -136,8 +136,20 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing deal id' }, { status: 400 });
 
   if (db.deals) {
-    db.deals = db.deals.filter(d => !(d.id === id && d.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.deals.find(d => d.id === id && d.agencyId === user.agencyId);
+    if (deleted) {
+      db.deals = db.deals.filter(d => !(d.id === id && d.agencyId === user.agencyId));
+      archiveDeletedRecord(db, {
+        agencyId: user.agencyId,
+        userId: user.id,
+        userName: user.name,
+        entityType: 'Deal',
+        originalId: deleted.id,
+        name: deleted.title,
+        record: deleted
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

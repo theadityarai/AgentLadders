@@ -3,9 +3,10 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import { getDb, saveDb } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, clearRateLimit } from '@/lib/rate-limit';
 import { verifyTOTP } from '@/lib/totp';
 import { generateSecureId } from '@/lib/sanitize';
+import { shouldUseSecureCookies } from '@/lib/auth-cookie';
 
 const FALLBACK_SECRET = 'agentladders-secret-production-key-998877665544332211';
 
@@ -48,6 +49,8 @@ export const authOptions: NextAuthOptions = {
         if (!isValid) {
           throw new Error('Invalid credentials');
         }
+
+        clearRateLimit(rateLimitKey);
 
         // Verify agency status for non-superadmin users
         const isSuperAdmin = user.role === 'SUPER_ADMIN' || user.email === 'aditya@agentladders.com' || user.email === 'admin@agentladders.com';
@@ -127,7 +130,7 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: 7 * 24 * 60 * 60, // 7 days session lifetime
   },
-  useSecureCookies: process.env.NODE_ENV === 'production' || (process.env.NEXTAUTH_URL ? process.env.NEXTAUTH_URL.startsWith('https://') : false),
+  useSecureCookies: shouldUseSecureCookies(),
   callbacks: {
     async redirect({ url, baseUrl }) {
       // Prevent Open Redirect phishing attacks

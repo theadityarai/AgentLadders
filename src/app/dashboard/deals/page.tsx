@@ -309,6 +309,12 @@ export default function DealsPage() {
     setShowModal(true);
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
+      handleOpenAdd();
+    }
+  }, [handleOpenAdd]);
+
   const handleOpenEdit = useCallback((deal: Deal) => {
     setEditingDeal(deal);
     const initialProps = Array.isArray(deal.properties) && deal.properties.length > 0
@@ -325,6 +331,12 @@ export default function DealsPage() {
     });
     setShowModal(true);
   }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
+      handleOpenAdd();
+    }
+  }, [handleOpenAdd]);
 
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingDeal) return;

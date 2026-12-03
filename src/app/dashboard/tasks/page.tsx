@@ -167,6 +167,18 @@ export default function TasksPage() {
 
     loadTasks();
     loadCRMContext();
+
+    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
+      setEditingTask(null);
+      setForm({
+        ...initialForm,
+        dueDate: new Date().toISOString().split('T')[0],
+        category: TASK_CATEGORIES[0],
+        priority: 'High',
+        status: 'Pending'
+      });
+      setShowModal(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -184,7 +196,10 @@ export default function TasksPage() {
     setEditingTask(null);
     setForm({
       ...initialForm,
-      category: presetCategory || 'Follow-up Call'
+      dueDate: new Date().toISOString().split('T')[0],
+      category: presetCategory || TASK_CATEGORIES[0],
+      priority: 'High',
+      status: taskStatuses[0] || 'Pending'
     });
     setShowModal(true);
   };
@@ -195,7 +210,7 @@ export default function TasksPage() {
       title: task.title || '',
       assignedTo: task.assignedTo || 'Marcus Vance',
       dueDate: task.dueDate || new Date().toISOString().split('T')[0],
-      category: task.category || 'Follow-up Call',
+      category: task.category || TASK_CATEGORIES[0],
       priority: task.priority || 'High',
       relatedTo: task.relatedTo || '',
       phone: task.phone || '',

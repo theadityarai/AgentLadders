@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { getDb, saveDb, generateDummyDataForAgency, archiveDeletedRecord } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId, generateSecureToken } from '@/lib/sanitize';
@@ -170,8 +170,20 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing property id' }, { status: 400 });
 
   if (db.properties) {
-    db.properties = db.properties.filter(p => !(p.id === id && p.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.properties.find(p => p.id === id && p.agencyId === user.agencyId);
+    if (deleted) {
+      db.properties = db.properties.filter(p => !(p.id === id && p.agencyId === user.agencyId));
+      archiveDeletedRecord(db, {
+        agencyId: user.agencyId,
+        userId: user.id,
+        userName: user.name,
+        entityType: 'Property',
+        originalId: deleted.id,
+        name: deleted.title,
+        record: deleted
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

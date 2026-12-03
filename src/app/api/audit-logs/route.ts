@@ -36,15 +36,17 @@ export async function POST(req: Request) {
     }
 
     const item = db.recycleBin[itemIndex];
-    // Restore entity to its corresponding collection
+    // Restore entity to its corresponding collection without duplicating if already present
     if (item.entityType === 'Lead' && db.leads) {
-      db.leads.unshift(item.data as any);
+      if (!db.leads.some(l => l.id === item.originalId)) db.leads.unshift(item.data as any);
     } else if (item.entityType === 'Property' && db.properties) {
-      db.properties.unshift(item.data as any);
+      if (!db.properties.some(p => p.id === item.originalId)) db.properties.unshift(item.data as any);
     } else if (item.entityType === 'Deal' && db.deals) {
-      db.deals.unshift(item.data as any);
+      if (!db.deals.some(d => d.id === item.originalId)) db.deals.unshift(item.data as any);
     } else if (item.entityType === 'Client' && db.clients) {
-      db.clients.unshift(item.data as any);
+      if (!db.clients.some(c => c.id === item.originalId)) db.clients.unshift(item.data as any);
+    } else if (item.entityType === 'Document' && db.documents) {
+      if (!db.documents.some(doc => doc.id === item.originalId)) db.documents.unshift(item.data as any);
     }
 
     // Remove from recycle bin

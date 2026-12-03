@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { Toast, ToastMessage } from '@/components/ui/Toast';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { isValid10DigitPhone, formatForWhatsApp } from '@/lib/phone-validation';
 import { PhoneIcon, WhatsAppIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
@@ -50,6 +51,12 @@ export default function OwnersPage() {
   const [ownerToDelete, setOwnerToDelete] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Toast feedback state
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const showToast = (type: 'success' | 'error' | 'info' | 'warning', message: string, title?: string) => {
+    setToast({ id: Date.now().toString(), type, message, title });
+  };
+
   // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [portfolioFilter, setPortfolioFilter] = useState('All');
@@ -85,14 +92,14 @@ export default function OwnersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name?.trim() || form.name.trim().length < 2) {
-      alert('Please enter owner / landlord name (at least 2 characters).');
+      showToast('warning', 'Please enter owner / landlord name (at least 2 characters).', 'Name Required');
       return;
     }
     if (!isValid10DigitPhone(form.phone)) {
-      alert('Please enter a valid 10-digit phone number.');
+      showToast('warning', 'Please enter a valid 10-digit phone number.', 'Invalid Phone');
       return;
     }
-    await fetch('/api/owners', {
+    const res = await fetch('/api/owners', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -100,6 +107,9 @@ export default function OwnersPage() {
         propertiesCount: parseInt(form.propertiesCount) || 1
       })
     });
+    if (res.ok) {
+      showToast('success', `${form.name.trim()} added to owners directory.`, 'Owner Added');
+    }
     setShowModal(false);
     setForm(initialForm);
     loadOwners();
@@ -113,11 +123,11 @@ export default function OwnersPage() {
     e.preventDefault();
     if (!editingOwner) return;
     if (!editingOwner.name?.trim() || editingOwner.name.trim().length < 2) {
-      alert('Please enter owner / landlord name (at least 2 characters).');
+      showToast('warning', 'Please enter owner / landlord name (at least 2 characters).', 'Name Required');
       return;
     }
     if (editingOwner.phone && !isValid10DigitPhone(editingOwner.phone)) {
-      alert('Please enter a valid 10-digit phone number.');
+      showToast('warning', 'Please enter a valid 10-digit phone number.', 'Invalid Phone');
       return;
     }
     const res = await fetch('/api/owners', {
@@ -129,6 +139,7 @@ export default function OwnersPage() {
       const json = await res.json();
       setData(prev => prev.map(o => o.id === editingOwner.id ? json.owner : o));
       setEditingOwner(null);
+      showToast('success', 'Owner details updated.', 'Owner Saved');
     }
   };
 
@@ -707,6 +718,8 @@ export default function OwnersPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setOwnerToDelete(null)}
       />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

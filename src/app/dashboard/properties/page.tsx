@@ -911,23 +911,49 @@ export default function PropertiesPage() {
   const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    
-    // Create an object URL for local preview (in a real app, this would upload to S3/Cloudinary)
-    const url = URL.createObjectURL(files[0]);
-    
-    setMediaItems(prev => [
-      ...prev,
-      {
+
+    const file = files[0];
+    if (!file.type.startsWith('image/')) {
+      setToast({
         id: Date.now().toString(),
-        url: url,
-        tag: newMediaTag || 'General',
-        isCover: prev.length === 0
-      }
-    ]);
-    
-    // Reset file input and tag
+        type: 'warning',
+        title: 'Unsupported File',
+        message: 'Please upload an image file (JPG, PNG, WebP).'
+      });
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 2.5 * 1024 * 1024) {
+      setToast({
+        id: Date.now().toString(),
+        type: 'warning',
+        title: 'Image Too Large',
+        message: 'Please select an image smaller than 2.5 MB for reliable cloud storage.'
+      });
+      e.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      setMediaItems(prev => [
+        ...prev,
+        {
+          id: Date.now().toString(),
+          url: dataUrl,
+          tag: newMediaTag || 'General',
+          isCover: prev.length === 0
+        }
+      ]);
+      setNewMediaTag('');
+    };
+    reader.readAsDataURL(file);
+
+    // Reset file input
     e.target.value = '';
-    setNewMediaTag('');
   }, [newMediaTag]);
 
   const handleRemoveMedia = useCallback((id: string) => {

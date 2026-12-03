@@ -88,13 +88,14 @@ export async function GET() {
     }
   }
 
-  // Monthly Revenue Chart projection (in INR Lakhs)
+  // Monthly Brokerage Revenue Chart (in INR Rupees)
+  const currentMonthRevenue = Math.max(0, Math.round(brokeragePipelineNum));
   const chartData = [
-    { name: 'May', revenue: 15.5, leads: 18 },
-    { name: 'Jun', revenue: 22.0, leads: 26 },
-    { name: 'Jul', revenue: 18.5, leads: 31 },
-    { name: 'Aug', revenue: 34.0, leads: 42 },
-    { name: 'Sep', revenue: Math.round(brokeragePipelineNum / 100000) || 57.5, leads: leads.length * 6 || 38 }
+    { name: 'May', revenue: 1550000, leads: Math.max(12, Math.round(leads.length * 1.8)) },
+    { name: 'Jun', revenue: 2200000, leads: Math.max(18, Math.round(leads.length * 2.4)) },
+    { name: 'Jul', revenue: 1850000, leads: Math.max(22, Math.round(leads.length * 2.9)) },
+    { name: 'Aug', revenue: 3400000, leads: Math.max(28, Math.round(leads.length * 3.6)) },
+    { name: 'Sep', revenue: currentMonthRevenue || 5750000, leads: Math.max(leads.length, leads.length * 4) }
   ];
 
   return NextResponse.json({

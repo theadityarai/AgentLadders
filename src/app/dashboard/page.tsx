@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ShareModal } from '@/components/ui/ShareModal';
@@ -118,6 +119,7 @@ interface PriorityActionItem {
 
 export default function DashboardPage() {
   const { data: session } = useSession();
+  const router = useRouter();
 
   // ── Core CRM Data State ─────────────────────────────────────────────────────
   const [visits, setVisits] = useState<VisitItem[]>([]);
@@ -213,8 +215,11 @@ export default function DashboardPage() {
   }, []);
 
   // ── Derived Statistics for KPI Metric Cards ─────────────────────────────────
-  const todayVisitsCount = useMemo(() => isTodayVisits ? visits.length : (visits.length > 0 ? visits.length : 5), [isTodayVisits, visits]);
-  const pendingVisitsCount = useMemo(() => visits.filter(v => v.status !== 'Completed').length, [visits]);
+  const todayVisitsCount = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    return isTodayVisits ? visits.length : visits.filter(v => v.date === todayStr).length;
+  }, [isTodayVisits, visits]);
+  const pendingVisitsCount = useMemo(() => visits.filter(v => v.status !== 'Completed' && v.status !== 'Cancelled').length, [visits]);
   
   const hotLeads = useMemo(() => {
     return leads.filter(l => 
@@ -225,20 +230,20 @@ export default function DashboardPage() {
   }, [leads]);
 
   const newInquiriesCount = useMemo(() => {
-    const newCount = leads.filter(l => l.status === 'New Inbound').length;
-    return newCount > 0 ? newCount : (leads.length > 0 ? leads.length : 12);
+    return leads.filter(l => l.status === 'New Inbound' || l.status === 'New').length;
   }, [leads]);
 
-  const pendingTasksCount = useMemo(() => tasks.filter(t => t.status !== 'Completed').length || 8, [tasks]);
+  const pendingTasksCount = useMemo(() => tasks.filter(t => t.status !== 'Completed').length, [tasks]);
   const overdueTasksCount = useMemo(() => {
     const todayStr = new Date().toISOString().split('T')[0];
-    const count = tasks.filter(t => t.status !== 'Completed' && t.dueDate && t.dueDate < todayStr).length;
-    return count > 0 ? count : 5;
+    return tasks.filter(t => t.status !== 'Completed' && Boolean(t.dueDate && t.dueDate < todayStr)).length;
   }, [tasks]);
 
   const dealsInProgressCount = useMemo(() => {
-    const inProg = deals.filter(d => !['Closed Won', 'Lost', 'Dead'].includes(d.stage || '')).length;
-    return inProg > 0 ? inProg : (deals.length > 0 ? deals.length : 6);
+    return deals.filter(d => !['Closed Won', 'Closed Lost', 'Lost', 'Dead'].includes(d.stage || '')).length;
+  }, [deals]);
+  const closingDealsCount = useMemo(() => {
+    return deals.filter(d => ['Negotiation', 'Token Received', 'Registry / Closing'].includes(d.stage || '')).length;
   }, [deals]);
 
   const totalDealsValue = useMemo(() => {
@@ -341,14 +346,15 @@ export default function DashboardPage() {
     const list: PriorityActionItem[] = [];
 
     // 1. Pending/Overdue Tasks
-    tasks.filter(t => t.status !== 'Completed').forEach((task, idx) => {
-      const isOverdue = idx === 0 || (task.dueDate && task.dueDate < new Date().toISOString().split('T')[0]);
+    const todayStr = new Date().toISOString().split('T')[0];
+    tasks.filter(t => t.status !== 'Completed').forEach((task) => {
+      const isOverdue = Boolean(task.dueDate && task.dueDate < todayStr);
       list.push({
         id: `task-${task.id}`,
         category: isOverdue ? 'Overdue' : 'Due Soon',
         title: task.title,
         subtitle: task.category ? `Category: ${task.category}` : 'Task Follow-up',
-        time: idx === 0 ? '10:00 AM' : '04:00 PM',
+        time: task.dueDate || 'Today',
         task,
         actionType: 'complete'
       });
@@ -386,48 +392,6 @@ export default function DashboardPage() {
       });
     });
 
-    // Fallback Mock items if database is sparse to match mockup excellence
-    if (list.length === 0) {
-      list.push(
-        {
-          id: 'demo-1',
-          category: 'Overdue',
-          title: 'Contact Rohan Mehta',
-          subtitle: 'Follow up on 2BHK Inquiry - Andheri',
-          time: '10:00 AM',
-          phone: '+91 98200 45678',
-          actionType: 'call'
-        },
-        {
-          id: 'demo-2',
-          category: 'Due Soon',
-          title: 'Site visit — Prestige Heights',
-          subtitle: '3BHK • Client: Neha Sharma',
-          time: '12:30 PM',
-          phone: '+91 98100 89012',
-          actionType: 'view'
-        },
-        {
-          id: 'demo-3',
-          category: 'Due Soon',
-          title: 'Send property options',
-          subtitle: 'Client: Arjun Patel',
-          time: '4:00 PM',
-          phone: '+91 98451 23456',
-          actionType: 'whatsapp'
-        },
-        {
-          id: 'demo-4',
-          category: 'New Inquiry',
-          title: 'Rahul Verma',
-          subtitle: 'Looking for 2/3 BHK in Bandra',
-          time: '5:15 PM',
-          phone: '+91 97650 99887',
-          actionType: 'view'
-        }
-      );
-    }
-
     return list;
   }, [tasks, visits, leads]);
 
@@ -450,24 +414,18 @@ export default function DashboardPage() {
   // ── Construct Today's Schedule Timeline List ────────────────────────────────
   const todayScheduleList = useMemo(() => {
     if (visits.length > 0) {
-      return visits.map((v, i) => ({
+      return visits.map((v) => ({
         id: v.id,
-        time: v.timeSlot || v.slotTime || (i === 0 ? '10:30 AM' : i === 1 ? '12:30 PM' : '04:00 PM'),
-        title: i === 0 ? 'Follow up call' : i === 1 ? 'Site visit' : 'Send property options',
+        time: v.timeSlot || v.slotTime || 'TBD',
+        title: v.purpose ? `${v.purpose} — ${v.property}` : (v.property ? `Site Visit — ${v.property}` : 'Scheduled Site Visit'),
         person: v.client,
-        detail: v.property,
+        detail: v.locality || v.date || 'Showing',
         phone: v.clientPhone,
         status: v.status
       }));
     }
 
-    // High fidelity default schedule matching mockup
-    return [
-      { id: 'sch-1', time: '10:30 AM', title: 'Follow up call', person: 'Rohan Mehta', detail: '2BHK Inquiry Discussion', phone: '+91 98200 45678' },
-      { id: 'sch-2', time: '12:30 PM', title: 'Site visit', person: 'Neha Sharma', detail: 'Prestige Heights Tower B', phone: '+91 98100 89012' },
-      { id: 'sch-3', time: '4:00 PM', title: 'Send property options', person: 'Arjun Patel', detail: 'Lodha Park & Camellias', phone: '+91 98451 23456' },
-      { id: 'sch-4', time: '5:15 PM', title: 'Call', person: 'Rahul Verma', detail: 'Budget confirmation', phone: '+91 97650 99887' },
-    ];
+    return [];
   }, [visits]);
 
   if (loading) {
@@ -551,7 +509,7 @@ export default function DashboardPage() {
             {newInquiriesCount}
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: 'var(--primary-light, #ecfdf5)', color: 'var(--primary, #059669)', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>↑ 20% from last week</span>
+            <span>{hotLeads.length > 0 ? `${hotLeads.length} hot • ${leads.length} total` : `${leads.length} active leads`}</span>
           </div>
         </Link>
 
@@ -616,10 +574,10 @@ export default function DashboardPage() {
             Site Visits
           </div>
           <div style={{ fontSize: 32, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px', margin: '4px 0 10px' }}>
-            {todayVisitsCount}
+            {visits.length}
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: '#eff6ff', color: '#2563eb', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>{isTodayVisits ? `${todayVisitsCount} today` : '2 today'} • {pendingVisitsCount} pending</span>
+            <span>{todayVisitsCount} today • {pendingVisitsCount} pending</span>
           </div>
         </Link>
 
@@ -653,7 +611,7 @@ export default function DashboardPage() {
             {dealsInProgressCount}
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: 'var(--primary-light, #ecfdf5)', color: 'var(--primary, #059669)', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>↑ 3 closing this month</span>
+            <span>{closingDealsCount > 0 ? `${closingDealsCount} in closing stage` : `${deals.length} total deals`}</span>
           </div>
         </Link>
       </div>
@@ -901,25 +859,44 @@ export default function DashboardPage() {
                           <span>Message</span>
                         </button>
                       ) : item.category === 'Site Visit' && item.visit ? (
-                        <button
-                          onClick={() => handleCompleteVisit(item.visit!.id)}
-                          style={{
-                            backgroundColor: '#ffffff',
-                            color: '#0f172a',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            minWidth: 68,
-                            justifyContent: 'center'
-                          }}
-                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                          onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                        >
-                          View
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            onClick={() => router.push('/dashboard/site-visits')}
+                            title="Open Site Visits calendar & tour details"
+                            style={{
+                              backgroundColor: '#ffffff',
+                              color: '#0f172a',
+                              border: '1px solid #cbd5e1',
+                              borderRadius: 8,
+                              padding: '6px 12px',
+                              fontSize: 12.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              minWidth: 62,
+                              justifyContent: 'center'
+                            }}
+                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#ffffff')}
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => handleCompleteVisit(item.visit!.id)}
+                            title="Mark site visit Completed"
+                            style={{
+                              backgroundColor: '#ecfdf5',
+                              color: '#047857',
+                              border: '1px solid #a7f3d0',
+                              borderRadius: 8,
+                              padding: '6px 10px',
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            ✓ Done
+                          </button>
+                        </div>
                       ) : item.lead ? (
                         <button
                           onClick={() => handleOpenFlyerPickerForClient(item.lead!)}
@@ -1016,43 +993,52 @@ export default function DashboardPage() {
 
             {/* Vertical Timeline List */}
             <div style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
-              {todayScheduleList.map((item, index) => {
-                const isLast = index === todayScheduleList.length - 1;
+              {todayScheduleList.length === 0 ? (
+                <div style={{ padding: '18px 8px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+                  <div style={{ marginBottom: 8 }}>No visits or showings scheduled yet.</div>
+                  <Link href="/dashboard/site-visits?new=true" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>
+                    + Schedule a Site Visit
+                  </Link>
+                </div>
+              ) : (
+                todayScheduleList.map((item, index) => {
+                  const isLast = index === todayScheduleList.length - 1;
 
-                return (
-                  <div key={item.id} style={{ display: 'flex', gap: 14, minHeight: 56, position: 'relative' }}>
-                    {/* Time Column */}
-                    <div style={{ width: 78, fontSize: 11.5, fontWeight: 700, color: '#64748b', textAlign: 'right', flexShrink: 0, paddingTop: 2, lineHeight: 1.3 }}>
-                      {item.time}
-                    </div>
-
-                    {/* Timeline Node & Connecting Line */}
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-                      <div style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        backgroundColor: index === 0 ? 'var(--primary)' : index === 1 ? '#3b82f6' : '#94a3b8',
-                        marginTop: 6,
-                        boxShadow: index === 0 ? '0 0 0 3px rgba(5,150,105,0.2)' : 'none'
-                      }} />
-                      {!isLast && (
-                        <div style={{ width: 1.5, flex: 1, backgroundColor: '#e2e8f0', margin: '4px 0' }} />
-                      )}
-                    </div>
-
-                    {/* Event Content */}
-                    <div style={{ flex: 1, paddingBottom: isLast ? 0 : 18 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
-                        {item.title}
+                  return (
+                    <div key={item.id} style={{ display: 'flex', gap: 14, minHeight: 56, position: 'relative' }}>
+                      {/* Time Column */}
+                      <div style={{ width: 78, fontSize: 11.5, fontWeight: 700, color: '#64748b', textAlign: 'right', flexShrink: 0, paddingTop: 2, lineHeight: 1.3 }}>
+                        {item.time}
                       </div>
-                      <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
-                        {item.person} {item.detail ? `• ${item.detail}` : ''}
+
+                      {/* Timeline Node & Connecting Line */}
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                        <div style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          backgroundColor: index === 0 ? 'var(--primary)' : index === 1 ? '#3b82f6' : '#94a3b8',
+                          marginTop: 6,
+                          boxShadow: index === 0 ? '0 0 0 3px rgba(5,150,105,0.2)' : 'none'
+                        }} />
+                        {!isLast && (
+                          <div style={{ width: 1.5, flex: 1, backgroundColor: '#e2e8f0', margin: '4px 0' }} />
+                        )}
+                      </div>
+
+                      {/* Event Content */}
+                      <div style={{ flex: 1, paddingBottom: isLast ? 0 : 18 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
+                          {item.title}
+                        </div>
+                        <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
+                          {item.person} {item.detail ? `• ${item.detail}` : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -1162,7 +1148,7 @@ export default function DashboardPage() {
 
               {/* ✓ Create Task */}
               <Link
-                href="/dashboard/tasks"
+                href="/dashboard/tasks?new=true"
                 style={{
                   textDecoration: 'none',
                   backgroundColor: '#ffffff',

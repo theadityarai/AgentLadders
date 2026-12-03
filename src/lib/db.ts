@@ -793,8 +793,73 @@ export function saveDbSync(db: DB): void {
   }
 }
 
+/**
+ * Moves a soft-deleted CRM record to the agency's Recycle Bin and appends a DELETE audit log entry.
+ */
+export function archiveDeletedRecord(
+  db: DB,
+  params: {
+    agencyId: string;
+    userId: string;
+    userName?: string;
+    entityType: 'Lead' | 'Property' | 'Deal' | 'Client' | 'Document';
+    originalId: string;
+    name: string;
+    record: unknown;
+  }
+): void {
+  const now = new Date().toISOString();
+  db.recycleBin = db.recycleBin || [];
+  db.recycleBin.unshift({
+    id: `rec_${crypto.randomBytes(6).toString('hex')}`,
+    agencyId: params.agencyId,
+    entityType: params.entityType,
+    originalId: params.originalId,
+    name: params.name || params.originalId,
+    data: params.record,
+    deletedBy: params.userName || 'Agent',
+    deletedAt: now
+  });
+
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    id: `aud_${crypto.randomBytes(6).toString('hex')}`,
+    agencyId: params.agencyId,
+    userId: params.userId,
+    userName: params.userName || 'Agent',
+    action: 'DELETE',
+    entity: params.entityType,
+    entityId: params.originalId,
+    details: `Moved ${params.entityType} "${params.name || params.originalId}" to Recycle Bin`,
+    createdAt: now
+  });
+}
+
 export function generateDummyDataForAgency(agencyId: string, db: DB) {
   const now = new Date().toISOString();
+  const idSuffix = agencyId === 'ag_vance_01' ? '' : `_${agencyId.replace(/[^a-zA-Z0-9]/g, '')}`;
+  const startIdx = {
+    properties: db.properties.length,
+    leads: db.leads.length,
+    clients: db.clients.length,
+    brokers: db.brokers.length,
+    companies: db.companies.length,
+    owners: db.owners.length,
+    deals: db.deals.length,
+    tasks: db.tasks.length,
+    calendarEvents: db.calendarEvents.length,
+    siteVisits: db.siteVisits.length,
+    listings: db.listings.length,
+    invoices: db.invoices.length,
+    payments: db.payments.length,
+    expenses: db.expenses.length,
+    reports: db.reports.length,
+    documents: db.documents.length,
+    activities: (db.activities || []).length,
+    marketingCampaigns: (db.marketingCampaigns || []).length,
+    auditLogs: (db.auditLogs || []).length,
+    supportTickets: (db.supportTickets || []).length,
+  };
 
   // 1. Properties (Authentic Indian Luxury & Prime Inventory)
   if (!db.properties.some(p => p.agencyId === agencyId)) {
@@ -1473,6 +1538,55 @@ export function generateDummyDataForAgency(agencyId: string, db: DB) {
         createdAt: new Date(Date.now() - 172800000).toISOString() 
       }
     );
+  }
+
+  if (idSuffix) {
+    const scopeId = (val?: string) => (val ? `${val}${idSuffix}` : val);
+    const scopeSlice = <T extends { id: string }>(arr: T[] | undefined, start: number, extra?: (item: T) => void) => {
+      if (!arr) return;
+      for (let i = start; i < arr.length; i++) {
+        arr[i].id = scopeId(arr[i].id)!;
+        if (extra) extra(arr[i]);
+      }
+    };
+
+    scopeSlice(db.properties, startIdx.properties, (p) => {
+      if (p.publicToken) p.publicToken = scopeId(p.publicToken);
+      if (Array.isArray(p.media)) p.media.forEach((m) => { if (m.id) m.id = scopeId(m.id)!; });
+      if (Array.isArray(p.videos)) p.videos.forEach((v) => { if (v.id) v.id = scopeId(v.id)!; });
+    });
+    scopeSlice(db.leads, startIdx.leads);
+    scopeSlice(db.clients, startIdx.clients);
+    scopeSlice(db.brokers, startIdx.brokers);
+    scopeSlice(db.companies, startIdx.companies);
+    scopeSlice(db.owners, startIdx.owners);
+    scopeSlice(db.deals, startIdx.deals, (d) => {
+      if (d.propertyId) d.propertyId = scopeId(d.propertyId);
+      if (d.leadId) d.leadId = scopeId(d.leadId);
+    });
+    scopeSlice(db.tasks, startIdx.tasks);
+    scopeSlice(db.calendarEvents, startIdx.calendarEvents);
+    scopeSlice(db.siteVisits, startIdx.siteVisits, (s) => {
+      if (s.propertyId) s.propertyId = scopeId(s.propertyId);
+      if (s.leadId) s.leadId = scopeId(s.leadId);
+    });
+    scopeSlice(db.listings, startIdx.listings);
+    scopeSlice(db.invoices, startIdx.invoices);
+    scopeSlice(db.payments, startIdx.payments);
+    scopeSlice(db.expenses, startIdx.expenses);
+    scopeSlice(db.reports, startIdx.reports);
+    scopeSlice(db.documents, startIdx.documents);
+    scopeSlice(db.activities, startIdx.activities, (a) => {
+      if (a.relatedId) a.relatedId = scopeId(a.relatedId);
+    });
+    scopeSlice(db.marketingCampaigns, startIdx.marketingCampaigns);
+    scopeSlice(db.auditLogs, startIdx.auditLogs, (a) => {
+      if (a.entityId && a.entityId !== 'ses_1') a.entityId = scopeId(a.entityId)!;
+    });
+    scopeSlice(db.supportTickets, startIdx.supportTickets, (t) => {
+      t.ticketNumber = `${t.ticketNumber}-${idSuffix.slice(1, 5).toUpperCase()}`;
+      t.messages.forEach((m) => { m.id = scopeId(m.id)!; });
+    });
   }
 
   saveDbSync(db);

@@ -137,6 +137,24 @@ export default function SiteVisitsPage() {
   }, [showModal, sharingVisit]);
 
   useEffect(() => {
+    // Open New Visit modal automatically if navigated via ?new=true
+    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
+      setEditingVisit(null);
+      setFormData({
+        client: '',
+        clientPhone: '',
+        property: '',
+        properties: [],
+        date: new Date().toISOString().split('T')[0],
+        timeSlot: '',
+        purpose: '' as any,
+        notes: '',
+        status: '',
+        priority: ''
+      });
+      setShowModal(true);
+    }
+
     // Check localStorage agency configs for instant sync
     if (typeof window !== 'undefined') {
       try {

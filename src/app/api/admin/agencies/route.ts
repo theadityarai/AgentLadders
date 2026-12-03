@@ -42,14 +42,20 @@ export async function GET() {
     return {
       id: ag.id,
       name: ag.name,
+      subdomain: ag.subdomain || '',
       country: ag.country || 'Global',
       currency: ag.currency || 'USD',
       plan: ag.plan || 'Professional',
       status: ag.status || 'Active',
+      inviteToken: ag.inviteToken,
       createdAt: ag.createdAt || new Date().toISOString(),
+      ownerName: owner.name,
+      ownerEmail: owner.email,
+      ownerPhone: owner.phone || ag.ownerPhone || ag.phone || '',
       owner: {
         name: owner.name,
-        email: owner.email
+        email: owner.email,
+        phone: owner.phone || ag.ownerPhone || ag.phone || ''
       },
       userCount: agencyUsers.length,
       propertyCount: agencyProperties.length,
@@ -225,6 +231,9 @@ export async function PUT(req: Request) {
     (db.users || []).forEach((u: any) => {
       if (u.agencyId === data.id) {
         u.agencyStatus = data.status;
+        if (data.status === 'Active' && u.status === 'Pending Invite') {
+          u.status = 'Active';
+        }
       }
     });
   }

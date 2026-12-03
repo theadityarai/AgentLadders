@@ -19,7 +19,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [step, setStep] = useState<'credentials' | '2fa'>('credentials');
+  const [step, setStep] = useState<'credentials' | '2fa' | 'accept-invite'>('credentials');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -31,16 +31,97 @@ export default function LoginPage() {
   const [otpDispatched, setOtpDispatched] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
 
+  // Super Admin Agency Onboarding Invite State
+  const [inviteToken, setInviteToken] = useState('');
+  const [inviteAgencyName, setInviteAgencyName] = useState('');
+  const [inviteName, setInviteName] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
+  const [inviteConfirmPassword, setInviteConfirmPassword] = useState('');
+  const [inviteChecking, setInviteChecking] = useState(false);
+
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('revoked') === 'true') {
         setError('🔒 Your session was terminated remotely from another device. Please sign in again.');
       }
+
+      const invite = params.get('invite');
+      const inviteEmail = params.get('email') || '';
+      if (invite) {
+        setInviteToken(invite);
+        if (inviteEmail) setEmail(inviteEmail);
+        setStep('accept-invite');
+        setInviteChecking(true);
+        fetch(`/api/auth/accept-invite?invite=${encodeURIComponent(invite)}&email=${encodeURIComponent(inviteEmail)}`)
+          .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.valid) {
+              setInviteAgencyName(data.agencyName || 'Your Agency');
+              setInviteName(data.ownerName || '');
+              if (data.email) setEmail(data.email);
+            } else {
+              setError(data.error || 'This invitation link is invalid or has already been activated.');
+            }
+          })
+          .catch(() => {
+            setError('Unable to verify invitation link right now. Please try again.');
+          })
+          .finally(() => setInviteChecking(false));
+      }
     }
   }, []);
 
-  const handleSuccessRedirect = (targetEmail: string) => {
+  const handleAcceptInviteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!invitePassword || invitePassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (invitePassword !== inviteConfirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/accept-invite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invite: inviteToken,
+          email,
+          name: inviteName.trim() || undefined,
+          password: invitePassword
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Failed to activate invited agency account.');
+        return;
+      }
+
+      const signInRes = await signIn('credentials', {
+        redirect: false,
+        email: data.email || email,
+        password: invitePassword
+      });
+      if (signInRes?.error) {
+        setStep('credentials');
+        setPassword('');
+        setError('Account activated! Please sign in with your new password.');
+      } else {
+        await handleSuccessRedirect(data.email || email);
+      }
+    } catch {
+      setError('Connection error while activating your account.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSuccessRedirect = async (targetEmail: string) => {
     // Generate fresh device ID on successful login
     if (typeof window !== 'undefined') {
       const randHex = typeof window.crypto !== 'undefined' && window.crypto.getRandomValues
@@ -50,17 +131,37 @@ export default function LoginPage() {
       localStorage.setItem('agentladders_device_id', newDevId);
       const screenRes = `${window.screen.width} × ${window.screen.height}`;
       const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'Asia/Kolkata';
-      fetch(`/api/auth/sessions?deviceId=${encodeURIComponent(newDevId)}&screen=${encodeURIComponent(screenRes)}&timezone=${encodeURIComponent(tz)}`).catch(() => {});
+      await Promise.race([
+        fetch(`/api/auth/sessions?deviceId=${encodeURIComponent(newDevId)}&screen=${encodeURIComponent(screenRes)}&timezone=${encodeURIComponent(tz)}`).catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 600))
+      ]);
     }
 
     const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const callbackUrl = searchParams?.get('callbackUrl');
-    if (callbackUrl) {
-      router.push(callbackUrl);
-    } else if (targetEmail.toLowerCase().includes('aditya@agentladders.com') || targetEmail.toLowerCase().includes('admin@agentladders.com')) {
-      router.push('/admin');
+    const rawCallback = searchParams?.get('callbackUrl');
+    const isSuperAdmin =
+      targetEmail.toLowerCase().includes('aditya@agentladders.com') ||
+      targetEmail.toLowerCase().includes('admin@agentladders.com');
+
+    let destination = isSuperAdmin ? '/admin' : '/dashboard';
+    if (rawCallback) {
+      try {
+        if (rawCallback.startsWith('/')) {
+          destination = isSuperAdmin && rawCallback === '/dashboard' ? '/admin' : rawCallback;
+        } else {
+          const parsed = new URL(rawCallback);
+          if (parsed.origin === window.location.origin) {
+            const pathWithSearch = parsed.pathname + parsed.search + parsed.hash;
+            destination = isSuperAdmin && pathWithSearch === '/dashboard' ? '/admin' : pathWithSearch;
+          }
+        }
+      } catch {}
+    }
+
+    if (typeof window !== 'undefined') {
+      window.location.assign(destination);
     } else {
-      router.push('/dashboard');
+      router.push(destination);
     }
   };
 
@@ -143,11 +244,13 @@ export default function LoginPage() {
             setError('Agency Inactive: This agency account has been deactivated by Super Admin. Access is disabled.');
           } else if (res.error.includes('AGENCY_SUSPENDED')) {
             setError('Agency Suspended: This agency subscription is suspended. Please contact AgentLadders Super Admin support.');
+          } else if (res.error.includes('Too many')) {
+            setError(res.error);
           } else {
             setError('Invalid email or password. Please verify your credentials or select a 1-click demo account below.');
           }
         } else {
-          handleSuccessRedirect(email);
+          await handleSuccessRedirect(email);
         }
       } catch {
         setError('Connection error. Please check your network and try again.');
@@ -173,7 +276,7 @@ export default function LoginPage() {
         if (res?.error) {
           setError('Invalid 2FA verification code. Please check your authenticator app or backup recovery codes.');
         } else {
-          handleSuccessRedirect(email);
+          await handleSuccessRedirect(email);
         }
       } catch {
         setError('Connection error. Please check your network and try again.');
@@ -493,7 +596,7 @@ export default function LoginPage() {
                 </button>
               </form>
             </>
-          ) : (
+          ) : step === '2fa' ? (
             <>
               {/* 2FA STEP */}
               <div className={styles.formHeader}>
@@ -594,6 +697,108 @@ export default function LoginPage() {
                   ← Back to email &amp; password
                 </button>
               </form>
+            </>
+          ) : (
+            <>
+              <div className={styles.formHeader}>
+                <div className={styles.formTag} style={{ backgroundColor: '#ecfdf5', color: '#047857' }}>
+                  <BuildingIcon size={14} color="#047857" /> Agency Onboarding Invite
+                </div>
+                <h2 className={styles.formTitle}>
+                  {inviteAgencyName ? `Activate ${inviteAgencyName}` : 'Activate Agency Account'}
+                </h2>
+                <p className={styles.formSubtitle}>
+                  Set your workspace password for <strong>{email || 'your invited account'}</strong> to launch your cockpit.
+                </p>
+              </div>
+
+              {error && (
+                <div className={styles.alertCard}>
+                  <div className={styles.alertIcon}><AlertCircleIcon size={18} color="#dc2626" /></div>
+                  <div className={styles.alertText}>
+                    <div className={styles.alertTitle}>Invitation Notice</div>
+                    <div className={styles.alertMessage}>{error}</div>
+                  </div>
+                </div>
+              )}
+
+              {inviteChecking ? (
+                <div style={{ padding: '24px 0', textAlign: 'center', color: '#64748b', fontSize: 14 }}>
+                  Verifying agency invitation token...
+                </div>
+              ) : (
+                <form onSubmit={handleAcceptInviteSubmit} className={styles.form}>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="invite-name" className={styles.fieldLabel}>
+                      Principal / Owner Name
+                    </label>
+                    <input
+                      id="invite-name"
+                      type="text"
+                      value={inviteName}
+                      onChange={e => setInviteName(e.target.value)}
+                      placeholder="Your Full Name"
+                      className={styles.inputField}
+                      style={{ paddingLeft: 14 }}
+                      required
+                    />
+                  </div>
+
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="invite-password" className={styles.fieldLabel}>
+                      Create Workspace Password (min 8 chars)
+                    </label>
+                    <input
+                      id="invite-password"
+                      type={showPw ? 'text' : 'password'}
+                      value={invitePassword}
+                      onChange={e => { setInvitePassword(e.target.value); setError(''); }}
+                      placeholder="Create a strong password"
+                      className={styles.inputField}
+                      style={{ paddingLeft: 14 }}
+                      required
+                    />
+                  </div>
+
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="invite-confirm-password" className={styles.fieldLabel}>
+                      Confirm Password
+                    </label>
+                    <input
+                      id="invite-confirm-password"
+                      type={showPw ? 'text' : 'password'}
+                      value={inviteConfirmPassword}
+                      onChange={e => { setInviteConfirmPassword(e.target.value); setError(''); }}
+                      placeholder="Re-enter your password"
+                      className={styles.inputField}
+                      style={{ paddingLeft: 14 }}
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={styles.submitBtn}
+                    disabled={loading}
+                  >
+                    {loading ? 'Activating Account...' : 'Activate & Enter Cockpit →'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('credentials');
+                      setError('');
+                      if (typeof window !== 'undefined') {
+                        window.history.replaceState({}, '', '/login');
+                      }
+                    }}
+                    className={styles.secondaryBackBtn}
+                  >
+                    ← Back to standard sign in
+                  </button>
+                </form>
+              )}
             </>
           )}
 
