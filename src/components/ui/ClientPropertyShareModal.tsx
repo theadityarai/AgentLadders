@@ -10,6 +10,7 @@ import {
   extract10DigitPhone,
   isValid10DigitPhone,
   format10DigitDisplay,
+  formatForWhatsApp,
   isValidEmail,
 } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
@@ -119,11 +120,15 @@ export function ClientPropertyShareModal({
   onLinkedUpdate,
   onShareSuccess,
 }: ClientPropertyShareModalProps) {
+  const [shareMode, setShareMode] = useState<'savedClient' | 'anyone'>('savedClient');
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'match' | 'linked'>('all');
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [phoneInput, setPhoneInput] = useState('');
   const [editingPhone, setEditingPhone] = useState(false);
+  const [customPhone, setCustomPhone] = useState('');
+  const [customCountryCode, setCustomCountryCode] = useState('+91');
+  const [customEmail, setCustomEmail] = useState('');
   const [showMessageEditor, setShowMessageEditor] = useState(false);
   const [customMessage, setCustomMessage] = useState('');
   const [isMessageCustomized, setIsMessageCustomized] = useState(false);
@@ -213,10 +218,14 @@ export function ClientPropertyShareModal({
   // Reset modal state on open/recipient change
   useEffect(() => {
     if (!isOpen || !recipient) return;
+    setShareMode('savedClient');
     setSearch('');
     setFilterMode('all');
     setPhoneInput(recipient.phone || '');
     setEditingPhone(!isValid10DigitPhone(recipient.phone || ''));
+    setCustomPhone('');
+    setCustomCountryCode('+91');
+    setCustomEmail('');
     setShowMessageEditor(false);
     setIsMessageCustomized(false);
     setCopied(false);
@@ -264,7 +273,10 @@ export function ClientPropertyShareModal({
   const firstName = recipientDisplayName.split(/\s+/)[0] || 'Client';
   const isPhoneValid = isValid10DigitPhone(phoneInput);
   const phoneDigits = extract10DigitPhone(phoneInput);
-  const hasValidEmail = isValidEmail(toText(recipient.email));
+  const customPhoneDigits = extract10DigitPhone(customPhone);
+  const isCustomPhoneValid = customPhoneDigits.length === 10;
+  const activeEmail = shareMode === 'anyone' ? customEmail.trim() : toText(recipient.email);
+  const hasValidEmail = isValidEmail(activeEmail);
 
   const toggleProperty = (propId: string) => {
     setErrorMsg('');
@@ -293,12 +305,12 @@ export function ClientPropertyShareModal({
   const visibleAvailable = applySearchAndFilter(otherAvailableProps);
 
   // Persist newly selected properties to this Inquiry or Client + log share history
-  const persistLinksAndShare = async (channel: string) => {
+  const persistLinksAndShare = async (channel: string, skipLinkSave = false) => {
     const newTitles = newlySelectedToLink.map(p => p.title);
     const mergedProps = Array.from(new Set([...existingLinkedRefs, ...newTitles]));
-    const phoneChanged = isPhoneValid && phoneInput.trim() !== (recipient.phone || '').trim();
+    const phoneChanged = !skipLinkSave && isPhoneValid && phoneInput.trim() !== (recipient.phone || '').trim();
 
-    if (newTitles.length > 0 || phoneChanged) {
+    if (!skipLinkSave && (newTitles.length > 0 || phoneChanged)) {
       const endpoint = recipient.kind === 'lead' ? '/api/leads' : '/api/clients';
       const payload: Record<string, unknown> = {
         id: recipient.id,
@@ -328,7 +340,7 @@ export function ClientPropertyShareModal({
         body: JSON.stringify({
           propertyIds: checkedProperties.map(p => p.id),
           leadId: recipient.kind === 'lead' ? recipient.id : undefined,
-          clientName: recipient.name,
+          clientName: shareMode === 'anyone' ? 'External / Anyone' : recipient.name,
           channel,
         }),
       }).catch(() => {});
@@ -336,28 +348,61 @@ export function ClientPropertyShareModal({
   };
 
   const handleSendWhatsApp = async () => {
-    if (!isPhoneValid) {
-      setEditingPhone(true);
-      setErrorMsg('Please enter a valid 10-digit WhatsApp mobile number first.');
+    if (shareMode === 'savedClient') {
+      if (!isPhoneValid) {
+        setEditingPhone(true);
+        setErrorMsg('Please enter a valid 10-digit WhatsApp mobile number first.');
+        return;
+      }
+      setSaving(true);
+      setErrorMsg('');
+      try {
+        await persistLinksAndShare('WhatsApp', false);
+        openWhatsAppDirect(phoneInput, activeMessage);
+        const linkedNote =
+          newlySelectedToLink.length > 0
+            ? ` (${newlySelectedToLink.length} new ${newlySelectedToLink.length === 1 ? 'property' : 'properties'} linked)`
+            : '';
+        onShareSuccess?.(
+          checkedProperties.length > 0
+            ? `Opening WhatsApp with ${checkedProperties.length} ${checkedProperties.length === 1 ? 'property' : 'properties'} for ${firstName}${linkedNote}!`
+            : `Opening WhatsApp greeting for ${firstName}!`
+        );
+        onClose();
+      } catch (err: unknown) {
+        setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while saving.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    // Share with Anyone mode
+    if (customPhoneDigits.length > 0 && !isCustomPhoneValid) {
+      setErrorMsg('Please enter all 10 digits, or clear the number to pick any chat in WhatsApp.');
       return;
     }
     setSaving(true);
     setErrorMsg('');
     try {
-      await persistLinksAndShare('WhatsApp');
-      openWhatsAppDirect(phoneInput, activeMessage);
-      const linkedNote =
-        newlySelectedToLink.length > 0
-          ? ` (${newlySelectedToLink.length} new ${newlySelectedToLink.length === 1 ? 'property' : 'properties'} linked)`
-          : '';
+      const targetWa = isCustomPhoneValid ? formatForWhatsApp(customPhone, customCountryCode) : '';
+      await persistLinksAndShare(
+        targetWa ? `WhatsApp to +${targetWa}` : 'WhatsApp Contact Picker',
+        true
+      );
+      if (targetWa) {
+        openWhatsAppDirect(targetWa, activeMessage);
+      } else {
+        openWhatsAppDirect('', activeMessage);
+      }
       onShareSuccess?.(
-        checkedProperties.length > 0
-          ? `Opening WhatsApp with ${checkedProperties.length} ${checkedProperties.length === 1 ? 'property' : 'properties'} for ${firstName}${linkedNote}!`
-          : `Opening WhatsApp greeting for ${firstName}!`
+        targetWa
+          ? `Opening WhatsApp to message +${targetWa}!`
+          : 'Opening WhatsApp so you can pick any contact or group!'
       );
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while saving.');
+      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong while opening WhatsApp.');
     } finally {
       setSaving(false);
     }
@@ -367,17 +412,21 @@ export function ClientPropertyShareModal({
     setSaving(true);
     setErrorMsg('');
     try {
-      await persistLinksAndShare('WhatsApp Clipboard');
+      await persistLinksAndShare('WhatsApp Clipboard', shareMode === 'anyone');
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(activeMessage);
       }
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
       const linkedNote =
-        newlySelectedToLink.length > 0
+        shareMode === 'savedClient' && newlySelectedToLink.length > 0
           ? ` & linked ${newlySelectedToLink.length} new`
           : '';
-      onShareSuccess?.(`Copied message${linkedNote} for ${firstName}!`);
+      onShareSuccess?.(
+        shareMode === 'anyone'
+          ? 'Copied property message to clipboard!'
+          : `Copied message${linkedNote} for ${firstName}!`
+      );
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not copy message.');
     } finally {
@@ -386,22 +435,22 @@ export function ClientPropertyShareModal({
   };
 
   const handleSendEmail = async () => {
-    if (!hasValidEmail || !recipient.email) return;
+    if (!hasValidEmail || !activeEmail) return;
     setSaving(true);
     setErrorMsg('');
     try {
-      await persistLinksAndShare('Email');
+      await persistLinksAndShare('Email', shareMode === 'anyone');
       const subject =
         checkedProperties.length > 0
           ? `Matching Properties for You (${checkedProperties.length})`
           : `Following up on Your Property Search`;
-      const mailtoUrl = `mailto:${encodeURIComponent(recipient.email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(activeMessage)}`;
+      const mailtoUrl = `mailto:${encodeURIComponent(activeEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(activeMessage)}`;
       const a = document.createElement('a');
       a.href = mailtoUrl;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      onShareSuccess?.(`Opening email for ${firstName}!`);
+      onShareSuccess?.(`Opening email for ${shareMode === 'anyone' ? activeEmail : firstName}!`);
       onClose();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not prepare email.');
@@ -608,13 +657,14 @@ export function ClientPropertyShareModal({
         {/* Header */}
         <div
           style={{
-            padding: '16px 20px',
+            padding: '15px 20px',
             borderBottom: '1px solid #e2e8f0',
             backgroundColor: '#f8fafc',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
@@ -674,8 +724,76 @@ export function ClientPropertyShareModal({
         </div>
 
         {/* Scrollable Body */}
-        <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Recipient Info Strip */}
+        <div style={{ padding: '14px 20px', overflowY: 'auto', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Segmented Share Mode Tabs (Matches Site Visits ShareModal) */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 6,
+              backgroundColor: '#f1f5f9',
+              padding: 4,
+              borderRadius: 10,
+              flexShrink: 0,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setShareMode('savedClient');
+                setErrorMsg('');
+              }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: 'none',
+                backgroundColor: shareMode === 'savedClient' ? '#ffffff' : 'transparent',
+                color: shareMode === 'savedClient' ? '#0f172a' : '#64748b',
+                fontWeight: shareMode === 'savedClient' ? 800 : 600,
+                fontSize: 12.5,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                boxShadow: shareMode === 'savedClient' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span>👤</span>
+              <span>Share with {firstName}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShareMode('anyone');
+                setErrorMsg('');
+              }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: 'none',
+                backgroundColor: shareMode === 'anyone' ? '#ffffff' : 'transparent',
+                color: shareMode === 'anyone' ? '#0f172a' : '#64748b',
+                fontWeight: shareMode === 'anyone' ? 800 : 600,
+                fontSize: 12.5,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                boxShadow: shareMode === 'anyone' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span>🌐</span>
+              <span>Share with Anyone</span>
+            </button>
+          </div>
+
+          {shareMode === 'savedClient' ? (
+          /* Recipient Info Strip */
           <div
             style={{
               padding: '11px 14px',
@@ -685,6 +803,7 @@ export function ClientPropertyShareModal({
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
+              flexShrink: 0,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
@@ -760,6 +879,67 @@ export function ClientPropertyShareModal({
               </div>
             )}
           </div>
+          ) : (
+            /* Share with Anyone Card */
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>
+                  🌐 Send to Any Phone, Colleague, or WhatsApp Group
+                </span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#475569', backgroundColor: '#e2e8f0', padding: '2px 7px', borderRadius: 99 }}>
+                  CUSTOM OR BROADCAST
+                </span>
+              </div>
+
+              <div>
+                <PhoneInput
+                  value={customPhone}
+                  countryCode={customCountryCode}
+                  onCountryCodeChange={setCustomCountryCode}
+                  onChange={(_full, raw, code) => {
+                    setCustomPhone(raw);
+                    setCustomCountryCode(code);
+                    setErrorMsg('');
+                  }}
+                  placeholder="Optional: 98200 12345 (or leave blank to pick chat)"
+                  showValidationMessage={customPhoneDigits.length > 0}
+                />
+                <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                  {isCustomPhoneValid
+                    ? `Ready to send directly to +${formatForWhatsApp(customPhone, customCountryCode)}.`
+                    : 'Enter a 10-digit number above, or leave blank to pick any WhatsApp chat/group.'}
+                </div>
+              </div>
+
+              <input
+                type="email"
+                value={customEmail}
+                onChange={e => setCustomEmail(e.target.value)}
+                placeholder="Optional: enter any email address to send via Email..."
+                style={{
+                  width: '100%',
+                  padding: '8px 11px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  fontSize: 12.5,
+                  outline: 'none',
+                  boxSizing: 'border-box',
+                  backgroundColor: '#ffffff',
+                }}
+              />
+            </div>
+          )}
 
           {errorMsg && (
             <div
@@ -771,6 +951,7 @@ export function ClientPropertyShareModal({
                 color: '#dc2626',
                 fontSize: 12.5,
                 fontWeight: 600,
+                flexShrink: 0,
               }}
             >
               {errorMsg}
@@ -778,7 +959,7 @@ export function ClientPropertyShareModal({
           )}
 
           {/* Search & Simple Filter Chips */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
             <div style={{ position: 'relative' }}>
               <SearchIcon
                 size={14}
@@ -859,7 +1040,7 @@ export function ClientPropertyShareModal({
           </div>
 
           {/* Property Checklist */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 300, overflowY: 'auto', paddingRight: 2 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 225, overflowY: 'auto', paddingRight: 2, flexShrink: 0 }}>
             {visibleLinked.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -900,7 +1081,7 @@ export function ClientPropertyShareModal({
           </div>
 
           {/* Collapsible Message Preview / Editor */}
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff', flexShrink: 0 }}>
             <button
               type="button"
               onClick={() => {
@@ -993,13 +1174,14 @@ export function ClientPropertyShareModal({
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: 10,
+            flexShrink: 0,
           }}
         >
           <div style={{ fontSize: 12, color: '#475569', fontWeight: 600 }}>
             {checkedProperties.length > 0 ? (
               <span>
                 <strong style={{ color: '#059669' }}>{checkedProperties.length} selected</strong>
-                {newlySelectedToLink.length > 0 && (
+                {shareMode === 'savedClient' && newlySelectedToLink.length > 0 && (
                   <span style={{ color: '#047857' }}> · +{newlySelectedToLink.length} new will link</span>
                 )}
               </span>
@@ -1082,11 +1264,17 @@ export function ClientPropertyShareModal({
               <span>
                 {saving
                   ? 'Saving & Opening...'
-                  : newlySelectedToLink.length > 0
-                    ? `Save Link & Send (${checkedProperties.length})`
-                    : checkedProperties.length > 0
-                      ? `Send on WhatsApp (${checkedProperties.length})`
-                      : 'Send Greeting on WhatsApp'}
+                  : shareMode === 'anyone'
+                    ? isCustomPhoneValid
+                      ? `Send to Number (${checkedProperties.length})`
+                      : checkedProperties.length > 0
+                        ? `Pick Chat & Send (${checkedProperties.length})`
+                        : 'Pick Chat in WhatsApp'
+                    : newlySelectedToLink.length > 0
+                      ? `Save Link & Send (${checkedProperties.length})`
+                      : checkedProperties.length > 0
+                        ? `Send on WhatsApp (${checkedProperties.length})`
+                        : 'Send Greeting on WhatsApp'}
               </span>
             </button>
           </div>

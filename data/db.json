@@ -798,7 +798,7 @@
       "publicToken": "tok_central_park_120k",
       "privacyMode": "Public",
       "isPublic": true,
-      "sharesCount": 15,
+      "sharesCount": 17,
       "viewsCount": 122,
       "agentName": "Marcus Vance",
       "agentPhone": "+91 98201 23456",
@@ -1178,7 +1178,11 @@
       "nextFollowUp": "2026-10-13",
       "notes": "Managing Director at Indus Capital PE. Highly decisive. Token ₹10 Lakhs ready for Lodha Park Worli.",
       "createdAt": "2026-10-13T08:59:47.311Z",
-      "updatedAt": "2026-10-15T04:53:33.520Z"
+      "updatedAt": "2026-12-04T06:32:53.335Z",
+      "properties": [
+        "3 BHK Corporate Rental, Central Park Resorts"
+      ],
+      "inquiredProperty": "3 BHK Corporate Rental, Central Park Resorts"
     },
     {
       "id": "lead_2",
@@ -2579,6 +2583,28 @@
   ],
   "activities": [
     {
+      "id": "act_bdd5b932308d",
+      "agencyId": "ag_vance_01",
+      "actor": "Marcus Vance",
+      "type": "Property Share",
+      "relatedEntity": "Property",
+      "relatedId": "prop_6",
+      "summary": "Shared \"3 BHK Corporate Rental, Central Park Resorts\" via WhatsApp Contact Picker to External / Anyone",
+      "details": "Channel: WhatsApp Contact Picker to External / Anyone, Privacy Mode: Public, Link: http://localhost:3000/p/tok_central_park_120k",
+      "createdAt": "2026-12-04T06:43:07.489Z"
+    },
+    {
+      "id": "act_41f3f46da9e6",
+      "agencyId": "ag_vance_01",
+      "actor": "Marcus Vance",
+      "type": "Property Share",
+      "relatedEntity": "Property",
+      "relatedId": "prop_6",
+      "summary": "Shared \"3 BHK Corporate Rental, Central Park Resorts\" via WhatsApp to Vikram Malhotra",
+      "details": "Channel: WhatsApp to Vikram Malhotra, Privacy Mode: Public, Link: http://localhost:3000/p/tok_central_park_120k",
+      "createdAt": "2026-12-04T06:32:53.373Z"
+    },
+    {
       "id": "act_17174ce80213",
       "agencyId": "ag_vance_01",
       "actor": "Marcus Vance",
@@ -2727,6 +2753,39 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "aud_1eeb7549006b",
+      "agencyId": "ag_vance_01",
+      "userId": "usr_ag_vance_01",
+      "userName": "Marcus Vance",
+      "action": "SHARE",
+      "entity": "Property",
+      "entityId": "prop_6",
+      "details": "Shared property \"3 BHK Corporate Rental, Central Park Resorts\" via WhatsApp Contact Picker to External / Anyone",
+      "createdAt": "2026-12-04T06:43:07.489Z"
+    },
+    {
+      "id": "aud_a7698794d3a3",
+      "agencyId": "ag_vance_01",
+      "userId": "usr_ag_vance_01",
+      "userName": "Marcus Vance",
+      "action": "SHARE",
+      "entity": "Property",
+      "entityId": "prop_6",
+      "details": "Shared property \"3 BHK Corporate Rental, Central Park Resorts\" via WhatsApp to Vikram Malhotra",
+      "createdAt": "2026-12-04T06:32:53.373Z"
+    },
+    {
+      "id": "aud_7e1731ce03d9",
+      "agencyId": "ag_vance_01",
+      "userId": "usr_ag_vance_01",
+      "userName": "Marcus Vance",
+      "action": "UPDATE",
+      "entity": "Lead",
+      "entityId": "lead_1",
+      "details": "Updated Primary Property, Shortlisted Properties (Vikram Malhotra): Primary Property: — → 3 BHK Corporate Rental, Central Park Resorts • Shortlisted Properties: — → 3 BHK Corporate Rental, Central Park Resorts",
+      "createdAt": "2026-12-04T06:32:53.335Z"
+    },
     {
       "id": "aud_729576e4468c",
       "agencyId": "ag_vance_01",
@@ -3037,7 +3096,30 @@
       "createdAt": "2026-10-11T08:59:47.320Z"
     }
   ],
-  "sharedLinks": [],
+  "sharedLinks": [
+    {
+      "id": "sh_5a8da9353450",
+      "agencyId": "ag_vance_01",
+      "propertyId": "prop_6",
+      "propertyTitle": "3 BHK Corporate Rental, Central Park Resorts",
+      "channel": "WhatsApp Contact Picker",
+      "publicUrl": "http://localhost:3000/p/tok_central_park_120k",
+      "sharedBy": "Marcus Vance",
+      "privacyMode": "Public",
+      "createdAt": "2026-12-04T06:43:07.489Z"
+    },
+    {
+      "id": "sh_82f793e4136d",
+      "agencyId": "ag_vance_01",
+      "propertyId": "prop_6",
+      "propertyTitle": "3 BHK Corporate Rental, Central Park Resorts",
+      "channel": "WhatsApp",
+      "publicUrl": "http://localhost:3000/p/tok_central_park_120k",
+      "sharedBy": "Marcus Vance",
+      "privacyMode": "Public",
+      "createdAt": "2026-12-04T06:32:53.373Z"
+    }
+  ],
   "activeSessions": [
     {
       "id": "sess_io30ex2_mv9wt2ck",
@@ -3326,10 +3408,126 @@
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
       "createdAt": "2026-12-03T21:09:50.094Z",
       "lastActive": "2026-12-03T21:10:41.658Z"
+    },
+    {
+      "id": "sess_5f694f7bf799f64e_mx8lw7lj",
+      "userId": "usr_ag_vance_01",
+      "userName": "Marcus Vance",
+      "userEmail": "marcus@vancerealty.com",
+      "browser": "Google Chrome",
+      "browserVersion": "158.0.0.0",
+      "os": "Windows 11 PC",
+      "deviceType": "desktop",
+      "deviceModel": "Windows PC",
+      "ipAddress": "103.21.124.58 (Localhost • Vance Realty Gateway)",
+      "location": "Mumbai, Maharashtra, India",
+      "screen": "1536 × 864",
+      "timezone": "Asia/Calcutta",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "createdAt": "2026-12-04T06:32:11.409Z",
+      "lastActive": "2026-12-04T07:04:06.658Z"
     }
   ],
   "revokedSessions": [],
   "historyEvents": [
+    {
+      "id": "hist_b87f107a5f7c",
+      "agencyId": "ag_vance_01",
+      "entityType": "Lead",
+      "entityId": "lead_1",
+      "entityTitle": "Vikram Malhotra",
+      "action": "SHARED",
+      "title": "Shared 1 Property via WhatsApp Contact Picker",
+      "description": "Sent showcase links to Vikram Malhotra: 3 BHK Corporate Rental, Central Park Resorts",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "WhatsApp Contact Picker",
+      "createdAt": "2026-12-04T06:43:07.490Z"
+    },
+    {
+      "id": "hist_ffc344e2f76d",
+      "agencyId": "ag_vance_01",
+      "entityType": "Property",
+      "entityId": "prop_6",
+      "entityTitle": "3 BHK Corporate Rental, Central Park Resorts",
+      "action": "SHARED",
+      "title": "Shared via WhatsApp Contact Picker to External / Anyone",
+      "description": "Shared public property link (Public mode) • http://localhost:3000/p/tok_central_park_120k",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "WhatsApp Contact Picker",
+      "createdAt": "2026-12-04T06:43:07.490Z"
+    },
+    {
+      "id": "hist_357d1ecb780f",
+      "agencyId": "ag_vance_01",
+      "entityType": "Lead",
+      "entityId": "lead_1",
+      "entityTitle": "Vikram Malhotra",
+      "action": "SHARED",
+      "title": "Shared 1 Property via WhatsApp",
+      "description": "Sent showcase links to Vikram Malhotra: 3 BHK Corporate Rental, Central Park Resorts",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "WhatsApp",
+      "createdAt": "2026-12-04T06:32:53.374Z"
+    },
+    {
+      "id": "hist_a882ad072686",
+      "agencyId": "ag_vance_01",
+      "entityType": "Property",
+      "entityId": "prop_6",
+      "entityTitle": "3 BHK Corporate Rental, Central Park Resorts",
+      "action": "SHARED",
+      "title": "Shared via WhatsApp to Vikram Malhotra",
+      "description": "Shared public property link (Public mode) • http://localhost:3000/p/tok_central_park_120k",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "WhatsApp",
+      "createdAt": "2026-12-04T06:32:53.374Z"
+    },
+    {
+      "id": "hist_350691c9ca3d",
+      "agencyId": "ag_vance_01",
+      "entityType": "Lead",
+      "entityId": "lead_1",
+      "entityTitle": "Vikram Malhotra",
+      "action": "UPDATED",
+      "title": "Updated Primary Property, Shortlisted Properties",
+      "description": "Primary Property: — → 3 BHK Corporate Rental, Central Park Resorts • Shortlisted Properties: — → 3 BHK Corporate Rental, Central Park Resorts",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "CRM",
+      "changes": [
+        {
+          "field": "inquiredProperty",
+          "label": "Primary Property",
+          "from": "—",
+          "to": "3 BHK Corporate Rental, Central Park Resorts"
+        },
+        {
+          "field": "properties",
+          "label": "Shortlisted Properties",
+          "from": "—",
+          "to": "3 BHK Corporate Rental, Central Park Resorts"
+        }
+      ],
+      "createdAt": "2026-12-04T06:32:53.335Z"
+    },
+    {
+      "id": "hist_c3dd62016c9c",
+      "agencyId": "ag_vance_01",
+      "entityType": "Lead",
+      "entityId": "lead_1",
+      "entityTitle": "Vikram Malhotra",
+      "action": "SHARED",
+      "title": "Sent Follow-up via WhatsApp Clipboard",
+      "description": "Sent WhatsApp follow-up message to Vikram Malhotra",
+      "actorName": "Marcus Vance",
+      "actorId": "usr_ag_vance_01",
+      "source": "WhatsApp Clipboard",
+      "createdAt": "2026-12-04T06:32:32.510Z"
+    },
     {
       "id": "hist_d742b67608c6",
       "agencyId": "ag_vance_01",
