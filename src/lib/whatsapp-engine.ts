@@ -114,6 +114,82 @@ export function generatePropertyPitchWhatsApp(property: {
   return msg;
 }
 
+export function generateMultiPropertyPortfolioWhatsApp(params: {
+  recipientName?: string;
+  properties: Array<{
+    id: string;
+    title: string;
+    bhk?: string;
+    bedrooms?: number | string;
+    locality?: string;
+    city?: string;
+    location?: string;
+    carpetAreaSqFt?: number | string;
+    areaSqFt?: number | string;
+    price: number;
+    purpose?: string;
+    listingType?: string;
+    publicToken?: string;
+    [key: string]: any;
+  }>;
+  agencyName?: string;
+  agentPhone?: string;
+}): string {
+  const {
+    recipientName,
+    properties,
+    agencyName = 'AgentLadders Realty',
+    agentPhone = '+91 98200 12345',
+  } = params;
+  const firstName = (typeof recipientName === 'string' ? recipientName.trim() : '') || 'there';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://agentladders.com';
+
+  if (!properties || properties.length === 0) {
+    return (
+      `Hi ${firstName},\n\n` +
+      `Greetings from *${agencyName}*! Following up on your property search. Let me know a good time to share matching options or arrange a site visit.\n\n` +
+      `📞 Contact / WhatsApp: ${agentPhone}`
+    );
+  }
+
+  if (properties.length === 1) {
+    const singlePitch = generatePropertyPitchWhatsApp(properties[0], agencyName, agentPhone);
+    return `Hi ${firstName},\n\n${singlePitch}`;
+  }
+
+  const lines: string[] = [
+    `Hi ${firstName},`,
+    ``,
+    `Here are *${properties.length} matching properties* selected for you by *${agencyName}*:`,
+    ``,
+  ];
+
+  properties.forEach((p, idx) => {
+    const num = idx + 1;
+    const publicUrl = `${origin}/p/${p.publicToken || p.id}`;
+    const bhk = p.bhk || (p.bedrooms ? `${p.bedrooms} BHK` : '');
+    const loc = p.locality
+      ? `${p.locality}${p.city ? `, ${p.city}` : ''}`
+      : (p.location || 'Prime Location');
+    const area = p.carpetAreaSqFt || (p.areaSqFt ? Math.round(Number(p.areaSqFt) * 0.8) : '');
+    const priceFormatted = p.price ? formatINR(p.price) : 'Price on Request';
+    const purpose = p.purpose || p.listingType || 'For Sale';
+
+    lines.push(`*${num}. ${p.title}* (${purpose})`);
+    lines.push(`📍 ${loc}`);
+    lines.push(
+      `💰 *${priceFormatted}*${bhk ? ` · ${bhk}` : ''}${area ? ` · ${area} sq.ft.` : ''}`
+    );
+    lines.push(`🔗 ${publicUrl}`);
+    lines.push(``);
+  });
+
+  lines.push(`Please reply with property number (e.g. *1* or *2*) to schedule a site visit! 🚗`);
+  lines.push(`📞 ${agentPhone}`);
+
+  return lines.join('\n');
+}
+
 export function generateSiteVisitWhatsApp(visit: {
   leadName: string;
   propertyTitle: string;

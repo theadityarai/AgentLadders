@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { DEFAULT_PAYMENT_STATUSES } from '@/lib/formatters';
+import { DownloadIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { StatusSelect } from '@/components/ui/StatusSelect';
 
@@ -77,7 +78,7 @@ export default function PaymentsPage() {
             setPaymentStatuses(parsed.paymentStatuses);
           }
         }
-      } catch {}
+      } catch { }
     }
     fetch('/api/settings')
       .then(r => r.json())
@@ -86,7 +87,7 @@ export default function PaymentsPage() {
           setPaymentStatuses(d.agency.paymentStatuses);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     loadPayments();
   }, []);
@@ -137,7 +138,7 @@ export default function PaymentsPage() {
   };
 
   const handleDownloadReceipt = (pay: Payment) => {
-    const content = 
+    const content =
       `=================================================================\n` +
       `             AGENTLADDERS OFFICIAL PAYMENT RECEIPT               \n` +
       `=================================================================\n` +
@@ -180,12 +181,12 @@ export default function PaymentsPage() {
 
   const filteredData = useMemo(() => {
     return data.filter(pay => {
-      const matchesSearch = 
+      const matchesSearch =
         !searchQuery.trim() ||
         pay.reference?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         pay.payerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         pay.invoiceNumber?.toLowerCase().includes(searchQuery.toLowerCase());
-      
+
       const matchesMethod = methodFilter === 'All' || pay.method === methodFilter;
       const matchesStatus = statusFilter === 'All' || pay.status === statusFilter;
 
@@ -200,8 +201,8 @@ export default function PaymentsPage() {
   };
 
   const columns: Column<Payment>[] = [
-    { 
-      key: 'reference', 
+    {
+      key: 'reference',
       label: 'Payment Ref',
       render: (r) => (
         <span style={{ fontWeight: 600, color: '#0f172a' }}>
@@ -209,8 +210,8 @@ export default function PaymentsPage() {
         </span>
       )
     },
-    { 
-      key: 'invoiceNumber', 
+    {
+      key: 'invoiceNumber',
       label: 'Linked Invoice',
       render: (r) => (
         <span style={{ fontSize: '13px', color: '#2563eb', fontWeight: 500 }}>
@@ -223,13 +224,13 @@ export default function PaymentsPage() {
       label: 'Payer / Account',
       render: (r) => <span style={{ fontWeight: 500, color: '#334155' }}>{r.payerName || 'Client Settlement'}</span>
     },
-    { 
-      key: 'amount', 
-      label: 'Amount Paid', 
-      render: (r) => <span style={{ fontWeight: 700, color: '#16a34a' }}>+₹{r.amount.toLocaleString('en-IN')}</span> 
+    {
+      key: 'amount',
+      label: 'Amount Paid',
+      render: (r) => <span style={{ fontWeight: 700, color: '#16a34a' }}>+₹{r.amount.toLocaleString('en-IN')}</span>
     },
-    { 
-      key: 'method', 
+    {
+      key: 'method',
       label: 'Payment Method',
       render: (r) => (
         <span style={{ padding: '4px 10px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500, backgroundColor: '#f1f5f9', color: '#334155' }}>
@@ -242,57 +243,68 @@ export default function PaymentsPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '6px' }}>
           <button
+            type="button"
             onClick={() => handleDownloadReceipt(r)}
             style={{
-              padding: '6px 10px',
+              height: 32,
+              padding: '0 10px',
               fontSize: '12px',
-              fontWeight: 500,
+              fontWeight: 600,
               backgroundColor: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
               color: '#334155',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              gap: '5px'
             }}
             title="Download Payment Receipt"
           >
-            📥 Receipt
+            <DownloadIcon size={13} color="#475569" />
+            <span>Receipt</span>
           </button>
           <button
+            type="button"
             onClick={() => handleOpenEdit(r)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '6px',
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#1d4ed8'
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Edit Payment"
           >
-            ✏️
+            <EditIcon size={14} color="#475569" />
           </button>
           <button
+            type="button"
             onClick={() => handleDelete(r.id, r.reference)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#fff1f2',
               border: '1px solid #fecdd3',
-              borderRadius: '6px',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#e11d48'
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Delete Payment"
           >
-            🗑️
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -301,10 +313,10 @@ export default function PaymentsPage() {
 
   return (
     <div className="dashboard-page-container">
-      <PageHeader 
-        title="Payment Transactions" 
-        subtitle="Track incoming client remittances, escrow releases, and banking receipts" 
-        actions={<Button variant="primary" onClick={() => setShowModal(true)}>+ Record Payment</Button>} 
+      <PageHeader
+        title="Payment Transactions"
+        subtitle="Track incoming client remittances, escrow releases, and banking receipts"
+        actions={<Button variant="primary" onClick={() => setShowModal(true)}>+ Record Payment</Button>}
       />
 
       <TableFilterBar
@@ -419,6 +431,7 @@ export default function PaymentsPage() {
                     type="button"
                     onClick={() => handleDownloadReceipt(pay)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '12.5px',
                       fontWeight: 600,
@@ -427,38 +440,47 @@ export default function PaymentsPage() {
                       borderRadius: '8px',
                       color: '#334155',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    📥 Receipt
+                    <DownloadIcon size={14} color="#475569" />
+                    <span>Receipt</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(pay)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
                       borderRadius: '8px',
-                      color: '#1d4ed8',
+                      color: '#334155',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    ✏️ Edit
+                    <EditIcon size={14} color="#475569" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(pay.id, pay.reference)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
-                      fontSize: '13px',
                       backgroundColor: '#fff1f2',
                       border: '1px solid #fecdd3',
                       borderRadius: '8px',
-                      color: '#e11d48',
+                      color: '#dc2626',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -466,7 +488,7 @@ export default function PaymentsPage() {
                     }}
                     title="Delete Payment"
                   >
-                    🗑️
+                    <TrashIcon size={15} color="#dc2626" />
                   </button>
                 </div>
               </div>
@@ -477,11 +499,11 @@ export default function PaymentsPage() {
 
       {/* CREATE PAYMENT MODAL */}
       {showModal && (
-        <div 
+        <div
           onClick={() => setShowModal(false)}
           className="responsive-modal-overlay"
         >
-          <div 
+          <div
             onClick={e => e.stopPropagation()}
             className="responsive-modal"
             style={{
@@ -592,11 +614,11 @@ export default function PaymentsPage() {
 
       {/* EDIT PAYMENT MODAL */}
       {editingPayment && (
-        <div 
+        <div
           onClick={() => setEditingPayment(null)}
           className="responsive-modal-overlay"
         >
-          <div 
+          <div
             onClick={e => e.stopPropagation()}
             className="responsive-modal"
             style={{

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { appendHistoryEvent } from '@/lib/history';
 
 export async function POST(
   req: Request,
@@ -71,6 +72,17 @@ export async function POST(
       if (!db.siteVisits) db.siteVisits = [];
       db.siteVisits.unshift(newVisit);
       newVisitId = newVisit.id;
+      appendHistoryEvent(db, {
+        agencyId: prop.agencyId,
+        entityType: 'SiteVisit',
+        entityId: newVisit.id,
+        entityTitle: `${newVisit.client} — ${prop.title}`,
+        action: 'CREATED',
+        title: 'Self-booked via public listing',
+        description: `${newVisit.client} booked tour for ${newVisit.date} (${newVisit.timeSlot})`,
+        actorName: newVisit.client,
+        source: 'Public Link',
+      });
     }
 
     // 2. Create / Update Lead with explicit Self-Created tag
@@ -103,12 +115,46 @@ export async function POST(
         createdAt: now
       };
       db.leads.unshift(newLead);
+      appendHistoryEvent(db, {
+        agencyId: prop.agencyId,
+        entityType: 'Lead',
+        entityId: newLead.id,
+        entityTitle: newLead.name,
+        action: 'CREATED',
+        title: 'Self-registered from public showcase',
+        description: `Interested in "${prop.title}"${data.note ? ` — "${data.note}"` : ''}`,
+        actorName: newLead.name,
+        source: 'Public Link',
+      });
     } else if (existingLead) {
       existingLead.isSelfCreated = true;
       existingLead.selfCreatedTag = 'Created by User (Self-Interest)';
       if (isVisitBooking) existingLead.status = 'Site Visit Scheduled';
       existingLead.notes = `${existingLead.notes ? existingLead.notes + ' | ' : ''}Expressed direct interest in ${prop.title}${data.note ? `: ${data.note}` : ''}`;
+      appendHistoryEvent(db, {
+        agencyId: prop.agencyId,
+        entityType: 'Lead',
+        entityId: existingLead.id,
+        entityTitle: existingLead.name,
+        action: 'NOTE_ADDED',
+        title: isVisitBooking ? 'Self-booked tour on public listing' : 'Expressed interest via public link',
+        description: `Property: "${prop.title}"${data.note ? ` — "${data.note}"` : ''}`,
+        actorName: existingLead.name,
+        source: 'Public Link',
+      });
     }
+
+    appendHistoryEvent(db, {
+      agencyId: prop.agencyId,
+      entityType: 'Property',
+      entityId: prop.id,
+      entityTitle: prop.title,
+      action: 'NOTE_ADDED',
+      title: isVisitBooking ? `Tour requested by ${data.name || 'Buyer'}` : `Buyer inquiry from ${data.name || 'Buyer'}`,
+      description: `Contact: ${data.phone || 'N/A'}${data.note ? ` • "${data.note}"` : ''}`,
+      actorName: data.name || 'Public Buyer',
+      source: 'Public Link',
+    });
 
     // 3. Create / Update Client in db.clients
     if (!db.clients) db.clients = [];

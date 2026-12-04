@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { TableFilterBar } from '@/components/ui/TableFilterBar';
+import { ShieldIcon, RotateCcwIcon } from '@/components/icons/NavIcons';
 
 interface AuditLogItem {
   [key: string]: unknown;
@@ -183,22 +184,30 @@ export default function AuditLogsPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <button
-          onClick={() => handleRestore(r.id, r.name)}
-          disabled={restoringId === r.id}
-          style={{
-            padding: '6px 14px',
-            borderRadius: '6px',
-            border: '1px solid #bbf7d0',
-            backgroundColor: '#f0fdf4',
-            color: '#15803d',
-            fontWeight: 600,
-            fontSize: '12px',
-            cursor: restoringId === r.id ? 'not-allowed' : 'pointer'
-          }}
-        >
-          {restoringId === r.id ? 'Restoring...' : '♻️ Restore to CRM'}
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+          <button
+            type="button"
+            onClick={() => handleRestore(r.id, r.name)}
+            disabled={restoringId === r.id}
+            style={{
+              height: 32,
+              padding: '0 12px',
+              borderRadius: '7px',
+              border: '1px solid #bbf7d0',
+              backgroundColor: '#f0fdf4',
+              color: '#15803d',
+              fontWeight: 600,
+              fontSize: '12px',
+              cursor: restoringId === r.id ? 'not-allowed' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px'
+            }}
+          >
+            <RotateCcwIcon size={13} color="#15803d" />
+            <span>{restoringId === r.id ? 'Restoring...' : 'Restore to CRM'}</span>
+          </button>
+        </div>
       )
     }
   ];
@@ -237,13 +246,17 @@ export default function AuditLogsPage() {
             background: 'none',
             fontWeight: 700,
             fontSize: '14px',
-            color: activeTab === 'audit' ? '#2563eb' : '#64748b',
-            borderBottom: activeTab === 'audit' ? '2px solid #2563eb' : '2px solid transparent',
+            color: activeTab === 'audit' ? 'var(--primary, #059669)' : '#64748b',
+            borderBottom: activeTab === 'audit' ? '2px solid var(--primary, #059669)' : '2px solid transparent',
             cursor: 'pointer',
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px'
           }}
         >
-          📜 System Audit Trail ({auditLogs.length})
+          <ShieldIcon size={15} color="currentColor" />
+          <span>System Audit Trail ({auditLogs.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('recycle')}
@@ -253,13 +266,17 @@ export default function AuditLogsPage() {
             background: 'none',
             fontWeight: 700,
             fontSize: '14px',
-            color: activeTab === 'recycle' ? '#2563eb' : '#64748b',
-            borderBottom: activeTab === 'recycle' ? '2px solid #2563eb' : '2px solid transparent',
+            color: activeTab === 'recycle' ? 'var(--primary, #059669)' : '#64748b',
+            borderBottom: activeTab === 'recycle' ? '2px solid var(--primary, #059669)' : '2px solid transparent',
             cursor: 'pointer',
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px'
           }}
         >
-          ♻️ Soft-Delete Recycle Bin ({recycleBin.length})
+          <RotateCcwIcon size={15} color="currentColor" />
+          <span>Soft-Delete Recycle Bin ({recycleBin.length})</span>
         </button>
       </div>
 

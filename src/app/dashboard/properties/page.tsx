@@ -34,8 +34,10 @@ import {
   PlusIcon,
   KeyIcon,
   ChevronDownIcon,
-  ListIcon
+  ListIcon,
+  ClockIcon
 } from '@/components/icons/NavIcons';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 import { getStatusColorStyle } from '@/lib/theme';
 import { StatusSelect } from '@/components/ui/StatusSelect';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -86,6 +88,7 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
   priceFormatted,
   onCopyPitchLink,
   onShare,
+  onHistory,
   onEdit,
   onDelete,
   onStatusChange,
@@ -96,6 +99,7 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
   priceFormatted: string; 
   onCopyPitchLink?: (title: string) => void;
   onShare?: (prop: Property) => void;
+  onHistory?: (prop: Property) => void;
   onEdit?: (prop: Property) => void;
   onDelete?: (prop: Property) => void;
   onStatusChange?: (id: string, newStatus: string) => void;
@@ -389,6 +393,34 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
             <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>WhatsApp Pitch</span>
           </button>
           
+          {/* History Button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onHistory && onHistory(prop);
+            }}
+            title="View Property Event History"
+            aria-label="View Property Event History"
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              flexShrink: 0,
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
+              color: '#475569',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <ClockIcon size={14} color="#475569" />
+          </button>
+
           {/* Edit Button (Icon-only with hover tooltip) */}
           <button
             type="button"
@@ -403,10 +435,10 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
               height: 32,
               padding: 0,
               flexShrink: 0,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: 8,
-              color: '#1d4ed8',
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
+              color: '#475569',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -414,15 +446,15 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.backgroundColor = '#dbeafe';
-              e.currentTarget.style.borderColor = '#93c5fd';
+              e.currentTarget.style.backgroundColor = '#f8fafc';
+              e.currentTarget.style.borderColor = '#cbd5e1';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.backgroundColor = '#eff6ff';
-              e.currentTarget.style.borderColor = '#bfdbfe';
+              e.currentTarget.style.backgroundColor = '#ffffff';
+              e.currentTarget.style.borderColor = '#e2e8f0';
             }}
           >
-            <EditIcon size={14} color="#1d4ed8" />
+            <EditIcon size={14} color="#475569" />
           </button>
 
           {/* Delete Button (Icon-only with hover tooltip) */}
@@ -439,9 +471,9 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
               height: 32,
               padding: 0,
               flexShrink: 0,
-              backgroundColor: '#fee2e2',
-              border: '1px solid #fecaca',
-              borderRadius: 8,
+              backgroundColor: '#fff1f2',
+              border: '1px solid #fecdd3',
+              borderRadius: 7,
               color: '#dc2626',
               cursor: 'pointer',
               display: 'inline-flex',
@@ -450,12 +482,12 @@ const PropertyCardItem = React.memo(function PropertyCardItem({
               transition: 'all 0.15s ease'
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.backgroundColor = '#fecaca';
-              e.currentTarget.style.borderColor = '#f87171';
+              e.currentTarget.style.backgroundColor = '#fee2e2';
+              e.currentTarget.style.borderColor = '#fca5a5';
             }}
             onMouseLeave={e => {
-              e.currentTarget.style.backgroundColor = '#fee2e2';
-              e.currentTarget.style.borderColor = '#fecaca';
+              e.currentTarget.style.backgroundColor = '#fff1f2';
+              e.currentTarget.style.borderColor = '#fecdd3';
             }}
           >
             <TrashIcon size={14} color="#dc2626" />
@@ -474,6 +506,7 @@ const PropertyListItem = React.memo(function PropertyListItem({
   onToggleExpand,
   onCopyPitchLink,
   onShare,
+  onHistory,
   onEdit,
   onDelete,
   onStatusChange,
@@ -486,6 +519,7 @@ const PropertyListItem = React.memo(function PropertyListItem({
   onToggleExpand: () => void;
   onCopyPitchLink?: (title: string) => void;
   onShare?: (prop: Property) => void;
+  onHistory?: (prop: Property) => void;
   onEdit?: (prop: Property) => void;
   onDelete?: (prop: Property) => void;
   onStatusChange?: (id: string, newStatus: string) => void;
@@ -608,15 +642,23 @@ const PropertyListItem = React.memo(function PropertyListItem({
             </button>
             <button
               type="button"
-              onClick={() => onEdit && onEdit(prop)}
-              style={{ padding: '7px 10px', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#0284c7' }}
+              onClick={() => onHistory && onHistory(prop)}
+              title="Property History"
+              style={{ padding: '7px 10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#475569', display: 'flex', alignItems: 'center', gap: 4 }}
             >
-              <EditIcon size={13} color="#0284c7" />
+              <ClockIcon size={13} color="#475569" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onEdit && onEdit(prop)}
+              style={{ padding: '7px 10px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#475569' }}
+            >
+              <EditIcon size={13} color="#475569" />
             </button>
             <button
               type="button"
               onClick={() => onDelete && onDelete(prop)}
-              style={{ padding: '7px 10px', backgroundColor: '#fee2e2', border: '1px solid #fecaca', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#dc2626' }}
+              style={{ padding: '7px 10px', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#dc2626' }}
             >
               <TrashIcon size={13} color="#dc2626" />
             </button>
@@ -640,6 +682,7 @@ export default function PropertiesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
   const [sharingProperty, setSharingProperty] = useState<Property | null>(null);
+  const [historyProperty, setHistoryProperty] = useState<Property | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   
   const [showModal, setShowModal] = useState(false);
@@ -1611,13 +1654,14 @@ export default function PropertiesPage() {
             onClick={handleOpenAdd}
             style={{
             backgroundColor: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 9, padding: '10px 18px',
-            fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+            fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7,
             boxShadow: '0 4px 12px rgba(var(--primary-rgb), 0.25)', transition: 'all 0.15s ease',
           }}
           onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark)')}
           onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary)')}
           >
-            + Add Property
+            <PlusIcon size={16} color="#fff" strokeWidth={2.5} />
+            <span>Add Property</span>
           </button>
         </div>
       </div>
@@ -1750,7 +1794,7 @@ export default function PropertiesPage() {
                   <th style={{ padding: '12px 18px', fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Location</th>
                   <th style={{ padding: '12px 18px', fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Price</th>
                   <th style={{ padding: '12px 18px', fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Status</th>
-                  <th style={{ padding: '12px 18px', fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
+                  <th style={{ padding: '12px 18px', fontSize: 12, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'left' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1819,8 +1863,43 @@ export default function PropertiesPage() {
                           />
                         </td>
 
-                        <td style={{ padding: '14px 18px', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+                        <td style={{ padding: '14px 18px', textAlign: 'left' }} onClick={e => e.stopPropagation()}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const msg = generatePropertyPitchWhatsApp(prop as any);
+                                openWhatsApp(msg);
+                              }}
+                              title="Send WhatsApp Pitch"
+                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #bbf7d0', backgroundColor: '#f0fdf4', color: '#059669', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            >
+                              <WhatsAppIcon size={14} color="#059669" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setHistoryProperty(prop)}
+                              title="View Property Event History"
+                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#475569', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            >
+                              <ClockIcon size={14} color="#475569" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(prop)}
+                              title="Edit Property"
+                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#475569', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            >
+                              <EditIcon size={14} color="#475569" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingProperty(prop)}
+                              title="Delete Property"
+                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #fecdd3', backgroundColor: '#fff1f2', color: '#dc2626', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            >
+                              <TrashIcon size={14} color="#dc2626" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => setExpandedPropertyIds(prev => ({ ...prev, [prop.id]: !prev[prop.id] }))}
@@ -1829,9 +1908,9 @@ export default function PropertiesPage() {
                                 width: 32,
                                 height: 32,
                                 borderRadius: 7,
-                                border: '1px solid #bfdbfe',
-                                backgroundColor: isExpanded ? 'var(--primary)' : '#eff6ff',
-                                color: isExpanded ? '#fff' : 'var(--primary)',
+                                border: '1px solid #e2e8f0',
+                                backgroundColor: isExpanded ? '#f1f5f9' : '#ffffff',
+                                color: '#64748b',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -1839,34 +1918,7 @@ export default function PropertiesPage() {
                                 transition: 'all 0.15s ease'
                               }}
                             >
-                              <ChevronDownIcon size={14} color={isExpanded ? '#fff' : 'var(--primary)'} style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const msg = generatePropertyPitchWhatsApp(prop as any);
-                                openWhatsApp(msg);
-                              }}
-                              title="Send WhatsApp Pitch"
-                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #bbf7d0', backgroundColor: '#dcfce7', color: '#166534', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                            >
-                              <WhatsAppIcon size={14} color="#166534" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(prop)}
-                              title="Edit Property"
-                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', color: '#1d4ed8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                            >
-                              <EditIcon size={14} color="#1d4ed8" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeletingProperty(prop)}
-                              title="Delete Property"
-                              style={{ width: 32, height: 32, borderRadius: 7, border: '1px solid #fecaca', backgroundColor: '#fee2e2', color: '#dc2626', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                            >
-                              <TrashIcon size={14} color="#dc2626" />
+                              <ChevronDownIcon size={14} color="#64748b" style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />
                             </button>
                           </div>
                         </td>
@@ -1955,6 +2007,7 @@ export default function PropertiesPage() {
               onToggleExpand={() => setExpandedPropertyIds(prev => ({ ...prev, [prop.id]: !prev[prop.id] }))}
               onCopyPitchLink={handleCopyPitchLink}
               onShare={setSharingProperty}
+              onHistory={setHistoryProperty}
               onEdit={handleOpenEdit}
               onDelete={setDeletingProperty}
               onStatusChange={handleStatusChange}
@@ -1973,6 +2026,7 @@ export default function PropertiesPage() {
               priceFormatted={formatINR(prop.price)} 
               onCopyPitchLink={handleCopyPitchLink}
               onShare={setSharingProperty}
+              onHistory={setHistoryProperty}
               onEdit={handleOpenEdit}
               onDelete={setDeletingProperty}
               onStatusChange={handleStatusChange}
@@ -2046,6 +2100,17 @@ export default function PropertiesPage() {
           isLoading={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeletingProperty(null)}
+        />
+      )}
+
+      {/* Record Event History Drawer */}
+      {historyProperty && (
+        <RecordHistoryDrawer
+          isOpen={!!historyProperty}
+          onClose={() => setHistoryProperty(null)}
+          entityType="Property"
+          entityId={historyProperty.id}
+          entityTitle={historyProperty.title}
         />
       )}
 

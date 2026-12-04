@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { canManageFinancials } from '@/lib/rbac';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { formatINR } from '@/lib/formatters';
+import { appendHistoryEvent, trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -85,6 +87,14 @@ export async function POST(req: Request) {
 
   if (!db.invoices) db.invoices = [];
   db.invoices.push(newInvoice);
+  trackEntityCreate(
+    db,
+    user,
+    'Invoice',
+    newInvoice.id,
+    `${newInvoice.number} (${newInvoice.clientName})`,
+    `Issued to ${newInvoice.clientName} for ${formatINR(newInvoice.totalAmount)} (Status: ${newInvoice.status})`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, invoice: newInvoice });
@@ -132,6 +142,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Total invoice payable amount must be greater than ₹0.' }, { status: 400 });
   }
 
+  const beforeInvoice = { ...db.invoices[index] };
   const updatedInvoice = {
     ...db.invoices[index],
     ...data,
@@ -154,6 +165,15 @@ export async function PUT(req: Request) {
   };
 
   db.invoices[index] = updatedInvoice;
+  trackEntityUpdate(
+    db,
+    user,
+    'Invoice',
+    updatedInvoice.id,
+    `${updatedInvoice.number} (${updatedInvoice.clientName})`,
+    beforeInvoice,
+    updatedInvoice
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, invoice: updatedInvoice });
@@ -176,8 +196,22 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing invoice id' }, { status: 400 });
 
   if (db.invoices) {
-    db.invoices = db.invoices.filter(i => !(i.id === id && i.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.invoices.find(i => i.id === id && i.agencyId === user.agencyId);
+    if (deleted) {
+      db.invoices = db.invoices.filter(i => !(i.id === id && i.agencyId === user.agencyId));
+      appendHistoryEvent(db, {
+        agencyId: user.agencyId,
+        entityType: 'Invoice',
+        entityId: deleted.id,
+        entityTitle: `${deleted.number} (${deleted.clientName})`,
+        action: 'DELETED',
+        title: 'Invoice deleted',
+        description: `Invoice #${deleted.number} for ${deleted.clientName} deleted by ${user.name || 'Agent'}.`,
+        actorName: user.name || 'Agent',
+        actorId: user.id,
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

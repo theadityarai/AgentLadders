@@ -8,6 +8,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { isValid10DigitPhone } from '@/lib/phone-validation';
 import { formatINR } from '@/lib/formatters';
+import { CopyIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 
 interface AgencyItem {
   id: string;
@@ -861,7 +862,7 @@ export default function SuperAdminPage() {
                     </th>
                     <th style={{ padding: '14px 20px', fontWeight: 700 }}>Usage Volume</th>
                     <th style={{ padding: '14px 20px', fontWeight: 700 }}>Created</th>
-                    <th style={{ padding: '14px 20px', fontWeight: 700, textAlign: 'right' }}>Actions</th>
+                    <th style={{ padding: '14px 20px', fontWeight: 700, textAlign: 'left' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -968,8 +969,8 @@ export default function SuperAdminPage() {
                         </td>
 
                         {/* Actions */}
-                        <td style={{ padding: '16px 20px', textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <td style={{ padding: '16px 20px', textAlign: 'left' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
                             {ag.status === 'Pending Invite' && (
                               <button
                                 type="button"
@@ -980,17 +981,22 @@ export default function SuperAdminPage() {
                                 }}
                                 title="Copy invitation onboarding link"
                                 style={{
-                                  padding: '5px 9px',
-                                  borderRadius: 6,
-                                  fontSize: 11.5,
+                                  height: 32,
+                                  padding: '0 10px',
+                                  borderRadius: 7,
+                                  fontSize: 12,
                                   fontWeight: 600,
-                                  backgroundColor: '#fffbeb',
-                                  color: '#92400e',
-                                  border: '1px solid #fde68a',
-                                  cursor: 'pointer'
+                                  backgroundColor: '#f8fafc',
+                                  color: '#334155',
+                                  border: '1px solid #e2e8f0',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5
                                 }}
                               >
-                                ✉️ Link
+                                <CopyIcon size={13} color="#475569" />
+                                <span>Link</span>
                               </button>
                             )}
 
@@ -999,17 +1005,20 @@ export default function SuperAdminPage() {
                               onClick={() => handleOpenEdit(ag)}
                               title="Edit Agency Details"
                               style={{
-                                padding: '5px 9px',
-                                borderRadius: 6,
-                                fontSize: 11.5,
-                                fontWeight: 600,
-                                backgroundColor: '#eff6ff',
-                                color: '#1d4ed8',
-                                border: '1px solid #bfdbfe',
-                                cursor: 'pointer'
+                                width: 32,
+                                height: 32,
+                                padding: 0,
+                                borderRadius: 7,
+                                backgroundColor: '#ffffff',
+                                color: '#475569',
+                                border: '1px solid #e2e8f0',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                               }}
                             >
-                              ✏️ Edit
+                              <EditIcon size={14} color="#475569" />
                             </button>
 
                             <button
@@ -1017,17 +1026,20 @@ export default function SuperAdminPage() {
                               onClick={() => setDeletingAgency(ag)}
                               title="Delete Agency"
                               style={{
-                                padding: '5px 9px',
-                                borderRadius: 6,
-                                fontSize: 11.5,
-                                fontWeight: 600,
-                                backgroundColor: '#fee2e2',
+                                width: 32,
+                                height: 32,
+                                padding: 0,
+                                borderRadius: 7,
+                                backgroundColor: '#fff1f2',
                                 color: '#dc2626',
-                                border: '1px solid #fecaca',
-                                cursor: 'pointer'
+                                border: '1px solid #fecdd3',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                               }}
                             >
-                              🗑️
+                              <TrashIcon size={14} color="#dc2626" />
                             </button>
                           </div>
                         </td>

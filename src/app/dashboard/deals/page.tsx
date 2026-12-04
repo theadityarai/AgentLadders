@@ -22,8 +22,11 @@ import {
   HomeIcon, 
   BuildingIcon, 
   ListIcon, 
-  UserIcon 
+  UserIcon,
+  ClockIcon,
+  BriefcaseIcon 
 } from '@/components/icons/NavIcons';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 
 interface Deal {
   id: string;
@@ -54,6 +57,7 @@ export default function DealsPage() {
   const [data, setData] = useState<Deal[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [historyDeal, setHistoryDeal] = useState<Deal | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [stages, setStages] = useState<string[]>(DEFAULT_DEAL_STAGES);
   const [dealTypeFilter, setDealTypeFilter] = useState<'All' | 'Buy' | 'Rent'>('All');
@@ -628,19 +632,66 @@ export default function DealsPage() {
             )}
           </p>
         </div>
-        <button 
-          onClick={handleOpenAdd}
-          style={{
-            backgroundColor: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 9, padding: '10px 18px',
-            fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7,
-            boxShadow: '0 4px 12px rgba(var(--primary-rgb), 0.25)', transition: 'transform 0.15s ease',
-          }}
-          onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark)')}
-          onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary)')}
-        >
-          <PlusIcon size={16} color="#fff" strokeWidth={2.5} />
-          <span>Create Deal</span>
-        </button>
+        <div className="responsive-header-action-row">
+          <div className="segmented-view-control">
+            <button
+              type="button"
+              onClick={() => setViewMode('board')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '7px',
+                border: 'none',
+                fontSize: '12.5px',
+                fontWeight: viewMode === 'board' ? 700 : 500,
+                backgroundColor: viewMode === 'board' ? 'var(--primary)' : 'transparent',
+                color: viewMode === 'board' ? '#ffffff' : '#64748b',
+                boxShadow: viewMode === 'board' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5
+              }}
+            >
+              <BriefcaseIcon size={14} color="currentColor" />
+              <span>Kanban Board</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '7px',
+                border: 'none',
+                fontSize: '12.5px',
+                fontWeight: viewMode === 'list' ? 700 : 500,
+                backgroundColor: viewMode === 'list' ? 'var(--primary)' : 'transparent',
+                color: viewMode === 'list' ? '#ffffff' : '#64748b',
+                boxShadow: viewMode === 'list' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5
+              }}
+            >
+              <ListIcon size={14} color="currentColor" />
+              <span>List View</span>
+            </button>
+          </div>
+
+          <button 
+            onClick={handleOpenAdd}
+            style={{
+              backgroundColor: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 9, padding: '10px 18px',
+              fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7,
+              boxShadow: '0 4px 12px rgba(var(--primary-rgb), 0.25)', transition: 'transform 0.15s ease',
+            }}
+            onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark)')}
+            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary)')}
+          >
+            <PlusIcon size={16} color="#fff" strokeWidth={2.5} />
+            <span>Create Deal</span>
+          </button>
+        </div>
       </div>
 
       {/* Unified Compact Filter Bar Card */}
@@ -707,52 +758,10 @@ export default function DealsPage() {
         </div>
       </div>
 
-      {/* View Toggle Bar (Compact & Responsive) */}
+      {/* View Result Summary */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b' }}>
-          Showing <span style={{ color: '#0f172a' }}>{filteredDeals.length}</span> {filteredDeals.length === 1 ? 'deal' : 'deals'}
-        </div>
-        <div style={{ display: 'inline-flex', backgroundColor: '#e2e8f0', padding: 3, borderRadius: 8, gap: 3 }}>
-          <button
-            type="button"
-            onClick={() => setViewMode('board')}
-            style={{
-              padding: '5px 14px',
-              fontSize: 12,
-              fontWeight: 700,
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              backgroundColor: viewMode === 'board' ? '#ffffff' : 'transparent',
-              color: viewMode === 'board' ? 'var(--primary, #059669)' : '#64748b',
-              boxShadow: viewMode === 'board' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5
-            }}
-          >
-            <span>Kanban Board</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-            style={{
-              padding: '5px 14px',
-              fontSize: 12,
-              fontWeight: 700,
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              backgroundColor: viewMode === 'list' ? '#ffffff' : 'transparent',
-              color: viewMode === 'list' ? 'var(--primary, #059669)' : '#64748b',
-              boxShadow: viewMode === 'list' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5
-            }}
-          >
-            <span>List Feed</span>
-          </button>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b' }}>
+          Showing <span style={{ color: '#0f172a', fontWeight: 700 }}>{filteredDeals.length}</span> {filteredDeals.length === 1 ? 'deal' : 'deals'}
         </div>
       </div>
 
@@ -913,18 +922,27 @@ export default function DealsPage() {
                           <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
                             <button
                               type="button"
-                              onClick={() => handleOpenEdit(deal)}
-                              style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 8px', borderRadius: 6, border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', color: '#1d4ed8', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                              onClick={() => setHistoryDeal(deal)}
+                              title="View Deal Event History"
+                              style={{ fontSize: 12, fontWeight: 600, padding: '5px 9px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                             >
-                              <EditIcon size={11} color="#1d4ed8" />
+                              <ClockIcon size={12} color="#475569" />
+                              <span>History</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(deal)}
+                              style={{ fontSize: 12, fontWeight: 600, padding: '5px 9px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            >
+                              <EditIcon size={12} color="#475569" />
                               <span>Edit</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeletingDeal(deal)}
-                              style={{ fontSize: 11.5, fontWeight: 600, padding: '4px 8px', borderRadius: 6, border: '1px solid #fecaca', backgroundColor: '#fee2e2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                              style={{ fontSize: 12, fontWeight: 600, padding: '5px 9px', borderRadius: 7, border: '1px solid #fecdd3', backgroundColor: '#fff1f2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                             >
-                              <TrashIcon size={11} color="#dc2626" />
+                              <TrashIcon size={12} color="#dc2626" />
                               <span>Delete</span>
                             </button>
                           </div>
@@ -1035,16 +1053,25 @@ export default function DealsPage() {
                     <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                       <button
                         type="button"
-                        onClick={() => handleOpenEdit(deal)}
-                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 6, border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', color: '#1d4ed8', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        onClick={() => setHistoryDeal(deal)}
+                        title="View Deal Event History"
+                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                       >
-                        <EditIcon size={12} color="#1d4ed8" />
+                        <ClockIcon size={12} color="#475569" />
+                        <span>History</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(deal)}
+                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        <EditIcon size={12} color="#475569" />
                         <span>Edit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeletingDeal(deal)}
-                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 6, border: '1px solid #fecaca', backgroundColor: '#fee2e2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #fecdd3', backgroundColor: '#fff1f2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                       >
                         <TrashIcon size={12} color="#dc2626" />
                         <span>Delete</span>
@@ -1085,6 +1112,17 @@ export default function DealsPage() {
           isLoading={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeletingDeal(null)}
+        />
+      )}
+
+      {/* Record Event History Drawer */}
+      {historyDeal && (
+        <RecordHistoryDrawer
+          isOpen={!!historyDeal}
+          onClose={() => setHistoryDeal(null)}
+          entityType="Deal"
+          entityId={historyDeal.id}
+          entityTitle={historyDeal.title}
         />
       )}
 

@@ -1362,14 +1362,14 @@ div[style*="position: 'fixed'"][style*="inset: 0"] {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 24px 24px 20px;
+  padding: 0 0 22px 0;
   background-color: transparent;
   flex-wrap: wrap;
   gap: 16px;
 }
 @media (max-width: 768px) {
   .responsive-page-header {
-    padding: 12px 0 16px !important;
+    padding: 0 0 16px 0 !important;
   }
 }
 @media (max-width: 640px) {
@@ -1386,7 +1386,7 @@ div[style*="position: 'fixed'"][style*="inset: 0"] {
 }
 
 .responsive-filter-bar {
-  margin: 0 24px 16px 24px;
+  margin: 0 0 16px 0;
   padding: 14px 18px;
   background-color: #ffffff;
   border-radius: 12px;
@@ -1406,7 +1406,7 @@ div[style*="position: 'fixed'"][style*="inset: 0"] {
 }
 
 .responsive-table-container {
-  margin: 0 24px;
+  margin: 0;
   background-color: #ffffff;
   border-radius: 12px;
   border: 1px solid #e2e8f0;

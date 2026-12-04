@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { TrashIcon, AlertCircleIcon, InfoIcon } from '@/components/icons/NavIcons';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -44,12 +45,16 @@ export function ConfirmModal({
   const isDanger = actualVariant === 'danger';
   const isWarning = actualVariant === 'warning';
 
-  const iconBg = isDanger ? '#fee2e2' : isWarning ? '#fef3c7' : '#eff6ff';
-  const iconColor = isDanger ? '#dc2626' : isWarning ? '#d97706' : '#2563eb';
-  const iconSymbol = isDanger ? '🗑️' : isWarning ? '⚠️' : 'ℹ️';
+  const iconBg = isDanger ? '#fee2e2' : isWarning ? '#fef3c7' : 'var(--primary-light, #ecfdf5)';
+  const iconColor = isDanger ? '#dc2626' : isWarning ? '#d97706' : 'var(--primary, #059669)';
+  const iconSymbol = isDanger
+    ? <TrashIcon size={20} color="#dc2626" />
+    : isWarning
+      ? <AlertCircleIcon size={20} color="#d97706" />
+      : <InfoIcon size={20} color="var(--primary, #059669)" />;
 
-  const confirmBg = isDanger ? '#dc2626' : isWarning ? '#d97706' : '#2563eb';
-  const confirmHoverBg = isDanger ? '#b91c1c' : isWarning ? '#b45309' : '#1d4ed8';
+  const confirmBg = isDanger ? '#dc2626' : isWarning ? '#d97706' : 'var(--primary, #059669)';
+  const confirmHoverBg = isDanger ? '#b91c1c' : isWarning ? '#b45309' : 'var(--primary-dark, #047857)';
 
   return (
     <div

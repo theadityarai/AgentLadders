@@ -384,7 +384,7 @@ export default function DesignLabPage() {
                     <th style={{ padding: '12px 14px' }}>Client</th>
                     <th style={{ padding: '12px 14px' }}>Status</th>
                     <th style={{ padding: '12px 14px' }}>Updated</th>
-                    <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                    <th style={{ padding: '12px 16px', textAlign: 'left' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -421,7 +421,7 @@ export default function DesignLabPage() {
                           </span>
                         </td>
                         <td style={{ padding: '14px 14px', color: '#6b7280', fontSize: 12 }}>{doc.date}</td>
-                        <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                        <td style={{ padding: '14px 16px', textAlign: 'left' }}>
                           <button
                             type="button"
                             onClick={(e) => {

@@ -41,9 +41,11 @@ import {
   ChevronDownIcon,
   CalendarIcon,
   MapPinIcon,
-  UserIcon 
+  UserIcon,
+  ClockIcon 
 } from '@/components/icons/NavIcons';
-import { ShareModal } from '@/components/ui/ShareModal';
+import { ClientPropertyShareModal, ShareablePropertyItem } from '@/components/ui/ClientPropertyShareModal';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 import { isValid10DigitPhone, extract10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 
@@ -67,7 +69,7 @@ interface Lead {
   budgetMax?: number;
   budget?: string;
   nextFollowUp?: string;
-  preferredLocalities?: string;
+  preferredLocalities?: string | string[];
   urgency?: string;
   notes?: string;
   createdAt?: string;
@@ -150,6 +152,7 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
   onEdit,
   onDelete,
   onShare,
+  onHistory,
   onStatusChange,
   leadStatuses,
   isLeadRent,
@@ -163,6 +166,7 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
   onEdit: () => void;
   onDelete: () => void;
   onShare: () => void;
+  onHistory?: () => void;
   onStatusChange: (status: string) => void;
   leadStatuses: string[];
   isLeadRent: boolean;
@@ -310,7 +314,9 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
           <div style={{ fontSize: 12, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
             <MapPinIcon size={12} color="#94a3b8" />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {lead.preferredLocalities || lead.city || 'Any Prime Locality'}
+              {Array.isArray(lead.preferredLocalities)
+                ? (lead.preferredLocalities.filter(Boolean).join(', ') || lead.city || 'Any Prime Locality')
+                : (lead.preferredLocalities || lead.city || 'Any Prime Locality')}
             </span>
           </div>
         </div>
@@ -389,10 +395,10 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
             style={{
               width: 32,
               height: 32,
-              borderRadius: 8,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              color: '#1d4ed8',
+              borderRadius: 7,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              color: '#475569',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -400,8 +406,29 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
               flexShrink: 0
             }}
           >
-            <PhoneIcon size={13} color="#1d4ed8" />
+            <PhoneIcon size={13} color="#475569" />
           </a>
+
+          <button
+            type="button"
+            onClick={() => onHistory && onHistory()}
+            title="View Inquiry Event History"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 7,
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              color: '#475569',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}
+          >
+            <ClockIcon size={13} color="#475569" />
+          </button>
 
           <button
             type="button"
@@ -410,10 +437,10 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
             style={{
               width: 32,
               height: 32,
-              borderRadius: 8,
-              backgroundColor: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              color: '#334155',
+              borderRadius: 7,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              color: '#475569',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
@@ -421,7 +448,7 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
               flexShrink: 0
             }}
           >
-            <EditIcon size={13} color="#334155" />
+            <EditIcon size={13} color="#475569" />
           </button>
 
           <button
@@ -431,9 +458,9 @@ const InquiryCardItem = React.memo(function InquiryCardItem({
             style={{
               width: 32,
               height: 32,
-              borderRadius: 8,
-              backgroundColor: '#fee2e2',
-              border: '1px solid #fecaca',
+              borderRadius: 7,
+              backgroundColor: '#fff1f2',
+              border: '1px solid #fecdd3',
               color: '#dc2626',
               cursor: 'pointer',
               display: 'inline-flex',
@@ -459,6 +486,7 @@ const InquiryListItem = React.memo(function InquiryListItem({
   onEdit,
   onDelete,
   onShare,
+  onHistory,
   onStatusChange,
   leadStatuses,
   isLeadRent,
@@ -472,6 +500,7 @@ const InquiryListItem = React.memo(function InquiryListItem({
   onEdit: () => void;
   onDelete: () => void;
   onShare: () => void;
+  onHistory?: () => void;
   onStatusChange: (status: string) => void;
   leadStatuses: string[];
   isLeadRent: boolean;
@@ -565,7 +594,7 @@ const InquiryListItem = React.memo(function InquiryListItem({
           <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
             <MapPinIcon size={11} color="#94a3b8" />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {lead.city || lead.preferredLocalities || 'Prime Location'}
+              {lead.city || (Array.isArray(lead.preferredLocalities) ? lead.preferredLocalities.filter(Boolean).join(', ') : lead.preferredLocalities) || 'Prime Location'}
             </span>
             <span>•</span>
             <span>{lead.phone}</span>
@@ -620,21 +649,29 @@ const InquiryListItem = React.memo(function InquiryListItem({
             </button>
             <a
               href={`tel:${lead.phone}`}
-              style={{ padding: '7px 12px', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 6, fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
+              style={{ padding: '7px 12px', backgroundColor: '#ffffff', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
             >
-              <PhoneIcon size={13} color="#1d4ed8" /> Call
+              <PhoneIcon size={13} color="#475569" /> Call
             </a>
             <button
               type="button"
+              onClick={() => onHistory && onHistory()}
+              title="Inquiry History"
+              style={{ padding: '7px 10px', backgroundColor: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+            >
+              <ClockIcon size={13} color="#475569" /> History
+            </button>
+            <button
+              type="button"
               onClick={onEdit}
-              style={{ padding: '7px 12px', backgroundColor: '#fff', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+              style={{ padding: '7px 12px', backgroundColor: '#ffffff', color: '#334155', border: '1px solid #e2e8f0', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
             >
               <EditIcon size={13} color="#475569" /> Edit
             </button>
             <button
               type="button"
               onClick={onDelete}
-              style={{ padding: '7px 10px', backgroundColor: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+              style={{ padding: '7px 10px', backgroundColor: '#fff1f2', color: '#dc2626', border: '1px solid #fecdd3', borderRadius: 7, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
             >
               <TrashIcon size={13} color="#dc2626" />
             </button>
@@ -652,7 +689,7 @@ export default function LeadsPage() {
   const [filter, setFilter] = useState('All');
   const [purposeFilter, setPurposeFilter] = useState<'All' | 'Buy' | 'Rent'>('All');
   const [clientsList, setClientsList] = useState<{name: string; phone?: string; email?: string; preferredLocation?: string; type?: string}[]>([]);
-  const [propertiesList, setPropertiesList] = useState<{title: string; locality?: string; city?: string; bhk?: string; price?: number; purpose?: string}[]>([]);
+  const [propertiesList, setPropertiesList] = useState<ShareablePropertyItem[]>([]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -689,6 +726,7 @@ export default function LeadsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [sharingLead, setSharingLead] = useState<Lead | null>(null);
+  const [historyLead, setHistoryLead] = useState<Lead | null>(null);
   const [deletingLead, setDeletingLead] = useState<Lead | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -854,7 +892,9 @@ export default function LeadsPage() {
       bhkNeeded: Array.isArray(lead.bhkNeeded) ? lead.bhkNeeded[0] || '2 BHK' : (lead.bhkNeeded || '2 BHK'),
       budgetMax: lead.budgetMax ? lead.budgetMax.toString() : '',
       city: lead.city || 'Mumbai',
-      preferredLocalities: lead.preferredLocalities || '',
+      preferredLocalities: Array.isArray(lead.preferredLocalities)
+        ? lead.preferredLocalities.filter(Boolean).join(', ')
+        : (lead.preferredLocalities || ''),
       urgency: lead.urgency || 'Within 1 Month',
       status: lead.status || 'New Inbound',
       source: lead.source || leadSources[0] || 'Direct',
@@ -1115,6 +1155,27 @@ export default function LeadsPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
+              onClick={() => setHistoryLead(lead)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 12px',
+                backgroundColor: '#ffffff',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              <ClockIcon size={13} color="#475569" />
+              <span>History</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleOpenEdit(lead)}
               style={{
                 display: 'inline-flex',
@@ -1276,7 +1337,9 @@ export default function LeadsPage() {
                   <div style={{ fontSize: 11, color: '#94a3b8' }}>City & Preferred Localities</div>
                   <div style={{ fontWeight: 600, color: '#0f172a', marginTop: 2 }}>
                     {lead.city || 'Any City'}
-                    {lead.preferredLocalities ? ` • ${lead.preferredLocalities}` : ''}
+                    {lead.preferredLocalities
+                      ? ` • ${Array.isArray(lead.preferredLocalities) ? lead.preferredLocalities.filter(Boolean).join(', ') : lead.preferredLocalities}`
+                      : ''}
                   </div>
                 </div>
                 <div>
@@ -1969,7 +2032,7 @@ export default function LeadsPage() {
               <th style={{ padding: '16px 20px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Requirement</th>
               <th style={{ padding: '16px 20px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Budget</th>
               <th style={{ padding: '16px 20px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Status</th>
-              <th style={{ padding: '16px 20px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>Actions</th>
+              <th style={{ padding: '16px 20px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'left' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -2057,24 +2120,22 @@ export default function LeadsPage() {
                     />
                   </td>
 
-                  <td style={{ padding: '16px 20px', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                      {/* Collapsible Dropdown Details Toggle */}
+                  <td style={{ padding: '16px 20px', textAlign: 'left' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-start', gap: 5, flexWrap: 'nowrap' }}>
                       <button 
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleExpandLead(lead.id);
+                          setSharingLead(lead);
                         }}
-                        title={expandedLeadIds[lead.id] ? "Collapse Details" : "View All Inquiry Details"}
-                        aria-expanded={!!expandedLeadIds[lead.id]}
+                        title="Share / WhatsApp with Client or Anyone"
                         style={{
                           width: 32,
                           height: 32,
                           padding: 0,
-                          backgroundColor: expandedLeadIds[lead.id] ? 'var(--primary)' : '#eff6ff',
-                          color: expandedLeadIds[lead.id] ? '#ffffff' : 'var(--primary)',
-                          border: `1px solid ${expandedLeadIds[lead.id] ? 'var(--primary)' : '#bfdbfe'}`,
+                          backgroundColor: '#f0fdf4',
+                          color: '#059669',
+                          border: '1px solid #bbf7d0',
                           borderRadius: 7,
                           cursor: 'pointer',
                           display: 'inline-flex',
@@ -2082,21 +2143,64 @@ export default function LeadsPage() {
                           justifyContent: 'center',
                           transition: 'all 0.15s ease'
                         }}
-                        onMouseEnter={e => {
-                          if (!expandedLeadIds[lead.id]) e.currentTarget.style.backgroundColor = '#dbeafe';
-                        }}
-                        onMouseLeave={e => {
-                          if (!expandedLeadIds[lead.id]) e.currentTarget.style.backgroundColor = '#eff6ff';
-                        }}
+                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#dcfce7'}
+                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#f0fdf4'}
                       >
-                        <ChevronDownIcon 
-                          size={15} 
-                          color={expandedLeadIds[lead.id] ? '#ffffff' : 'var(--primary)'}
-                          style={{
-                            transform: expandedLeadIds[lead.id] ? 'rotate(180deg)' : 'rotate(0deg)',
-                            transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
-                          }}
-                        />
+                        <WhatsAppIcon size={14} color="#059669" />
+                      </button>
+
+                      <button 
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.location.href = `tel:${lead.phone}`;
+                        }}
+                        title="Call Client"
+                        style={{
+                          width: 32,
+                          height: 32,
+                          padding: 0,
+                          backgroundColor: '#ffffff',
+                          color: '#475569',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: 7,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                      >
+                        <PhoneIcon size={14} color="#475569" />
+                      </button>
+
+                      <button 
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHistoryLead(lead);
+                        }}
+                        title="View Inquiry Event History"
+                        style={{
+                          width: 32,
+                          height: 32,
+                          padding: 0,
+                          backgroundColor: '#f8fafc',
+                          color: '#475569',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: 7,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                      >
+                        <ClockIcon size={14} color="#475569" />
                       </button>
 
                       <button 
@@ -2110,9 +2214,9 @@ export default function LeadsPage() {
                           width: 32,
                           height: 32,
                           padding: 0,
-                          backgroundColor: '#eff6ff',
-                          color: '#1d4ed8',
-                          border: '1px solid #bfdbfe',
+                          backgroundColor: '#ffffff',
+                          color: '#475569',
+                          border: '1px solid #e2e8f0',
                           borderRadius: 7,
                           cursor: 'pointer',
                           display: 'inline-flex',
@@ -2120,11 +2224,12 @@ export default function LeadsPage() {
                           justifyContent: 'center',
                           transition: 'all 0.15s ease'
                         }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#dbeafe'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#eff6ff'}
+                        onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                        onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                       >
-                        <EditIcon size={14} color="#1d4ed8" />
+                        <EditIcon size={14} color="#475569" />
                       </button>
+
                       <button 
                         type="button"
                         onClick={(e) => {
@@ -2136,9 +2241,9 @@ export default function LeadsPage() {
                           width: 32,
                           height: 32,
                           padding: 0,
-                          backgroundColor: '#fee2e2',
+                          backgroundColor: '#fff1f2',
                           color: '#dc2626',
-                          border: '1px solid #fecaca',
+                          border: '1px solid #fecdd3',
                           borderRadius: 7,
                           cursor: 'pointer',
                           display: 'inline-flex',
@@ -2146,50 +2251,27 @@ export default function LeadsPage() {
                           justifyContent: 'center',
                           transition: 'all 0.15s ease'
                         }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#fecaca'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#fee2e2'}
+                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#fee2e2'}
+                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#fff1f2'}
                       >
                         <TrashIcon size={14} color="#dc2626" />
                       </button>
+
+                      {/* Collapsible Dropdown Details Toggle (far right, matching Documents) */}
                       <button 
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSharingLead(lead);
+                          toggleExpandLead(lead.id);
                         }}
-                        title="Share / WhatsApp with Client or Anyone"
+                        title={expandedLeadIds[lead.id] ? "Collapse Details" : "View All Inquiry Details"}
+                        aria-expanded={!!expandedLeadIds[lead.id]}
                         style={{
                           width: 32,
                           height: 32,
                           padding: 0,
-                          backgroundColor: '#dcfce7',
-                          color: '#166534',
-                          border: '1px solid #bbf7d0',
-                          borderRadius: 7,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          transition: 'all 0.15s ease'
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#bbf7d0'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#dcfce7'}
-                      >
-                        <WhatsAppIcon size={14} color="#166534" />
-                      </button>
-                      <button 
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.location.href = `tel:${lead.phone}`;
-                        }}
-                        title="Call Client"
-                        style={{
-                          width: 32,
-                          height: 32,
-                          padding: 0,
-                          backgroundColor: '#f1f5f9',
-                          color: '#475569',
+                          backgroundColor: expandedLeadIds[lead.id] ? '#f1f5f9' : '#ffffff',
+                          color: '#64748b',
                           border: '1px solid #e2e8f0',
                           borderRadius: 7,
                           cursor: 'pointer',
@@ -2198,10 +2280,17 @@ export default function LeadsPage() {
                           justifyContent: 'center',
                           transition: 'all 0.15s ease'
                         }}
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = '#e2e8f0'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                        onMouseEnter={e => { if (!expandedLeadIds[lead.id]) e.currentTarget.style.backgroundColor = '#f8fafc'; }}
+                        onMouseLeave={e => { if (!expandedLeadIds[lead.id]) e.currentTarget.style.backgroundColor = '#ffffff'; }}
                       >
-                        <PhoneIcon size={14} color="#475569" />
+                        <ChevronDownIcon 
+                          size={14} 
+                          color="#64748b"
+                          style={{
+                            transform: expandedLeadIds[lead.id] ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                          }}
+                        />
                       </button>
                     </div>
                   </td>
@@ -2252,6 +2341,7 @@ export default function LeadsPage() {
                   onEdit={() => handleOpenEdit(lead)}
                   onDelete={() => setDeletingLead(lead)}
                   onShare={() => setSharingLead(lead)}
+                  onHistory={() => setHistoryLead(lead)}
                   onStatusChange={(newStatus) => handleStatusChange(lead.id, newStatus)}
                   leadStatuses={leadStatuses}
                   isLeadRent={isLeadRent(lead)}
@@ -2285,6 +2375,7 @@ export default function LeadsPage() {
                 onEdit={() => handleOpenEdit(lead)}
                 onDelete={() => setDeletingLead(lead)}
                 onShare={() => setSharingLead(lead)}
+                onHistory={() => setHistoryLead(lead)}
                 onStatusChange={(newStatus) => handleStatusChange(lead.id, newStatus)}
                 leadStatuses={leadStatuses}
                 isLeadRent={isLeadRent(lead)}
@@ -2314,27 +2405,65 @@ export default function LeadsPage() {
       )}
     </div>
 
-      {/* Universal Share Modal */}
+      {/* Smart Client Property Share & Link Modal */}
       {sharingLead && (() => {
         const l = sharingLead;
-        const defaultMsg = `Hi ${l.name},\n\nGreetings from AgentLadders! Thank you for connecting with us regarding your property requirement${l.preferredLocalities ? ` in ${l.preferredLocalities}` : ''}${l.bhkNeeded ? ` (${Array.isArray(l.bhkNeeded) ? l.bhkNeeded.join(', ') : l.bhkNeeded})` : ''}.\n\nI have curated a handpicked portfolio of matching verified properties for you. Please let me know when we can arrange a brief discussion or showing tour!`;
+        const linkedProps = Array.from(
+          new Set([
+            ...(Array.isArray(l.properties) ? l.properties : []),
+            ...(l.inquiredProperty ? [l.inquiredProperty] : []),
+          ].filter(Boolean))
+        );
+
+        const locParts = Array.isArray(l.preferredLocalities)
+          ? l.preferredLocalities.filter(Boolean).join(', ')
+          : (l.preferredLocalities || '');
+        const fullLocation = [locParts, l.city].filter(Boolean).join(', ');
 
         return (
-          <ShareModal
+          <ClientPropertyShareModal
             isOpen={!!sharingLead}
             onClose={() => setSharingLead(null)}
-            shareItem={{
+            recipient={{
+              kind: 'lead',
               id: l.id,
-              type: 'lead',
-              title: `Client Inquiry • ${l.name}`,
-              subtitle: `${(l as any).type || l.propertyTypeNeeded || 'Inquiry'} • ${l.phone || 'No Phone'} • Status: ${l.status}`,
-              description: l.notes || l.requirement || undefined,
-              badge: l.status,
-              link: typeof window !== 'undefined' ? `${window.location.origin}/dashboard/leads` : '',
-              recipientName: l.name,
-              recipientPhone: l.phone,
-              recipientEmail: l.email,
-              defaultMessage: defaultMsg
+              name: l.name,
+              phone: l.phone,
+              email: l.email,
+              purpose: isLeadRent(l) ? 'Rent' : 'Buy',
+              bhkNeeded: Array.isArray(l.bhkNeeded) ? l.bhkNeeded.join(', ') : l.bhkNeeded,
+              budgetMax: l.budgetMax,
+              budgetText: l.budget,
+              location: fullLocation,
+              linkedProperties: linkedProps,
+            }}
+            availableProperties={propertiesList}
+            onLinkedUpdate={(updatedProperties, updatedPhone) => {
+              setData(prev =>
+                prev.map(item =>
+                  item.id === l.id
+                    ? {
+                        ...item,
+                        properties: updatedProperties,
+                        inquiredProperty: updatedProperties[0] || item.inquiredProperty,
+                        phone: updatedPhone || item.phone,
+                      }
+                    : item
+                )
+              );
+              setSharingLead(prev =>
+                prev && prev.id === l.id
+                  ? {
+                      ...prev,
+                      properties: updatedProperties,
+                      inquiredProperty: updatedProperties[0] || prev.inquiredProperty,
+                      phone: updatedPhone || prev.phone,
+                    }
+                  : prev
+              );
+            }}
+            onShareSuccess={(notice) => {
+              showToast('success', notice, 'Shared on WhatsApp');
             }}
           />
         );
@@ -2359,6 +2488,17 @@ export default function LeadsPage() {
           isLoading={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeletingLead(null)}
+        />
+      )}
+
+      {/* Record Event History Drawer */}
+      {historyLead && (
+        <RecordHistoryDrawer
+          isOpen={!!historyLead}
+          onClose={() => setHistoryLead(null)}
+          entityType="Lead"
+          entityId={historyLead.id}
+          entityTitle={historyLead.name}
         />
       )}
 

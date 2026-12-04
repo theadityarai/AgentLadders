@@ -8,12 +8,14 @@ import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Toast, ToastMessage } from '@/components/ui/Toast';
 import { DEFAULT_LEAD_SOURCES, DEFAULT_CLIENT_STATUSES } from '@/lib/formatters';
-import { isValid10DigitPhone, extract10DigitPhone, formatForWhatsApp } from '@/lib/phone-validation';
+import { isValid10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { getStatusColorStyle } from '@/lib/theme';
 import { PhoneIcon, WhatsAppIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { StatusSelect } from '@/components/ui/StatusSelect';
+import { MultiPropertySelector } from '@/components/ui/MultiPropertySelector';
+import { ClientPropertyShareModal, ShareablePropertyItem } from '@/components/ui/ClientPropertyShareModal';
 
 interface Client {
   [key: string]: unknown;
@@ -29,6 +31,8 @@ interface Client {
   preferredLocation?: string;
   preferredChannel?: string;
   assignedManager?: string;
+  inquiredProperty?: string;
+  properties?: string[];
   notes?: string;
 }
 
@@ -39,6 +43,8 @@ export default function ClientsPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [sharingClient, setSharingClient] = useState<Client | null>(null);
+  const [propertiesList, setPropertiesList] = useState<ShareablePropertyItem[]>([]);
   const [leadSources, setLeadSources] = useState<string[]>(DEFAULT_LEAD_SOURCES);
   const [clientStatuses, setClientStatuses] = useState<string[]>(DEFAULT_CLIENT_STATUSES);
 
@@ -54,6 +60,8 @@ export default function ClientsPage() {
     preferredLocation: '',
     preferredChannel: 'WhatsApp',
     assignedManager: 'Marcus Vance',
+    inquiredProperty: '',
+    properties: [] as string[],
     notes: ''
   };
   const [form, setForm] = useState(initialForm);
@@ -76,9 +84,14 @@ export default function ClientsPage() {
   const loadClients = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/clients');
+      const [res, propsRes] = await Promise.all([
+        fetch('/api/clients'),
+        fetch('/api/properties')
+      ]);
       const json = await res.json();
+      const propsJson = await propsRes.json().catch(() => ({}));
       if (json.clients) setData(json.clients);
+      if (propsJson.properties) setPropertiesList(propsJson.properties);
     } catch (err) {
       console.error(err);
     } finally {
@@ -134,11 +147,12 @@ export default function ClientsPage() {
       if (e.key === 'Escape') {
         if (showModal) setShowModal(false);
         if (editingClient) setEditingClient(null);
+        if (sharingClient) setSharingClient(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showModal, editingClient]);
+  }, [showModal, editingClient, sharingClient]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,7 +186,17 @@ export default function ClientsPage() {
   };
 
   const handleOpenEdit = (client: Client) => {
-    setEditingClient(client);
+    const linked = Array.from(
+      new Set([
+        ...(Array.isArray(client.properties) ? client.properties : []),
+        ...(client.inquiredProperty ? [client.inquiredProperty] : []),
+      ].filter(Boolean))
+    );
+    setEditingClient({
+      ...client,
+      properties: linked,
+      inquiredProperty: linked[0] || client.inquiredProperty || '',
+    });
   };
 
   const handleUpdateClient = async (e: React.FormEvent) => {
@@ -231,23 +255,7 @@ export default function ClientsPage() {
     }
   };
 
-  // WhatsApp click handler
-  const openWhatsApp = (phone: string, name: string) => {
-    const cleanPhone = formatForWhatsApp(phone, '91');
-    const message = encodeURIComponent(`Hello ${name}, this is Marcus Vance following up regarding our curated property opportunities. Let me know when you'd like to schedule your next private viewing!`);
-    const url = `https://wa.me/${cleanPhone}?text=${message}`;
-    try {
-      const a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch {
-      window.open(url, '_blank');
-    }
-  };
+  // WhatsApp portfolio share modal trigger replaces direct blank-message opener
 
   const filteredData = useMemo(() => {
     return data.filter(item => {
@@ -276,30 +284,29 @@ export default function ClientsPage() {
               </span>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>{row.phone}</span>
-            {row.phone && (
-              <button
-                type="button"
-                onClick={() => openWhatsApp(row.phone, row.name)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '3px',
-                  backgroundColor: '#25D366',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '4px',
-                  padding: '2px 6px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-                title="Chat directly on WhatsApp"
-              >
-                💬 WhatsApp
-              </button>
-            )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: '#64748b' }}>{row.phone || 'No phone saved'}</span>
+            <button
+              type="button"
+              onClick={() => setSharingClient(row)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                backgroundColor: '#25D366',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '4px',
+                padding: '3px 7px',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title="Select properties & send on WhatsApp"
+            >
+              <WhatsAppIcon size={11} color="#ffffff" />
+              <span>WhatsApp</span>
+            </button>
           </div>
           <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>{row.email}</div>
         </div>
@@ -379,42 +386,104 @@ export default function ClientsPage() {
     },
     {
       header: 'Search Criteria & Notes',
-      accessor: (row) => (
-        <div style={{ maxWidth: '240px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
-            {row.requirement || '3-4 Bed Luxury Residence'}
-          </div>
-          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            📍 {row.preferredLocation || 'Prime District'}
-          </div>
-          {row.notes && (
-            <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', fontStyle: 'italic' }}>
-              &ldquo;{row.notes}&rdquo;
+      accessor: (row) => {
+        const linkedProps = Array.from(
+          new Set([
+            ...(Array.isArray(row.properties) ? row.properties : []),
+            ...(row.inquiredProperty ? [row.inquiredProperty] : []),
+          ].filter(Boolean))
+        );
+        return (
+          <div style={{ maxWidth: '240px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+              {row.requirement || '3-4 Bed Luxury Residence'}
             </div>
-          )}
-        </div>
-      )
+            <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+              📍 {row.preferredLocation || 'Prime District'}
+            </div>
+            {linkedProps.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
+                {linkedProps.slice(0, 2).map((propTitle, idx) => (
+                  <span
+                    key={`${row.id}-lp-${idx}`}
+                    title={propTitle}
+                    style={{
+                      fontSize: '10.5px',
+                      fontWeight: 600,
+                      padding: '2px 7px',
+                      borderRadius: 6,
+                      backgroundColor: '#eff6ff',
+                      color: '#1d4ed8',
+                      border: '1px solid #bfdbfe',
+                      maxWidth: 165,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    🏢 {propTitle}
+                  </span>
+                ))}
+                {linkedProps.length > 2 && (
+                  <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 6px', borderRadius: 6, backgroundColor: '#f1f5f9', color: '#475569' }}>
+                    +{linkedProps.length - 2}
+                  </span>
+                )}
+              </div>
+            )}
+            {row.notes && (
+              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', fontStyle: 'italic' }}>
+                &ldquo;{row.notes}&rdquo;
+              </div>
+            )}
+          </div>
+        );
+      }
     },
     {
       header: 'Actions',
       accessor: (row) => (
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <Button
-            variant="outline"
-            size="sm"
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '6px' }}>
+          <button
+            type="button"
             onClick={() => handleOpenEdit(row)}
-            style={{ fontSize: '11.5px', padding: '3px 8px' }}
+            title="Edit Client"
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
+              cursor: 'pointer',
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
           >
-            ✏️ Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+            <EditIcon size={14} color="#475569" />
+          </button>
+          <button
+            type="button"
             onClick={() => handleDelete(row.id, row.name)}
-            style={{ color: '#ef4444', fontSize: '12px', padding: '3px 6px' }}
+            title="Delete Client"
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#fff1f2',
+              border: '1px solid #fecdd3',
+              borderRadius: 7,
+              cursor: 'pointer',
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
           >
-            🗑️
-          </Button>
+            <TrashIcon size={14} color="#dc2626" />
+          </button>
         </div>
       )
     }
@@ -600,6 +669,46 @@ export default function ClientsPage() {
                     </div>
                   </div>
 
+                  {/* Linked properties preview */}
+                  {(() => {
+                    const cardLinked = Array.from(
+                      new Set([
+                        ...(Array.isArray(c.properties) ? c.properties : []),
+                        ...(c.inquiredProperty ? [c.inquiredProperty] : []),
+                      ].filter(Boolean))
+                    );
+                    if (cardLinked.length === 0) return null;
+                    return (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                        {cardLinked.slice(0, 2).map((propTitle, idx) => (
+                          <span
+                            key={`${c.id}-mob-lp-${idx}`}
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 600,
+                              padding: '3px 8px',
+                              borderRadius: 6,
+                              backgroundColor: '#eff6ff',
+                              color: '#1d4ed8',
+                              border: '1px solid #bfdbfe',
+                              maxWidth: '100%',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            🏢 {propTitle}
+                          </span>
+                        ))}
+                        {cardLinked.length > 2 && (
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 7px', borderRadius: 6, backgroundColor: '#f1f5f9', color: '#475569' }}>
+                            +{cardLinked.length - 2} more
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {/* Notes snippet */}
                   {c.notes && (
                     <div style={{ fontSize: 11.5, color: '#64748b', fontStyle: 'italic', backgroundColor: '#fafafa', padding: '6px 10px', borderRadius: 6, border: '1px dashed #e2e8f0' }}>
@@ -634,12 +743,8 @@ export default function ClientsPage() {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        const cleanPhone = formatForWhatsApp(c.phone);
-                        const msg = encodeURIComponent(`Hi ${c.name}, this is regarding your property search with our agency.`);
-                        window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
-                      }}
-                      title="WhatsApp Client"
+                      onClick={() => setSharingClient(c)}
+                      title="Select & Share Properties on WhatsApp"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -670,9 +775,9 @@ export default function ClientsPage() {
                         gap: 6,
                         minHeight: 44,
                         borderRadius: 8,
-                        backgroundColor: '#f8fafc',
+                        backgroundColor: '#ffffff',
                         color: '#334155',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #e2e8f0',
                         fontSize: 12.5,
                         fontWeight: 700,
                         cursor: 'pointer'
@@ -827,6 +932,21 @@ export default function ClientsPage() {
                   </div>
 
                   <div style={{ gridColumn: '1 / -1' }}>
+                    <MultiPropertySelector
+                      availableProperties={propertiesList}
+                      selectedProperties={form.properties || []}
+                      onChange={(next) => setForm({ ...form, properties: next, inquiredProperty: next[0] || '' })}
+                      label="Linked / Shortlisted Properties (Optional)"
+                      required={false}
+                      itemPrefix="Option"
+                      addFirstLabel="Link Property to Client"
+                      addMoreLabel="Link Another Property"
+                      itemBadgeLabel="Shortlisted Property"
+                      selectActionLabel="Link property"
+                    />
+                  </div>
+
+                  <div style={{ gridColumn: '1 / -1' }}>
                     <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#334155', marginBottom: '5px' }}>Client Preferences & Notes</label>
                     <textarea
                       rows={3}
@@ -942,6 +1062,21 @@ export default function ClientsPage() {
                   </div>
 
                   <div style={{ gridColumn: '1 / -1' }}>
+                    <MultiPropertySelector
+                      availableProperties={propertiesList}
+                      selectedProperties={editingClient.properties || []}
+                      onChange={(next) => setEditingClient({ ...editingClient, properties: next, inquiredProperty: next[0] || '' })}
+                      label="Linked / Shortlisted Properties (Optional)"
+                      required={false}
+                      itemPrefix="Option"
+                      addFirstLabel="Link Property to Client"
+                      addMoreLabel="Link Another Property"
+                      itemBadgeLabel="Shortlisted Property"
+                      selectActionLabel="Link property"
+                    />
+                  </div>
+
+                  <div style={{ gridColumn: '1 / -1' }}>
                     <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#334155', marginBottom: '5px' }}>Notes</label>
                     <textarea
                       rows={3}
@@ -973,6 +1108,78 @@ export default function ClientsPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setClientToDelete(null)}
       />
+
+      {/* Smart Client Property Share & Link Modal */}
+      {sharingClient && (() => {
+        const c = sharingClient;
+        const linkedProps = Array.from(
+          new Set([
+            ...(Array.isArray(c.properties) ? c.properties : []),
+            ...(c.inquiredProperty ? [c.inquiredProperty] : []),
+          ].filter(Boolean))
+        );
+        const typeLower = (c.type || '').toLowerCase();
+        const reqLower = (c.requirement || '').toLowerCase();
+        const purpose = typeLower.includes('tenant') || typeLower.includes('rent') || reqLower.includes('rent') || reqLower.includes('lease')
+          ? 'Rent'
+          : 'Buy';
+
+        return (
+          <ClientPropertyShareModal
+            isOpen={!!sharingClient}
+            onClose={() => setSharingClient(null)}
+            recipient={{
+              kind: 'client',
+              id: c.id,
+              name: c.name,
+              phone: c.phone,
+              email: c.email,
+              purpose,
+              budgetText: c.budget,
+              location: c.preferredLocation,
+              linkedProperties: linkedProps,
+            }}
+            availableProperties={propertiesList}
+            onLinkedUpdate={(updatedProperties, updatedPhone) => {
+              setData(prev =>
+                prev.map(item =>
+                  item.id === c.id
+                    ? {
+                        ...item,
+                        properties: updatedProperties,
+                        inquiredProperty: updatedProperties[0] || item.inquiredProperty,
+                        phone: updatedPhone || item.phone,
+                      }
+                    : item
+                )
+              );
+              setSharingClient(prev =>
+                prev && prev.id === c.id
+                  ? {
+                      ...prev,
+                      properties: updatedProperties,
+                      inquiredProperty: updatedProperties[0] || prev.inquiredProperty,
+                      phone: updatedPhone || prev.phone,
+                    }
+                  : prev
+              );
+              setEditingClient(prev =>
+                prev && prev.id === c.id
+                  ? {
+                      ...prev,
+                      properties: updatedProperties,
+                      inquiredProperty: updatedProperties[0] || prev.inquiredProperty,
+                      phone: updatedPhone || prev.phone,
+                    }
+                  : prev
+              );
+            }}
+            onShareSuccess={(notice) => {
+              showToast('success', notice, 'Shared on WhatsApp');
+            }}
+          />
+        );
+      })()}
 
       {/* Global Action Feedback Toast */}
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

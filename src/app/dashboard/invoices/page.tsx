@@ -45,8 +45,10 @@ import {
   CalendarIcon,
   RotateCcwIcon,
   PlusIcon,
-  FileTextIcon
+  FileTextIcon,
+  ClockIcon
 } from '@/components/icons/NavIcons';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 
 export interface InvoiceItem {
   id: string;
@@ -131,6 +133,7 @@ export default function InvoicesPage() {
   // Modals for Preview, Share, and Delete
   const [selectedInvoiceForPrint, setSelectedInvoiceForPrint] = useState<Invoice | null>(null);
   const [sharingInvoice, setSharingInvoice] = useState<Invoice | null>(null);
+  const [historyInvoice, setHistoryInvoice] = useState<Invoice | null>(null);
   const [invoiceToDelete, setInvoiceToDelete] = useState<{ id: string; number: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -1107,25 +1110,27 @@ export default function InvoicesPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
           {/* Quick Share Menu */}
           <button
             type="button"
             onClick={() => setSharingInvoice(r)}
             style={{
-              padding: '6px 8px',
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#f0fdf4',
               border: '1px solid #bbf7d0',
-              borderRadius: 6,
+              borderRadius: 7,
               cursor: 'pointer',
               color: '#059669',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: 3
+              justifyContent: 'center'
             }}
             title="Share via WhatsApp, Email or Copy Link"
           >
-            <ShareIcon size={13} color="#059669" />
+            <ShareIcon size={14} color="#059669" />
           </button>
 
           {/* View / Print Tax Invoice */}
@@ -1133,19 +1138,43 @@ export default function InvoicesPage() {
             type="button"
             onClick={() => setSelectedInvoiceForPrint(r)}
             style={{
-              padding: '6px 8px',
-              backgroundColor: '#f1f5f9',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#334155',
-              display: 'flex',
+              color: '#475569',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: 4
+              justifyContent: 'center'
             }}
             title="View Official RERA Tax Invoice"
           >
-            <PrinterIcon size={13} color="#334155" />
+            <PrinterIcon size={14} color="#475569" />
+          </button>
+
+          {/* Event History */}
+          <button
+            type="button"
+            onClick={() => setHistoryInvoice(r)}
+            style={{
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
+              cursor: 'pointer',
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            title="Invoice History & Audit"
+          >
+            <ClockIcon size={14} color="#475569" />
           </button>
 
           {/* Edit */}
@@ -1153,16 +1182,21 @@ export default function InvoicesPage() {
             type="button"
             onClick={() => handleOpenEdit(r)}
             style={{
-              padding: '6px 8px',
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#334155'
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Edit Invoice"
           >
-            <EditIcon size={13} color="#475569" />
+            <EditIcon size={14} color="#475569" />
           </button>
 
           {/* Delete */}
@@ -1170,16 +1204,21 @@ export default function InvoicesPage() {
             type="button"
             onClick={() => handleDelete(r.id, r.number)}
             style={{
-              padding: '6px 8px',
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#fff1f2',
               border: '1px solid #fecdd3',
-              borderRadius: 6,
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#dc2626'
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Delete Invoice"
           >
-            <TrashIcon size={13} color="#dc2626" />
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -1422,12 +1461,12 @@ export default function InvoicesPage() {
                     </div>
 
                     {/* Touch Action Buttons Row (min 44px height for touch accessibility) */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, paddingTop: 4 }} onClick={e => e.stopPropagation()}>
-                      {/* WhatsApp Share */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr) 44px', gap: 6, paddingTop: 4 }} onClick={e => e.stopPropagation()}>
+                      {/* WhatsApp / Share */}
                       <button
                         type="button"
                         onClick={() => setSharingInvoice(inv)}
-                        title="Share on WhatsApp"
+                        title="Share Invoice"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -1435,16 +1474,16 @@ export default function InvoicesPage() {
                           gap: 4,
                           minHeight: 44,
                           borderRadius: 8,
-                          backgroundColor: '#f0fdf4',
+                          backgroundColor: '#ecfdf5',
                           border: '1px solid #bbf7d0',
-                          color: '#059669',
+                          color: '#15803d',
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 11.5,
                           cursor: 'pointer'
                         }}
                       >
-                        <WhatsAppIcon size={15} color="#059669" />
-                        <span>WA</span>
+                        <WhatsAppIcon size={14} color="#15803d" />
+                        <span>Share</span>
                       </button>
 
                       {/* View / Print */}
@@ -1463,12 +1502,36 @@ export default function InvoicesPage() {
                           border: '1px solid #cbd5e1',
                           color: '#334155',
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 11.5,
                           cursor: 'pointer'
                         }}
                       >
                         <PrinterIcon size={14} color="#475569" />
                         <span>View</span>
+                      </button>
+
+                      {/* History */}
+                      <button
+                        type="button"
+                        onClick={() => setHistoryInvoice(inv)}
+                        title="Invoice History"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          minHeight: 44,
+                          borderRadius: 8,
+                          backgroundColor: '#f8fafc',
+                          border: '1px solid #cbd5e1',
+                          color: '#334155',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <ClockIcon size={13} color="#475569" />
+                        <span>History</span>
                       </button>
 
                       {/* Edit */}
@@ -1483,11 +1546,11 @@ export default function InvoicesPage() {
                           gap: 4,
                           minHeight: 44,
                           borderRadius: 8,
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
                           color: '#334155',
                           fontWeight: 700,
-                          fontSize: 12,
+                          fontSize: 11.5,
                           cursor: 'pointer'
                         }}
                       >
@@ -1504,19 +1567,15 @@ export default function InvoicesPage() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: 4,
                           minHeight: 44,
                           borderRadius: 8,
                           backgroundColor: '#fff1f2',
                           border: '1px solid #fecdd3',
                           color: '#dc2626',
-                          fontWeight: 700,
-                          fontSize: 12,
                           cursor: 'pointer'
                         }}
                       >
-                        <TrashIcon size={14} color="#dc2626" />
-                        <span>Del</span>
+                        <TrashIcon size={15} color="#dc2626" />
                       </button>
                     </div>
 
@@ -2678,6 +2737,17 @@ export default function InvoicesPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setInvoiceToDelete(null)}
       />
+
+      {/* Record Event History Drawer */}
+      {historyInvoice && (
+        <RecordHistoryDrawer
+          isOpen={!!historyInvoice}
+          onClose={() => setHistoryInvoice(null)}
+          entityType="Invoice"
+          entityId={historyInvoice.id}
+          entityTitle={`Invoice #${historyInvoice.number}`}
+        />
+      )}
 
       {/* Toast Feedback */}
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

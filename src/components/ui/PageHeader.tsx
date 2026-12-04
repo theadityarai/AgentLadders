@@ -24,8 +24,8 @@ export function PageHeader({
             <Breadcrumbs items={customBreadcrumbs} />
           </div>
         )}
-        <h1 style={{ fontSize: 'clamp(20px, 4.5vw, 26px)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px', letterSpacing: '-0.5px', lineHeight: 1.25 }}>{title}</h1>
-        {subtitle && <p style={{ fontSize: 'clamp(12px, 3.2vw, 14px)', color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>{subtitle}</p>}
+        <h1 style={{ fontSize: 'clamp(22px, 4.5vw, 24px)', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.5px', lineHeight: 1.25 }}>{title}</h1>
+        {subtitle && <p style={{ fontSize: '13.5px', color: '#64748b', lineHeight: 1.45, margin: '4px 0 0' }}>{subtitle}</p>}
       </div>
       {actions && (
         <div className="responsive-header-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>

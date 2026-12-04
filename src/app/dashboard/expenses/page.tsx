@@ -7,6 +7,7 @@ import { DataTable, Column } from '@/components/ui/DataTable';
 import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { FileTextIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 
 interface Expense {
   [key: string]: unknown;
@@ -225,57 +226,68 @@ export default function ExpensesPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '6px' }}>
           <button
+            type="button"
             onClick={() => handleDownloadVoucher(r)}
             style={{
-              padding: '6px 10px',
+              height: 32,
+              padding: '0 10px',
               fontSize: '12px',
-              fontWeight: 500,
+              fontWeight: 600,
               backgroundColor: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
               color: '#334155',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              gap: '5px'
             }}
             title="Download Voucher"
           >
-            🧾 Voucher
+            <FileTextIcon size={13} color="#475569" />
+            <span>Voucher</span>
           </button>
           <button
+            type="button"
             onClick={() => handleOpenEdit(r)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '6px',
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#1d4ed8'
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Edit Expense"
           >
-            ✏️
+            <EditIcon size={14} color="#475569" />
           </button>
           <button
+            type="button"
             onClick={() => handleDelete(r.id, r.description)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#fff1f2',
               border: '1px solid #fecdd3',
-              borderRadius: '6px',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#e11d48'
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Delete Expense"
           >
-            🗑️
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -400,6 +412,7 @@ export default function ExpensesPage() {
                     type="button"
                     onClick={() => handleDownloadVoucher(exp)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '12.5px',
                       fontWeight: 600,
@@ -408,38 +421,47 @@ export default function ExpensesPage() {
                       borderRadius: '8px',
                       color: '#334155',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    📥 Voucher
+                    <FileTextIcon size={14} color="#475569" />
+                    <span>Voucher</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(exp)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '12.5px',
                       fontWeight: 600,
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
                       borderRadius: '8px',
-                      color: '#1d4ed8',
+                      color: '#334155',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    ✏️ Edit
+                    <EditIcon size={14} color="#475569" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(exp.id, exp.description)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
-                      fontSize: '13px',
                       backgroundColor: '#fff1f2',
                       border: '1px solid #fecdd3',
                       borderRadius: '8px',
-                      color: '#e11d48',
+                      color: '#dc2626',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -447,7 +469,7 @@ export default function ExpensesPage() {
                     }}
                     title="Delete Expense"
                   >
-                    🗑️
+                    <TrashIcon size={15} color="#dc2626" />
                   </button>
                 </div>
               </div>

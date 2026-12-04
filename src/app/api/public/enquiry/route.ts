@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { appendHistoryEvent } from '@/lib/history';
 
 export async function POST(req: Request) {
   try {
@@ -53,14 +54,41 @@ export async function POST(req: Request) {
 
     db.leads = db.leads || [];
     db.leads.unshift(newLead);
+    appendHistoryEvent(db, {
+      agencyId,
+      entityType: 'Lead',
+      entityId: newLead.id,
+      entityTitle: newLead.name,
+      action: 'CREATED',
+      title: 'Public inquiry submitted',
+      description: prop ? `Inquired about "${prop.title}"` : 'General property inquiry submitted',
+      actorName: cleanName,
+      source: 'Public Link',
+    });
+
+    if (prop) {
+      appendHistoryEvent(db, {
+        agencyId,
+        entityType: 'Property',
+        entityId: prop.id,
+        entityTitle: prop.title,
+        action: 'NOTE_ADDED',
+        title: `Public inquiry from ${cleanName}`,
+        description: cleanMessage || `Requested details${cleanPreferredDate ? ` & tour on ${cleanPreferredDate}` : ''}`,
+        actorName: cleanName,
+        source: 'Public Link',
+      });
+    }
 
     // 2. If client specified a tour date, schedule a Site Visit
     if (cleanPreferredDate) {
+      const visitId = generateSecureId('vis_');
       db.siteVisits = db.siteVisits || [];
       db.siteVisits.unshift({
-        id: generateSecureId('vis_'),
+        id: visitId,
         agencyId,
         property: prop ? prop.title : 'Property Showcase',
+        propertyId: prop?.id,
         client: cleanName,
         date: cleanPreferredDate,
         timeSlot: '11:00 AM',
@@ -68,6 +96,17 @@ export async function POST(req: Request) {
         status: 'Scheduled',
         notes: `Online tour booking from public webpage. Phone: ${cleanPhone || 'N/A'}. Notes: ${cleanMessage || 'None'}.`,
         createdAt: now
+      });
+      appendHistoryEvent(db, {
+        agencyId,
+        entityType: 'SiteVisit',
+        entityId: visitId,
+        entityTitle: `${cleanName} — ${prop ? prop.title : 'Property Showcase'}`,
+        action: 'CREATED',
+        title: 'Online tour scheduled via public page',
+        description: `Preferred date: ${cleanPreferredDate} at 11:00 AM`,
+        actorName: cleanName,
+        source: 'Public Link',
       });
     }
 

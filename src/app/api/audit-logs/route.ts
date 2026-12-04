@@ -3,6 +3,7 @@ import { getDb, saveDb } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { generateSecureId } from '@/lib/sanitize';
+import { appendHistoryEvent, HistoryEntityType } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -65,6 +66,22 @@ export async function POST(req: Request) {
       details: `Restored ${item.entityType} "${item.name}" from recycle bin`,
       createdAt: new Date().toISOString()
     });
+
+    if (['Lead', 'Property', 'Deal', 'Document'].includes(item.entityType)) {
+      appendHistoryEvent(db, {
+        agencyId: user.agencyId,
+        entityType: item.entityType as HistoryEntityType,
+        entityId: item.originalId,
+        entityTitle: item.name,
+        action: 'RESTORED',
+        title: `${item.entityType} restored from Recycle Bin`,
+        description: `Restored to active CRM records by ${user.name || 'Agent'}.`,
+        actorName: user.name || 'Agent',
+        actorId: user.id,
+        source: 'Audit & Recovery',
+        syncAuditLog: false,
+      });
+    }
 
     await saveDb(db);
     return NextResponse.json({ success: true, message: `Restored ${item.name} successfully.` });

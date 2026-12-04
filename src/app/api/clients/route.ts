@@ -57,6 +57,10 @@ export async function POST(req: Request) {
     preferredChannel: sanitizeString(data.preferredChannel || 'WhatsApp', 50),
     source: sanitizeString(data.source || data.preferredChannel || 'Direct Inbound', 80),
     assignedManager: sanitizeString(data.assignedManager || 'Aditya Rai', 100),
+    inquiredProperty: data.inquiredProperty ? sanitizeString(String(data.inquiredProperty), 200) : '',
+    properties: Array.isArray(data.properties)
+      ? data.properties.map((p: unknown) => sanitizeString(String(p), 200)).filter(Boolean)
+      : [],
     notes: sanitizeString(data.notes || '', 1000),
     createdAt: new Date().toISOString()
   };
@@ -95,6 +99,10 @@ export async function PUT(req: Request) {
     name: data.name !== undefined ? sanitizeString(data.name, 100) : db.clients[index].name,
     email: data.email !== undefined ? sanitizeString(data.email, 100) : db.clients[index].email,
     phone: data.phone !== undefined ? sanitizeString(data.phone, 30) : db.clients[index].phone,
+    inquiredProperty: data.inquiredProperty !== undefined ? sanitizeString(String(data.inquiredProperty), 200) : db.clients[index].inquiredProperty,
+    properties: Array.isArray(data.properties)
+      ? data.properties.map((p: unknown) => sanitizeString(String(p), 200)).filter(Boolean)
+      : db.clients[index].properties,
     notes: data.notes !== undefined ? sanitizeString(data.notes, 1000) : db.clients[index].notes,
     updatedAt: new Date().toISOString()
   };

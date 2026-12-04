@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 
 import { canMutateCRMRecords } from '@/lib/rbac';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { appendHistoryEvent, trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -59,6 +60,14 @@ export async function POST(req: Request) {
 
   if (!db.siteVisits) db.siteVisits = [];
   db.siteVisits.unshift(newVisit);
+  trackEntityCreate(
+    db,
+    user,
+    'SiteVisit',
+    newVisit.id,
+    `${newVisit.client} — ${newVisit.property}`,
+    `Scheduled on ${newVisit.date} (${newVisit.timeSlot}) with ${newVisit.accompaniedBy}`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, visit: newVisit });
@@ -83,6 +92,7 @@ export async function PUT(req: Request) {
   const index = db.siteVisits.findIndex(v => v.id === data.id && v.agencyId === user.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Visit not found' }, { status: 404 });
 
+  const beforeVisit = { ...db.siteVisits[index] };
   const updatedVisit = {
     ...db.siteVisits[index],
     ...data,
@@ -95,6 +105,15 @@ export async function PUT(req: Request) {
   };
 
   db.siteVisits[index] = updatedVisit;
+  trackEntityUpdate(
+    db,
+    user,
+    'SiteVisit',
+    updatedVisit.id,
+    `${updatedVisit.client} — ${updatedVisit.property}`,
+    beforeVisit,
+    updatedVisit
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, visit: updatedVisit });
@@ -117,8 +136,22 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing visit id' }, { status: 400 });
 
   if (db.siteVisits) {
-    db.siteVisits = db.siteVisits.filter(s => !(s.id === id && s.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.siteVisits.find(s => s.id === id && s.agencyId === user.agencyId);
+    if (deleted) {
+      db.siteVisits = db.siteVisits.filter(s => !(s.id === id && s.agencyId === user.agencyId));
+      appendHistoryEvent(db, {
+        agencyId: user.agencyId,
+        entityType: 'SiteVisit',
+        entityId: deleted.id,
+        entityTitle: `${deleted.client} — ${deleted.property}`,
+        action: 'DELETED',
+        title: 'Site visit deleted',
+        description: `Visit on ${deleted.date} (${deleted.timeSlot || 'Time TBA'}) removed by ${user.name || 'Agent'}.`,
+        actorName: user.name || 'Agent',
+        actorId: user.id,
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

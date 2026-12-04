@@ -9,6 +9,7 @@ import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Toast, ToastMessage } from '@/components/ui/Toast';
 import { FilterTabs } from '@/components/ui/FilterTabs';
+import { SearchBar } from '@/components/ui/SearchBar';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { StatusSelect } from '@/components/ui/StatusSelect';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -24,9 +25,12 @@ import {
   UsersIcon,
   BuildingIcon,
   BriefcaseIcon,
-  WhatsAppIcon
+  WhatsAppIcon,
+  ClockIcon,
+  ListIcon
 } from '@/components/icons/NavIcons';
 import { ShareModal } from '@/components/ui/ShareModal';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 import { isValid10DigitPhone, extract10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 
@@ -103,6 +107,7 @@ export default function TasksPage() {
   // Delete & Share modal states
   const [taskToDelete, setTaskToDelete] = useState<{ id: string; title: string } | null>(null);
   const [sharingTask, setSharingTask] = useState<Task | null>(null);
+  const [historyTask, setHistoryTask] = useState<Task | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -515,35 +520,45 @@ export default function TasksPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
           {/* Quick WhatsApp */}
           <button
             type="button"
             onClick={() => handleWhatsAppAction(r)}
-            style={{ padding: '6px 8px', backgroundColor: '#ecfdf5', border: '1px solid #bbf7d0', borderRadius: 6, cursor: 'pointer' }}
+            style={{ width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 7, cursor: 'pointer' }}
             title="Send WhatsApp Follow-up"
           >
             <WhatsAppIcon size={14} color="#059669" />
+          </button>
+
+          {/* History */}
+          <button
+            type="button"
+            onClick={() => setHistoryTask(r)}
+            style={{ width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 7, cursor: 'pointer' }}
+            title="Task History"
+          >
+            <ClockIcon size={14} color="#475569" />
           </button>
 
           {/* Edit */}
           <button
             type="button"
             onClick={() => handleOpenEdit(r)}
-            style={{ padding: '6px 8px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 6, cursor: 'pointer' }}
+            style={{ width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 7, cursor: 'pointer' }}
             title="Edit Task"
           >
-            <EditIcon size={13} color="#475569" />
+            <EditIcon size={14} color="#475569" />
           </button>
 
           {/* Delete */}
           <button
             type="button"
             onClick={() => handleDelete(r.id, r.title)}
-            style={{ padding: '6px 8px', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 6, cursor: 'pointer' }}
+            style={{ width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 7, cursor: 'pointer' }}
             title="Delete Task"
           >
-            <TrashIcon size={13} color="#dc2626" />
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -609,9 +624,9 @@ export default function TasksPage() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* View Switcher: Board vs Table */}
-            <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '10px', gap: '3px' }}>
+          <div className="responsive-header-action-row">
+            {/* View Switcher: Kanban Board vs List View */}
+            <div className="segmented-view-control">
               <button
                 type="button"
                 onClick={() => setViewMode('board')}
@@ -621,13 +636,17 @@ export default function TasksPage() {
                   border: 'none',
                   fontSize: '12.5px',
                   fontWeight: viewMode === 'board' ? 700 : 500,
-                  backgroundColor: viewMode === 'board' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'board' ? '#0f172a' : '#64748b',
-                  boxShadow: viewMode === 'board' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  cursor: 'pointer'
+                  backgroundColor: viewMode === 'board' ? 'var(--primary, #059669)' : 'transparent',
+                  color: viewMode === 'board' ? '#ffffff' : '#64748b',
+                  boxShadow: viewMode === 'board' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5
                 }}
               >
-                📋 Kanban Board
+                <BriefcaseIcon size={14} color="currentColor" />
+                <span>Kanban Board</span>
               </button>
               <button
                 type="button"
@@ -638,19 +657,44 @@ export default function TasksPage() {
                   border: 'none',
                   fontSize: '12.5px',
                   fontWeight: viewMode === 'table' ? 700 : 500,
-                  backgroundColor: viewMode === 'table' ? '#ffffff' : 'transparent',
-                  color: viewMode === 'table' ? '#0f172a' : '#64748b',
-                  boxShadow: viewMode === 'table' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  cursor: 'pointer'
+                  backgroundColor: viewMode === 'table' ? 'var(--primary, #059669)' : 'transparent',
+                  color: viewMode === 'table' ? '#ffffff' : '#64748b',
+                  boxShadow: viewMode === 'table' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5
                 }}
               >
-                📑 List Table
+                <ListIcon size={14} color="currentColor" />
+                <span>List View</span>
               </button>
             </div>
 
-            <Button variant="primary" onClick={() => handleOpenAdd()}>
-              + New Task
-            </Button>
+            <button
+              type="button"
+              onClick={() => handleOpenAdd()}
+              style={{
+                backgroundColor: 'var(--primary, #059669)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: 9,
+                padding: '10px 18px',
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                boxShadow: '0 4px 12px rgba(var(--primary-rgb, 5, 150, 105), 0.25)',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark, #047857)')}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary, #059669)')}
+            >
+              <PlusIcon size={16} color="#fff" strokeWidth={2.5} />
+              <span>New Task</span>
+            </button>
           </div>
         </div>
 
@@ -677,39 +721,17 @@ export default function TasksPage() {
           </div>
         </div>
 
-        {/* Filter Pills Toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-          <FilterTabs
-            tabs={[
-              { id: 'all', label: 'All Tasks', count: tabCounts.all },
-              { id: 'today', label: 'Due Today', count: tabCounts.today },
-              { id: 'overdue', label: 'Overdue', count: tabCounts.overdue },
-              { id: 'high', label: 'High Priority', count: tabCounts.high },
-              { id: 'completed', label: 'Completed', count: tabCounts.completed }
-            ]}
-            activeTab={filterTab}
-            onChange={(tabId) => setFilterTab(tabId as any)}
-          />
+        {/* Unified Compact Filter Bar Card */}
+        <div className="unified-filter-card" style={{ marginBottom: 18 }}>
+          <div className="unified-filter-row-top">
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search tasks, clients, team..."
+              maxWidth={340}
+            />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <div style={{ minWidth: 200 }}>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search tasks, clients, team..."
-                style={{
-                  width: '100%',
-                  padding: '7px 12px',
-                  borderRadius: 20,
-                  border: '1px solid #cbd5e1',
-                  fontSize: 12.5,
-                  outline: 'none',
-                  backgroundColor: '#ffffff'
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="unified-filter-controls">
               <CustomSelect
                 value={sortBy}
                 onChange={setSortBy}
@@ -725,6 +747,22 @@ export default function TasksPage() {
                 ]}
               />
             </div>
+          </div>
+
+          <div className="unified-filter-row-bottom">
+            <FilterTabs
+              label="Filter:"
+              size="sm"
+              tabs={[
+                { id: 'all', label: 'All Tasks', count: tabCounts.all },
+                { id: 'today', label: 'Due Today', count: tabCounts.today },
+                { id: 'overdue', label: 'Overdue', count: tabCounts.overdue },
+                { id: 'high', label: 'High Priority', count: tabCounts.high },
+                { id: 'completed', label: 'Completed', count: tabCounts.completed }
+              ]}
+              activeTab={filterTab}
+              onChange={(tabId) => setFilterTab(tabId as any)}
+            />
           </div>
         </div>
 
@@ -869,28 +907,36 @@ export default function TasksPage() {
                                 📅 {task.dueDate}
                               </span>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                                 <button
                                   type="button"
                                   onClick={() => handleWhatsAppAction(task)}
-                                  style={{ padding: '4px 6px', backgroundColor: '#ecfdf5', border: '1px solid #bbf7d0', borderRadius: 4, cursor: 'pointer' }}
+                                  style={{ width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, cursor: 'pointer' }}
                                   title="WhatsApp Follow-up"
                                 >
                                   <WhatsAppIcon size={12} color="#059669" />
                                 </button>
                                 <button
                                   type="button"
+                                  onClick={() => setHistoryTask(task)}
+                                  style={{ width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer' }}
+                                  title="Task History"
+                                >
+                                  <ClockIcon size={12} color="#475569" />
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() => handleOpenEdit(task)}
-                                  style={{ padding: '4px 6px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'pointer' }}
-                                  title="Edit"
+                                  style={{ width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer' }}
+                                  title="Edit Task"
                                 >
                                   <EditIcon size={12} color="#475569" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(task.id, task.title)}
-                                  style={{ padding: '4px 6px', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 4, cursor: 'pointer' }}
-                                  title="Delete"
+                                  style={{ width: 28, height: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 6, cursor: 'pointer' }}
+                                  title="Delete Task"
                                 >
                                   <TrashIcon size={12} color="#dc2626" />
                                 </button>
@@ -1024,7 +1070,7 @@ export default function TasksPage() {
                       </div>
 
                       {/* Touch Action Buttons Row (min 44px height for mobile) */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, paddingTop: 4 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, paddingTop: 4 }}>
                         <button
                           type="button"
                           onClick={() => handleWhatsAppAction(task)}
@@ -1049,6 +1095,28 @@ export default function TasksPage() {
                         </button>
                         <button
                           type="button"
+                          onClick={() => setHistoryTask(task)}
+                          title="Task History"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            minHeight: 44,
+                            borderRadius: 8,
+                            backgroundColor: '#f8fafc',
+                            border: '1px solid #cbd5e1',
+                            color: '#334155',
+                            fontWeight: 700,
+                            fontSize: 12.5,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <ClockIcon size={14} color="#475569" />
+                          <span>History</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleOpenEdit(task)}
                           title="Edit Task"
                           style={{
@@ -1058,8 +1126,8 @@ export default function TasksPage() {
                             gap: 6,
                             minHeight: 44,
                             borderRadius: 8,
-                            backgroundColor: '#f8fafc',
-                            border: '1px solid #cbd5e1',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #e2e8f0',
                             color: '#334155',
                             fontWeight: 700,
                             fontSize: 12.5,
@@ -1349,6 +1417,17 @@ export default function TasksPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setTaskToDelete(null)}
       />
+
+      {/* Record Event History Drawer */}
+      {historyTask && (
+        <RecordHistoryDrawer
+          isOpen={!!historyTask}
+          onClose={() => setHistoryTask(null)}
+          entityType="Task"
+          entityId={historyTask.id}
+          entityTitle={historyTask.title}
+        />
+      )}
 
       {/* Toast Feedback */}
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

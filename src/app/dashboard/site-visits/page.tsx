@@ -27,9 +27,11 @@ import {
   FileTextIcon, 
   ListIcon,
   FlameIcon,
-  SparklesIcon
+  SparklesIcon,
+  ClockIcon
 } from '@/components/icons/NavIcons';
 import { ShareModal } from '@/components/ui/ShareModal';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 import { isValid10DigitPhone, extract10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 
@@ -63,6 +65,7 @@ export default function SiteVisitsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingVisit, setEditingVisit] = useState<SiteVisit | null>(null);
   const [sharingVisit, setSharingVisit] = useState<SiteVisit | null>(null);
+  const [historyVisit, setHistoryVisit] = useState<SiteVisit | null>(null);
   const [deletingVisit, setDeletingVisit] = useState<SiteVisit | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -699,26 +702,48 @@ export default function SiteVisitsPage() {
 
               <div className="form-sticky-footer" style={{ position: 'sticky', bottom: 0, backgroundColor: '#fff', padding: '14px 20px max(20px, env(safe-area-inset-bottom, 20px))', borderTop: '1px solid var(--border)', zIndex: 40, boxShadow: '0 -4px 16px rgba(0,0,0,0.08)', margin: 'auto -24px -24px -24px' }}>
                 {editingVisit && (
-                  <button
-                    type="button"
-                    onClick={() => setDeletingVisit(editingVisit)}
-                    style={{
-                      padding: '12px 16px',
-                      backgroundColor: '#fee2e2',
-                      color: '#dc2626',
-                      border: '1px solid #fecaca',
-                      borderRadius: 8,
-                      fontSize: 14,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6
-                    }}
-                  >
-                    <TrashIcon size={14} color="#dc2626" />
-                    <span>Delete</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryVisit(editingVisit)}
+                      style={{
+                        padding: '12px 14px',
+                        backgroundColor: '#f8fafc',
+                        color: '#334155',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: 8,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6
+                      }}
+                    >
+                      <ClockIcon size={14} color="#475569" />
+                      <span>History</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingVisit(editingVisit)}
+                      style={{
+                        padding: '12px 16px',
+                        backgroundColor: '#fee2e2',
+                        color: '#dc2626',
+                        border: '1px solid #fecaca',
+                        borderRadius: 8,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6
+                      }}
+                    >
+                      <TrashIcon size={14} color="#dc2626" />
+                      <span>Delete</span>
+                    </button>
+                  </>
                 )}
                 <button type="button" onClick={() => setShowModal(false)} style={{ flex: 1, padding: '12px', backgroundColor: '#f1f5f9', color: '#475569', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
                   Cancel
@@ -1177,20 +1202,29 @@ export default function SiteVisitsPage() {
                         )}
                       </div>
                       
-                      {/* Actions: Edit + Delete + Quick Status */}
-                      <div className="site-visit-action-row" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} onClick={e => e.stopPropagation()}>
+                      {/* Actions: History + Edit + Delete + Quick Status */}
+                      <div className="site-visit-action-row" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} onClick={e => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setHistoryVisit(visit)}
+                          title="View Site Visit Event History"
+                          style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <ClockIcon size={12} color="#475569" />
+                          <span>History</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(visit)}
-                          style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 6, border: '1px solid #bfdbfe', backgroundColor: '#eff6ff', color: '#1d4ed8', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                         >
-                          <EditIcon size={12} color="#1d4ed8" />
+                          <EditIcon size={12} color="#475569" />
                           <span>Edit</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingVisit(visit)}
-                          style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 6, border: '1px solid #fecaca', backgroundColor: '#fee2e2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #fecdd3', backgroundColor: '#fff1f2', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                         >
                           <TrashIcon size={12} color="#dc2626" />
                           <span>Delete</span>
@@ -1327,6 +1361,17 @@ export default function SiteVisitsPage() {
           isLoading={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeletingVisit(null)}
+        />
+      )}
+
+      {/* Record Event History Drawer */}
+      {historyVisit && (
+        <RecordHistoryDrawer
+          isOpen={!!historyVisit}
+          onClose={() => setHistoryVisit(null)}
+          entityType="SiteVisit"
+          entityId={historyVisit.id}
+          entityTitle={`${historyVisit.client} — ${historyVisit.property}`}
         />
       )}
 

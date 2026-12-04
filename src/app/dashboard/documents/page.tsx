@@ -25,11 +25,13 @@ import {
   ListIcon,
   ChevronDownIcon,
   EyeIcon,
-  MoreHorizontalIcon,
   CopyIcon,
-  CheckCircleIcon
+  CheckCircleIcon,
+  ClockIcon,
+  PlusIcon
 } from '@/components/icons/NavIcons';
 import { ShareModal } from '@/components/ui/ShareModal';
+import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 
 export interface DocumentItem {
   id: string;
@@ -95,12 +97,14 @@ const DocumentCardItem = React.memo(function DocumentCardItem({
   doc,
   onOpenPreview,
   onOpenEdit,
+  onOpenHistory,
   onDelete,
   onWhatsAppShare
 }: {
   doc: DocumentItem;
   onOpenPreview: (doc: DocumentItem) => void;
   onOpenEdit: (doc: DocumentItem) => void;
+  onOpenHistory: (doc: DocumentItem) => void;
   onDelete: (doc: DocumentItem) => void;
   onWhatsAppShare: (doc: DocumentItem) => void;
 }) {
@@ -149,30 +153,50 @@ const DocumentCardItem = React.memo(function DocumentCardItem({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          {/* History Button */}
+          <button
+            type="button"
+            onClick={() => onOpenHistory(doc)}
+            title="View Document Event History"
+            style={{
+              width: 28,
+              height: 28,
+              padding: 0,
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
+              backgroundColor: '#f8fafc',
+              color: '#475569',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <ClockIcon size={13} color="#475569" />
+          </button>
+
           {/* Edit Button */}
           <button
             type="button"
             onClick={() => onOpenEdit(doc)}
             title="Edit Document Details"
             style={{
-              background: 'none',
+              width: 28,
+              height: 28,
+              padding: 0,
               border: '1px solid #e2e8f0',
               backgroundColor: '#ffffff',
-              color: '#64748b',
+              color: '#475569',
               cursor: 'pointer',
-              padding: '5px 7px',
-              borderRadius: 6,
-              fontSize: 12,
-              display: 'flex',
+              borderRadius: 7,
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               transition: 'all 0.15s'
             }}
-            onMouseEnter={e => { e.currentTarget.style.color = '#0284c7'; e.currentTarget.style.backgroundColor = '#f0f9ff'; }}
-            onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.backgroundColor = '#ffffff'; }}
           >
-            <EditIcon size={13} color="currentColor" />
+            <EditIcon size={13} color="#475569" />
           </button>
 
           {/* Delete Button */}
@@ -180,11 +204,22 @@ const DocumentCardItem = React.memo(function DocumentCardItem({
             type="button"
             onClick={() => onDelete(doc)}
             title="Delete Document"
-            style={{ background: 'none', border: '1px solid #e2e8f0', backgroundColor: '#ffffff', color: '#94a3b8', cursor: 'pointer', padding: 5, borderRadius: 6 }}
-            onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.backgroundColor = '#fef2f2'; }}
-            onMouseLeave={e => { e.currentTarget.style.color = '#94a3b8'; e.currentTarget.style.backgroundColor = '#ffffff'; }}
+            style={{
+              width: 28,
+              height: 28,
+              padding: 0,
+              border: '1px solid #fecdd3',
+              backgroundColor: '#fff1f2',
+              color: '#dc2626',
+              cursor: 'pointer',
+              borderRadius: 7,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.15s'
+            }}
           >
-            <TrashIcon size={14} color="currentColor" />
+            <TrashIcon size={13} color="#dc2626" />
           </button>
         </div>
       </div>
@@ -388,6 +423,7 @@ const DocumentListItem = React.memo(function DocumentListItem({
   onToggleExpand,
   onOpenPreview,
   onOpenEdit,
+  onOpenHistory,
   onDelete,
   onWhatsAppShare,
   onCopyDirectLink
@@ -397,6 +433,7 @@ const DocumentListItem = React.memo(function DocumentListItem({
   onToggleExpand: () => void;
   onOpenPreview: (doc: DocumentItem) => void;
   onOpenEdit: (doc: DocumentItem) => void;
+  onOpenHistory: (doc: DocumentItem) => void;
   onDelete: (doc: DocumentItem) => void;
   onWhatsAppShare: (doc: DocumentItem) => void;
   onCopyDirectLink: (doc: DocumentItem) => void;
@@ -475,19 +512,40 @@ const DocumentListItem = React.memo(function DocumentListItem({
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
           <button
             type="button"
+            onClick={() => onOpenHistory(doc)}
+            title="Event History"
+            style={{
+              width: 30,
+              height: 30,
+              padding: 0,
+              border: '1px solid #cbd5e1',
+              borderRadius: 7,
+              backgroundColor: '#f8fafc',
+              color: '#475569',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <ClockIcon size={13} color="#475569" />
+          </button>
+          <button
+            type="button"
             onClick={() => onOpenPreview(doc)}
             title="Preview"
             style={{
-              padding: '6px 9px',
-              border: '1px solid #e2e8f0',
-              borderRadius: 6,
-              backgroundColor: '#fff',
+              width: 30,
+              height: 30,
+              padding: 0,
+              border: '1px solid #cbd5e1',
+              borderRadius: 7,
+              backgroundColor: '#ffffff',
               color: '#334155',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              fontSize: 12
+              justifyContent: 'center'
             }}
           >
             <EyeIcon size={13} color="#475569" />
@@ -497,13 +555,16 @@ const DocumentListItem = React.memo(function DocumentListItem({
             download={doc.name}
             title="Download"
             style={{
-              padding: '6px 8px',
-              border: '1px solid #e2e8f0',
-              borderRadius: 6,
-              backgroundColor: '#fff',
+              width: 30,
+              height: 30,
+              padding: 0,
+              border: '1px solid #cbd5e1',
+              borderRadius: 7,
+              backgroundColor: '#ffffff',
               color: '#475569',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
+              justifyContent: 'center',
               textDecoration: 'none'
             }}
           >
@@ -514,12 +575,17 @@ const DocumentListItem = React.memo(function DocumentListItem({
             onClick={onToggleExpand}
             title={isExpanded ? 'Collapse' : 'Expand'}
             style={{
-              padding: '6px 7px',
-              border: '1px solid #e2e8f0',
-              borderRadius: 6,
-              backgroundColor: isExpanded ? '#f1f5f9' : '#fff',
+              width: 30,
+              height: 30,
+              padding: 0,
+              border: '1px solid #cbd5e1',
+              borderRadius: 7,
+              backgroundColor: isExpanded ? '#f1f5f9' : '#ffffff',
               color: '#64748b',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
           >
             <ChevronDownIcon size={13} color="#64748b" style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />
@@ -607,18 +673,12 @@ export default function DocumentsPage() {
   const [expandedDocIds, setExpandedDocIds] = useState<Record<string, boolean>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
-  const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const handleCloseMenu = () => setActiveActionMenuId(null);
-    window.addEventListener('click', handleCloseMenu);
-    return () => window.removeEventListener('click', handleCloseMenu);
-  }, []);
   
   // Modals & Feedback
   const [docToDelete, setDocToDelete] = useState<DocumentItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [sharingDoc, setSharingDoc] = useState<DocumentItem | null>(null);
+  const [historyDoc, setHistoryDoc] = useState<DocumentItem | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [previewZoom, setPreviewZoom] = useState(1);
   const [previewRotation, setPreviewRotation] = useState(0);
@@ -1273,7 +1333,8 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
               onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark, #047857)')}
               onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary, #059669)')}
             >
-              <span>+ Upload Document</span>
+              <PlusIcon size={16} color="#fff" strokeWidth={2.5} />
+              <span>Upload Document</span>
             </button>
           </div>
         </div>
@@ -1399,23 +1460,23 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                 </div>
               )}
               <div className="responsive-table-scroll" style={{ width: '100%' }}>
-                <table style={{ minWidth: 720, width: '100%', borderCollapse: 'collapse', textAlign: 'left', tableLayout: 'fixed' }}>
+                <table style={{ minWidth: 1010, width: '100%', borderCollapse: 'collapse', textAlign: 'left', tableLayout: 'fixed' }}>
                   <colgroup>
-                    <col style={{ width: '28%' }} />
-                    <col style={{ width: '15%' }} />
-                    <col style={{ width: '18%' }} />
-                    <col style={{ width: '13%' }} />
-                    <col style={{ width: '11%' }} />
-                    <col style={{ width: '15%' }} />
+                    <col />
+                    <col style={{ width: '154px' }} />
+                    <col style={{ width: '146px' }} />
+                    <col style={{ width: '102px' }} />
+                    <col style={{ width: '128px' }} />
+                    <col style={{ width: '286px' }} />
                   </colgroup>
                   <thead>
                     <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                      <th style={{ padding: '12px 14px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Document</th>
-                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Category</th>
-                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Linked Record</th>
-                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Date &amp; Size</th>
-                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Uploaded By</th>
-                      <th style={{ padding: '12px 14px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
+                      <th style={{ padding: '12px 14px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Document</th>
+                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Category</th>
+                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Linked Record</th>
+                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Date &amp; Size</th>
+                      <th style={{ padding: '12px 10px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Uploaded By</th>
+                      <th style={{ padding: '12px 14px', fontSize: 11.5, fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'left' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1547,7 +1608,10 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
 
                             {/* Uploaded By */}
                             <td style={{ padding: '12px 10px', overflow: 'hidden' }}>
-                              <div style={{ fontWeight: 600, color: '#1e293b', fontSize: 12.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <div
+                                title={doc.uploadedBy || 'Agent'}
+                                style={{ fontWeight: 600, color: '#1e293b', fontSize: 12.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                              >
                                 {doc.uploadedBy || 'Agent'}
                               </div>
                               <div style={{ fontSize: 10.5, color: '#059669', fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -1556,227 +1620,164 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                             </td>
 
                             {/* Actions Column */}
-                            <td style={{ padding: '10px 14px', textAlign: 'right', overflow: 'visible', position: 'relative' }} onClick={e => e.stopPropagation()}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap' }}>
-                                {/* Preview Button */}
+                            <td style={{ padding: '10px 14px', textAlign: 'left', overflow: 'visible', position: 'relative' }} onClick={e => e.stopPropagation()}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 5, flexWrap: 'nowrap' }}>
+                                {/* Share via WhatsApp, Email or Copy Link */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleWhatsAppShare(doc)}
+                                  title="Share via WhatsApp, Email or Copy Link"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    backgroundColor: '#f0fdf4',
+                                    border: '1px solid #bbf7d0',
+                                    borderRadius: 7,
+                                    cursor: 'pointer',
+                                    color: '#059669',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#dcfce7'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f0fdf4'; }}
+                                >
+                                  <ShareIcon size={14} color="#059669" />
+                                </button>
+
+                                {/* Preview Document */}
                                 <button
                                   type="button"
                                   onClick={() => handleOpenPreview(doc)}
                                   title="Preview Document"
                                   style={{
-                                    height: 30,
-                                    padding: '0 8px',
-                                    borderRadius: 6,
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    backgroundColor: '#f8fafc',
                                     border: '1px solid #e2e8f0',
-                                    backgroundColor: '#ffffff',
-                                    color: '#334155',
+                                    borderRadius: 7,
+                                    cursor: 'pointer',
+                                    color: '#475569',
                                     display: 'inline-flex',
                                     alignItems: 'center',
-                                    gap: 5,
-                                    cursor: 'pointer',
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    transition: 'all 0.15s ease',
-                                    flexShrink: 0
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
                                   }}
-                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
-                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                                 >
-                                  <EyeIcon size={13} color="#475569" />
-                                  <span>Preview</span>
+                                  <EyeIcon size={14} color="#475569" />
                                 </button>
 
-                                {/* Download */}
+                                {/* Download File */}
                                 <a
                                   href={doc.fileData || `/api/public/document/${doc.id}/raw`}
                                   download={doc.name}
                                   title="Download File"
                                   style={{
-                                    width: 30,
-                                    height: 30,
-                                    borderRadius: 6,
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    backgroundColor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: 7,
+                                    cursor: 'pointer',
+                                    color: '#475569',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    textDecoration: 'none',
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                                >
+                                  <DownloadIcon size={14} color="#475569" />
+                                </a>
+
+                                {/* History Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => setHistoryDoc(doc)}
+                                  title="View Document Event History"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    borderRadius: 7,
+                                    border: '1px solid #e2e8f0',
+                                    backgroundColor: '#f8fafc',
+                                    color: '#475569',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f1f5f9'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                                >
+                                  <ClockIcon size={14} color="#475569" />
+                                </button>
+
+                                {/* Edit Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEdit(doc)}
+                                  title="Edit Details"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    borderRadius: 7,
                                     border: '1px solid #e2e8f0',
                                     backgroundColor: '#ffffff',
                                     color: '#475569',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    textDecoration: 'none',
                                     cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                    flexShrink: 0
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
                                   }}
                                   onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
                                   onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                                 >
-                                  <DownloadIcon size={13} color="#475569" />
-                                </a>
+                                  <EditIcon size={14} color="#475569" />
+                                </button>
 
-                                {/* More Dropdown Button */}
-                                <div style={{ position: 'relative', display: 'inline-block' }}>
-                                  <button
-                                    type="button"
-                                    onClick={e => {
-                                      e.stopPropagation();
-                                      setActiveActionMenuId(activeActionMenuId === doc.id ? null : doc.id);
-                                    }}
-                                    title="More Actions"
-                                    style={{
-                                      width: 30,
-                                      height: 30,
-                                      borderRadius: 6,
-                                      border: '1px solid #e2e8f0',
-                                      backgroundColor: activeActionMenuId === doc.id ? '#f1f5f9' : '#ffffff',
-                                      color: '#475569',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      cursor: 'pointer',
-                                      transition: 'all 0.15s ease',
-                                      flexShrink: 0
-                                    }}
-                                    onMouseEnter={e => { if (activeActionMenuId !== doc.id) e.currentTarget.style.backgroundColor = '#f8fafc'; }}
-                                    onMouseLeave={e => { if (activeActionMenuId !== doc.id) e.currentTarget.style.backgroundColor = '#ffffff'; }}
-                                  >
-                                    <MoreHorizontalIcon size={14} color="#64748b" />
-                                  </button>
-
-                                  {activeActionMenuId === doc.id && (
-                                    <div
-                                      style={{
-                                        position: 'absolute',
-                                        right: 0,
-                                        top: 'calc(100% + 4px)',
-                                        backgroundColor: '#ffffff',
-                                        border: '1px solid #e2e8f0',
-                                        borderRadius: 8,
-                                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
-                                        minWidth: 175,
-                                        zIndex: 60,
-                                        padding: '4px',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        gap: 2,
-                                        textAlign: 'left'
-                                      }}
-                                      onClick={e => e.stopPropagation()}
-                                    >
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuId(null);
-                                          handleWhatsAppShare(doc);
-                                        }}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 8,
-                                          padding: '7px 10px',
-                                          borderRadius: 6,
-                                          border: 'none',
-                                          backgroundColor: 'transparent',
-                                          color: '#15803d',
-                                          fontSize: 12,
-                                          fontWeight: 600,
-                                          cursor: 'pointer',
-                                          width: '100%',
-                                          textAlign: 'left'
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f0fdf4')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                      >
-                                        <WhatsAppIcon size={14} color="#15803d" />
-                                        <span>Share via WhatsApp</span>
-                                      </button>
-
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuId(null);
-                                          handleCopyDirectLink(doc);
-                                        }}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 8,
-                                          padding: '7px 10px',
-                                          borderRadius: 6,
-                                          border: 'none',
-                                          backgroundColor: 'transparent',
-                                          color: '#334155',
-                                          fontSize: 12,
-                                          fontWeight: 500,
-                                          cursor: 'pointer',
-                                          width: '100%',
-                                          textAlign: 'left'
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                      >
-                                        <CopyIcon size={13} color="#64748b" />
-                                        <span>Copy Link</span>
-                                      </button>
-
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuId(null);
-                                          handleOpenEdit(doc);
-                                        }}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 8,
-                                          padding: '7px 10px',
-                                          borderRadius: 6,
-                                          border: 'none',
-                                          backgroundColor: 'transparent',
-                                          color: '#0284c7',
-                                          fontSize: 12,
-                                          fontWeight: 500,
-                                          cursor: 'pointer',
-                                          width: '100%',
-                                          textAlign: 'left'
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f0f9ff')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                      >
-                                        <EditIcon size={13} color="#0284c7" />
-                                        <span>Edit Details</span>
-                                      </button>
-
-                                      <div style={{ height: 1, backgroundColor: '#f1f5f9', margin: '2px 0' }} />
-
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuId(null);
-                                          setDocToDelete(doc);
-                                        }}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 8,
-                                          padding: '7px 10px',
-                                          borderRadius: 6,
-                                          border: 'none',
-                                          backgroundColor: 'transparent',
-                                          color: '#dc2626',
-                                          fontSize: 12,
-                                          fontWeight: 500,
-                                          cursor: 'pointer',
-                                          width: '100%',
-                                          textAlign: 'left'
-                                        }}
-                                        onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#fef2f2')}
-                                        onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                                      >
-                                        <TrashIcon size={13} color="#dc2626" />
-                                        <span>Delete Document</span>
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
+                                {/* Delete Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => setDocToDelete(doc)}
+                                  title="Delete Document"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    borderRadius: 7,
+                                    border: '1px solid #fecdd3',
+                                    backgroundColor: '#fff1f2',
+                                    color: '#dc2626',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    flexShrink: 0,
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#ffe4e6'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#fff1f2'; }}
+                                >
+                                  <TrashIcon size={14} color="#dc2626" />
+                                </button>
 
                                 {/* Expand / Collapse */}
                                 <button
@@ -1784,9 +1785,10 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                                   onClick={() => setExpandedDocIds(prev => ({ ...prev, [doc.id]: !prev[doc.id] }))}
                                   title={isExpanded ? 'Collapse Details' : 'Expand Details'}
                                   style={{
-                                    width: 30,
-                                    height: 30,
-                                    borderRadius: 6,
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    borderRadius: 7,
                                     border: '1px solid #e2e8f0',
                                     backgroundColor: isExpanded ? '#f1f5f9' : '#ffffff',
                                     color: '#64748b',
@@ -1797,10 +1799,8 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                                     flexShrink: 0,
                                     transition: 'all 0.15s ease'
                                   }}
-                                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = isExpanded ? '#f1f5f9' : '#ffffff')}
                                 >
-                                  <ChevronDownIcon size={13} color="#64748b" style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />
+                                  <ChevronDownIcon size={14} color="#64748b" style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />
                                 </button>
                               </div>
                             </td>
@@ -1933,6 +1933,7 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                   onToggleExpand={() => setExpandedDocIds(prev => ({ ...prev, [doc.id]: !prev[doc.id] }))}
                   onOpenPreview={handleOpenPreview}
                   onOpenEdit={handleOpenEdit}
+                  onOpenHistory={setHistoryDoc}
                   onDelete={setDocToDelete}
                   onWhatsAppShare={handleWhatsAppShare}
                   onCopyDirectLink={handleCopyDirectLink}
@@ -1948,6 +1949,7 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                 doc={doc}
                 onOpenPreview={handleOpenPreview}
                 onOpenEdit={handleOpenEdit}
+                onOpenHistory={setHistoryDoc}
                 onDelete={setDocToDelete}
                 onWhatsAppShare={handleWhatsAppShare}
               />
@@ -2944,6 +2946,30 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                   <span>WhatsApp</span>
                 </button>
 
+                {/* History */}
+                <button
+                  type="button"
+                  onClick={() => setHistoryDoc(previewDoc)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#f8fafc',
+                    color: '#334155',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6
+                  }}
+                  title="View Document Event History"
+                >
+                  <ClockIcon size={14} color="#475569" />
+                  <span>History</span>
+                </button>
+
                 {/* Share Modal */}
                 <button
                   type="button"
@@ -3033,6 +3059,17 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
         onConfirm={handleConfirmDelete}
         onCancel={() => setDocToDelete(null)}
       />
+
+      {/* Record Event History Drawer */}
+      {historyDoc && (
+        <RecordHistoryDrawer
+          isOpen={!!historyDoc}
+          onClose={() => setHistoryDoc(null)}
+          entityType="Document"
+          entityId={historyDoc.id}
+          entityTitle={historyDoc.name}
+        />
+      )}
 
       {/* Toast Feedback */}
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

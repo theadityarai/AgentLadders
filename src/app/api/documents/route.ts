@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { canMutateCRMRecords } from '@/lib/rbac';
 import { sanitizeString, isValidUploadedMime, generateSecureId } from '@/lib/sanitize';
+import { trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -62,6 +63,14 @@ export async function POST(req: Request) {
 
   if (!db.documents) db.documents = [];
   db.documents.unshift(newDoc);
+  trackEntityCreate(
+    db,
+    user,
+    'Document',
+    newDoc.id,
+    newDoc.name,
+    `Uploaded ${newDoc.type} (${newDoc.size}) under "${newDoc.category}"${newDoc.relatedTo ? ` linked to ${newDoc.relatedTo}` : ''}`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, document: newDoc });
@@ -129,6 +138,7 @@ export async function PUT(req: Request) {
   if (index === -1) return NextResponse.json({ error: 'Document not found' }, { status: 404 });
 
   const existingDoc = db.documents[index];
+  const beforeDoc = { ...existingDoc };
 
   const updatedDoc = {
     ...existingDoc,
@@ -140,6 +150,7 @@ export async function PUT(req: Request) {
   };
 
   db.documents[index] = updatedDoc;
+  trackEntityUpdate(db, user, 'Document', updatedDoc.id, updatedDoc.name, beforeDoc, updatedDoc);
   await saveDb(db);
 
   return NextResponse.json({ success: true, document: updatedDoc });

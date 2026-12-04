@@ -7,6 +7,7 @@ import { DataTable, Column } from '@/components/ui/DataTable';
 import { TableFilterBar } from '@/components/ui/TableFilterBar';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 
 interface CalendarEvent {
   [key: string]: unknown;
@@ -204,38 +205,46 @@ export default function CalendarPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '6px' }}>
           <button
+            type="button"
             onClick={() => handleOpenEdit(r)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '6px',
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#1d4ed8'
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Edit Event"
           >
-            ✏️ Edit
+            <EditIcon size={14} color="#475569" />
           </button>
           <button
+            type="button"
             onClick={() => handleDelete(r.id, r.title)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#fff1f2',
               border: '1px solid #fecdd3',
-              borderRadius: '6px',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#e11d48'
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Cancel Event"
           >
-            🗑️
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -272,12 +281,12 @@ export default function CalendarPage() {
       />
 
       {/* DESKTOP TABLE VIEW */}
-      <div className="desktop-only-table" style={{ padding: '0 24px 24px' }}>
+      <div className="desktop-only-table" style={{ paddingBottom: '24px' }}>
         <DataTable columns={columns} data={filteredData} />
       </div>
 
       {/* MOBILE ONLY CARDS VIEW */}
-      <div className="mobile-only-cards" style={{ padding: '0 16px 24px' }}>
+      <div className="mobile-only-cards" style={{ paddingBottom: '24px' }}>
         {filteredData.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 16px', background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', color: '#64748b' }}>
             No events scheduled matching this criteria.
@@ -345,35 +354,45 @@ export default function CalendarPage() {
                     type="button"
                     onClick={() => handleOpenEdit(evt)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '13px',
                       fontWeight: 600,
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
                       borderRadius: '8px',
-                      color: '#1d4ed8',
+                      color: '#334155',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    ✏️ Edit
+                    <EditIcon size={14} color="#475569" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(evt.id, evt.title)}
                     style={{
+                      minHeight: 40,
                       padding: '8px',
                       fontSize: '13px',
                       fontWeight: 600,
                       backgroundColor: '#fff1f2',
                       border: '1px solid #fecdd3',
                       borderRadius: '8px',
-                      color: '#e11d48',
+                      color: '#dc2626',
                       cursor: 'pointer',
-                      textAlign: 'center'
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px'
                     }}
                   >
-                    🗑️ Cancel
+                    <TrashIcon size={14} color="#dc2626" />
+                    <span>Cancel</span>
                   </button>
                 </div>
               </div>

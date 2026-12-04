@@ -190,7 +190,7 @@ export default function OwnersPage() {
       label: 'Owner / Landlord',
       render: (r) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#2563eb' }}>
+          <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'var(--primary-light, #d1fae5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'var(--primary-text, #065f46)' }}>
             {r.name.substring(0, 2).toUpperCase()}
           </div>
           <div>
@@ -215,38 +215,46 @@ export default function OwnersPage() {
       key: 'actions',
       label: 'Actions',
       render: (r) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '6px' }}>
           <button
+            type="button"
             onClick={() => handleOpenEdit(r)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '6px',
+              width: 32,
+              height: 32,
+              padding: 0,
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#1d4ed8'
+              color: '#475569',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Edit Owner"
           >
-            ✏️ Edit
+            <EditIcon size={14} color="#475569" />
           </button>
           <button
+            type="button"
             onClick={() => handleDelete(r.id, r.name)}
             style={{
-              padding: '6px 10px',
-              fontSize: '12px',
-              fontWeight: 500,
+              width: 32,
+              height: 32,
+              padding: 0,
               backgroundColor: '#fff1f2',
               border: '1px solid #fecdd3',
-              borderRadius: '6px',
+              borderRadius: 7,
               cursor: 'pointer',
-              color: '#e11d48'
+              color: '#dc2626',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
             title="Delete Owner"
           >
-            🗑️
+            <TrashIcon size={14} color="#dc2626" />
           </button>
         </div>
       )
@@ -440,9 +448,9 @@ export default function OwnersPage() {
                       gap: 6,
                       minHeight: 44,
                       borderRadius: 8,
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#ffffff',
                       color: '#334155',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #e2e8f0',
                       fontSize: 12.5,
                       fontWeight: 700,
                       cursor: 'pointer'

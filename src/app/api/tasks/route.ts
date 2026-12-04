@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 
 import { canMutateCRMRecords } from '@/lib/rbac';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { appendHistoryEvent, trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -63,6 +64,14 @@ export async function POST(req: Request) {
 
   if (!db.tasks) db.tasks = [];
   db.tasks.push(newTask);
+  trackEntityCreate(
+    db,
+    user,
+    'Task',
+    newTask.id,
+    newTask.title,
+    `Assigned to ${newTask.assignedTo} • Priority: ${newTask.priority} • Due ${newTask.dueDate}`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, task: newTask });
@@ -84,6 +93,7 @@ export async function PUT(req: Request) {
   const task = (db.tasks || []).find(t => t.id === data.id && t.agencyId === user.agencyId);
   if (!task) return NextResponse.json({ error: 'Task not found' }, { status: 404 });
 
+  const beforeTask = { ...task };
   if (data.status) task.status = sanitizeString(data.status, 50);
   if (data.title) task.title = sanitizeString(data.title, 200);
   if (data.assignedTo) task.assignedTo = sanitizeString(data.assignedTo, 100);
@@ -93,6 +103,7 @@ export async function PUT(req: Request) {
   if (data.relatedTo !== undefined) task.relatedTo = sanitizeString(data.relatedTo, 200);
   if (data.description !== undefined) task.description = sanitizeString(data.description, 1000);
 
+  trackEntityUpdate(db, user, 'Task', task.id, task.title, beforeTask, task);
   await saveDb(db);
   return NextResponse.json({ success: true, task });
 }
@@ -114,8 +125,22 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: 'Missing task id' }, { status: 400 });
 
   if (db.tasks) {
-    db.tasks = db.tasks.filter(t => !(t.id === id && t.agencyId === user.agencyId));
-    await saveDb(db);
+    const deleted = db.tasks.find(t => t.id === id && t.agencyId === user.agencyId);
+    if (deleted) {
+      db.tasks = db.tasks.filter(t => !(t.id === id && t.agencyId === user.agencyId));
+      appendHistoryEvent(db, {
+        agencyId: user.agencyId,
+        entityType: 'Task',
+        entityId: deleted.id,
+        entityTitle: deleted.title,
+        action: 'DELETED',
+        title: 'Task deleted',
+        description: `Task "${deleted.title}" removed by ${user.name || 'Agent'}.`,
+        actorName: user.name || 'Agent',
+        actorId: user.id,
+      });
+      await saveDb(db);
+    }
   }
 
   return NextResponse.json({ success: true });

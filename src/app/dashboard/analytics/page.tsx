@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { DownloadIcon } from '@/components/icons/NavIcons';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
 export default function AnalyticsPage() {
@@ -94,20 +95,21 @@ export default function AnalyticsPage() {
         subtitle="Deep dive into your agency's revenue velocity, deal pipeline conversion, and broker performance" 
         actions={
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '3px', flexWrap: 'wrap' }}>
+            <div className="segmented-view-control">
               {(['30d', '90d', 'ytd', 'all'] as const).map((r) => (
                 <button
                   key={r}
+                  type="button"
                   onClick={() => setTimeRange(r)}
                   style={{
                     padding: '6px 12px',
                     fontSize: '12px',
-                    fontWeight: 600,
-                    borderRadius: '6px',
+                    fontWeight: timeRange === r ? 700 : 500,
+                    borderRadius: '7px',
                     border: 'none',
-                    backgroundColor: timeRange === r ? '#ffffff' : 'transparent',
-                    color: timeRange === r ? '#2563eb' : '#64748b',
-                    boxShadow: timeRange === r ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                    backgroundColor: timeRange === r ? 'var(--primary, #059669)' : 'transparent',
+                    color: timeRange === r ? '#ffffff' : '#64748b',
+                    boxShadow: timeRange === r ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
                   }}
@@ -116,8 +118,9 @@ export default function AnalyticsPage() {
                 </button>
               ))}
             </div>
-            <Button variant="outline" onClick={handleExport}>
-              📥 Export CSV
+            <Button variant="outline" onClick={handleExport} style={{ gap: '6px' }}>
+              <DownloadIcon size={14} color="currentColor" />
+              <span>Export CSV</span>
             </Button>
           </div>
         } 
@@ -146,7 +149,7 @@ export default function AnalyticsPage() {
                 <span style={{ fontSize: '18px' }}>🎯</span>
               </div>
               <h3 style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', margin: '0 0 6px' }}>{reactiveMetrics.leads}</h3>
-              <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 600 }}>Filtered for {timeRange.toUpperCase()}</span>
+              <span style={{ fontSize: '11px', color: 'var(--primary, #059669)', fontWeight: 600 }}>Filtered for {timeRange.toUpperCase()}</span>
             </div>
 
             <div style={{ backgroundColor: 'white', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
@@ -219,7 +222,7 @@ export default function AnalyticsPage() {
                   </h3>
                   <p style={{ fontSize: '12px', color: '#64748b', margin: '4px 0 0' }}>Qualified inquiries received</p>
                 </div>
-                <span style={{ fontSize: '12px', color: '#2563eb', backgroundColor: '#eff6ff', padding: '4px 10px', borderRadius: '6px', fontWeight: 600 }}>
+                <span style={{ fontSize: '12px', color: 'var(--primary-text, #065f46)', backgroundColor: 'var(--primary-light, #d1fae5)', padding: '4px 10px', borderRadius: '6px', fontWeight: 600 }}>
                   Active Leads
                 </span>
               </div>
@@ -273,14 +276,14 @@ export default function AnalyticsPage() {
                     {agentsLeaderboard.map((a, i) => (
                       <tr key={i} style={{ borderBottom: i === agentsLeaderboard.length - 1 ? 'none' : '1px solid #f8fafc' }}>
                         <td style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: '#2563eb' }}>
+                          <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--primary-light, #d1fae5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'var(--primary-text, #065f46)' }}>
                             {a.name.substring(0, 2).toUpperCase()}
                           </div>
                           <span style={{ fontWeight: 600, color: '#0f172a' }}>{a.name}</span>
                         </td>
                         <td style={{ padding: '14px 16px', color: '#475569', fontSize: '13px' }}>{a.role}</td>
                         <td style={{ padding: '14px 16px', fontWeight: 600, color: '#0f172a' }}>{a.deals} deals</td>
-                        <td style={{ padding: '14px 16px', fontWeight: 700, color: '#2563eb' }}>{a.volume}</td>
+                        <td style={{ padding: '14px 16px', fontWeight: 700, color: 'var(--primary, #059669)' }}>{a.volume}</td>
                         <td style={{ padding: '14px 16px', fontWeight: 700, color: '#16a34a' }}>{a.commission}</td>
                         <td style={{ padding: '14px 16px' }}>
                           <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 600, backgroundColor: '#f0fdf4', color: '#15803d' }}>

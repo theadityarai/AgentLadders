@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
 import { canMutateCRMRecords } from '@/lib/rbac';
+import { trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -68,6 +69,15 @@ export async function POST(req: Request) {
 
   if (!db.leads) db.leads = [];
   db.leads.push(newLead);
+  trackEntityCreate(
+    db,
+    user,
+    'Lead',
+    newLead.id,
+    newLead.name,
+    `Captured inquiry via ${newLead.source} • Status: ${newLead.status}${newLead.budget ? ` • Budget: ${newLead.budget}` : ''}`,
+    newLead.source
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, lead: newLead });
@@ -92,6 +102,7 @@ export async function PUT(req: Request) {
   const index = db.leads.findIndex(l => l.id === data.id && l.agencyId === user.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
 
+  const beforeLead = { ...db.leads[index] };
   const updatedLead = {
     ...db.leads[index],
     ...data,
@@ -100,11 +111,16 @@ export async function PUT(req: Request) {
     name: data.name !== undefined ? sanitizeString(data.name, 100) : db.leads[index].name,
     email: data.email !== undefined ? sanitizeString(data.email, 100) : db.leads[index].email,
     phone: data.phone !== undefined ? sanitizeString(data.phone, 30) : db.leads[index].phone,
+    inquiredProperty: data.inquiredProperty !== undefined ? sanitizeString(String(data.inquiredProperty), 200) : db.leads[index].inquiredProperty,
+    properties: Array.isArray(data.properties)
+      ? data.properties.map((p: unknown) => sanitizeString(String(p), 200)).filter(Boolean)
+      : db.leads[index].properties,
     notes: data.notes !== undefined ? sanitizeString(data.notes, 1000) : db.leads[index].notes,
     updatedAt: new Date().toISOString()
   };
 
   db.leads[index] = updatedLead;
+  trackEntityUpdate(db, user, 'Lead', updatedLead.id, updatedLead.name, beforeLead, updatedLead);
   await saveDb(db);
 
   return NextResponse.json({ success: true, lead: updatedLead });

@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId, generateSecureToken } from '@/lib/sanitize';
 import { canMutateCRMRecords } from '@/lib/rbac';
+import { formatINR } from '@/lib/formatters';
+import { trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -101,6 +103,14 @@ export async function POST(req: Request) {
 
   if (!db.properties) db.properties = [];
   db.properties.push(newProperty);
+  trackEntityCreate(
+    db,
+    user,
+    'Property',
+    newProperty.id,
+    newProperty.title,
+    `Listed ${newProperty.type} in ${newProperty.location} (${formatINR(newProperty.price)})`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, property: newProperty });
@@ -125,6 +135,7 @@ export async function PUT(req: Request) {
   const index = db.properties.findIndex(p => p.id === data.id && p.agencyId === user.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Property not found' }, { status: 404 });
 
+  const beforeProp = { ...db.properties[index] };
   const updatedProperty = {
     ...db.properties[index],
     ...data,
@@ -148,6 +159,7 @@ export async function PUT(req: Request) {
   };
 
   db.properties[index] = updatedProperty;
+  trackEntityUpdate(db, user, 'Property', updatedProperty.id, updatedProperty.title, beforeProp, updatedProperty);
   await saveDb(db);
 
   return NextResponse.json({ success: true, property: updatedProperty });

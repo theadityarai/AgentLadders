@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { Redis } from '@upstash/redis';
 import { AgencyInvoiceSettings, DEFAULT_INVOICE_SETTINGS } from './formatters';
+import { HistoryEntityType, RecordHistoryEvent } from './history';
 
 const STATIC_DB_PATH = path.join(process.cwd(), 'data', 'db.json');
 const IS_SERVERLESS = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
@@ -273,6 +274,8 @@ export interface Client {
   preferredChannel?: string;
   source?: string;
   assignedManager?: string;
+  inquiredProperty?: string;
+  properties?: string[];
   notes?: string;
   createdAt: string;
 }
@@ -574,6 +577,7 @@ export interface DB {
   recycleBin: RecycleItem[];
   supportTickets: SupportTicket[];
   sharedLinks: PropertyShareRecord[];
+  historyEvents?: RecordHistoryEvent[];
   activeSessions?: UserSession[];
   revokedSessions?: RevokedSession[];
 }
@@ -613,6 +617,7 @@ export function ensureDbDefaults(db: Partial<DB>): DB {
   db.activeSessions = db.activeSessions || [];
   db.revokedSessions = db.revokedSessions || [];
   db.sharedLinks = db.sharedLinks || [];
+  db.historyEvents = db.historyEvents || [];
 
   if (db.supportTickets.length === 0) {
     const firstAgency = (db.agencies && db.agencies[0]) ? db.agencies[0] : { id: 'agency_1', name: 'Vance Luxury Realty' };
@@ -833,6 +838,24 @@ export function archiveDeletedRecord(
     details: `Moved ${params.entityType} "${params.name || params.originalId}" to Recycle Bin`,
     createdAt: now
   });
+
+  if (['Lead', 'Property', 'Deal', 'Document'].includes(params.entityType)) {
+    db.historyEvents = db.historyEvents || [];
+    db.historyEvents.unshift({
+      id: `hist_${crypto.randomBytes(6).toString('hex')}`,
+      agencyId: params.agencyId,
+      entityType: params.entityType as HistoryEntityType,
+      entityId: params.originalId,
+      entityTitle: params.name || params.originalId,
+      action: 'DELETED',
+      title: `${params.entityType} moved to Recycle Bin`,
+      description: `Deleted by ${params.userName || 'Agent'} and archived in Recycle Bin.`,
+      actorName: params.userName || 'Agent',
+      actorId: params.userId,
+      source: 'CRM',
+      createdAt: now
+    });
+  }
 }
 
 export function generateDummyDataForAgency(agencyId: string, db: DB) {

@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { RotateCcwIcon, PlusIcon, EyeIcon, TrashIcon, DownloadIcon, PrinterIcon, WhatsAppIcon } from '@/components/icons/NavIcons';
 
 interface SavedReport {
   id: string;
@@ -424,7 +425,8 @@ export default function ReportsPage() {
                 onClick={loadAllData}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                🔄 Refresh Telemetry
+                <RotateCcwIcon size={14} color="currentColor" />
+                <span>Refresh Telemetry</span>
               </Button>
               <Button
                 variant="primary"
@@ -434,7 +436,8 @@ export default function ReportsPage() {
                 }}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                ✨ New Executive Report
+                <PlusIcon size={15} color="#ffffff" strokeWidth={2.5} />
+                <span>New Executive Report</span>
               </Button>
             </div>
           }
@@ -653,9 +656,9 @@ export default function ReportsPage() {
                       transition: 'background 0.2s'
                     }}
                     onMouseEnter={e => {
-                      e.currentTarget.style.backgroundColor = '#2563eb';
+                      e.currentTarget.style.backgroundColor = 'var(--primary, #059669)';
                       e.currentTarget.style.color = '#ffffff';
-                      e.currentTarget.style.borderColor = '#2563eb';
+                      e.currentTarget.style.borderColor = 'var(--primary, #059669)';
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.backgroundColor = '#ffffff';
@@ -797,7 +800,7 @@ export default function ReportsPage() {
                       <th style={{ padding: '12px 14px', fontSize: '12px', fontWeight: 600, color: '#64748b' }}>WINDOW</th>
                       <th style={{ padding: '12px 14px', fontSize: '12px', fontWeight: 600, color: '#64748b' }}>CADENCE</th>
                       <th style={{ padding: '12px 14px', fontSize: '12px', fontWeight: 600, color: '#64748b' }}>GENERATED</th>
-                      <th style={{ padding: '12px 14px', fontSize: '12px', fontWeight: 600, color: '#64748b', textAlign: 'right' }}>ACTIONS</th>
+                      <th style={{ padding: '12px 14px', fontSize: '12px', fontWeight: 600, color: '#64748b', textAlign: 'left', letterSpacing: '0.05em' }}>ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -852,8 +855,8 @@ export default function ReportsPage() {
                         <td style={{ padding: '14px', fontSize: '12px', color: '#64748b' }}>
                           {new Date(rep.createdAt).toLocaleDateString()}
                         </td>
-                        <td style={{ padding: '14px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                        <td style={{ padding: '14px', textAlign: 'left' }}>
+                          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-start' }}>
                             <button
                               onClick={() => {
                                 setActiveReportPreview({
@@ -866,36 +869,45 @@ export default function ReportsPage() {
                                 });
                               }}
                               style={{
-                                padding: '6px 12px',
+                                height: 32,
+                                padding: '0 10px',
                                 fontSize: '12px',
                                 fontWeight: 600,
-                                backgroundColor: '#eff6ff',
-                                border: '1px solid #bfdbfe',
-                                borderRadius: '6px',
+                                backgroundColor: '#ffffff',
+                                border: '1px solid #e2e8f0',
+                                borderRadius: 7,
                                 cursor: 'pointer',
-                                color: '#2563eb',
+                                color: '#334155',
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: '4px'
+                                gap: '5px'
                               }}
+                              onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                              onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
                               title="View Interactive Statement"
                             >
-                              👁️ View Audit
+                              <EyeIcon size={13} color="#475569" />
+                              <span>View Audit</span>
                             </button>
                             <button
+                              type="button"
                               onClick={() => setReportToDelete({ id: rep.id, name: rep.name })}
                               style={{
-                                padding: '6px 10px',
-                                fontSize: '12px',
+                                width: 32,
+                                height: 32,
+                                padding: 0,
                                 backgroundColor: '#fff1f2',
                                 border: '1px solid #fecdd3',
-                                borderRadius: '6px',
+                                borderRadius: 7,
                                 cursor: 'pointer',
-                                color: '#e11d48'
+                                color: '#dc2626',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                               }}
                               title="Delete Report"
                             >
-                              🗑️
+                              <TrashIcon size={14} color="#dc2626" />
                             </button>
                           </div>
                         </td>
@@ -991,29 +1003,34 @@ export default function ReportsPage() {
                           });
                         }}
                         style={{
+                          minHeight: 40,
                           padding: '8px',
                           fontSize: '13px',
                           fontWeight: 600,
-                          backgroundColor: '#eff6ff',
-                          border: '1px solid #bfdbfe',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
                           borderRadius: '8px',
-                          color: '#2563eb',
+                          color: '#334155',
                           cursor: 'pointer',
-                          textAlign: 'center'
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '5px'
                         }}
                       >
-                        👁️ View Audit Sheet
+                        <EyeIcon size={14} color="#475569" />
+                        <span>View Audit Sheet</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setReportToDelete({ id: rep.id, name: rep.name })}
                         style={{
+                          minHeight: 40,
                           padding: '8px',
-                          fontSize: '13px',
                           backgroundColor: '#fff1f2',
                           border: '1px solid #fecdd3',
                           borderRadius: '8px',
-                          color: '#e11d48',
+                          color: '#dc2626',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1021,7 +1038,7 @@ export default function ReportsPage() {
                         }}
                         title="Delete Report"
                       >
-                        🗑️
+                        <TrashIcon size={15} color="#dc2626" />
                       </button>
                     </div>
                   </div>
@@ -1099,7 +1116,8 @@ export default function ReportsPage() {
                     gap: '6px'
                   }}
                 >
-                  🖨️ Print / Save PDF
+                  <PrinterIcon size={14} color="#ffffff" />
+                  <span>Print / Save PDF</span>
                 </button>
                 <button
                   onClick={() => handleDownloadCSV(activeReportPreview)}
@@ -1108,16 +1126,17 @@ export default function ReportsPage() {
                     borderRadius: '8px',
                     fontSize: '13px',
                     fontWeight: 600,
-                    backgroundColor: '#eff6ff',
-                    color: '#2563eb',
-                    border: '1px solid #bfdbfe',
+                    backgroundColor: '#f8fafc',
+                    color: '#334155',
+                    border: '1px solid #cbd5e1',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px'
                   }}
                 >
-                  📥 Export CSV
+                  <DownloadIcon size={14} color="#475569" />
+                  <span>Export CSV</span>
                 </button>
                 <button
                   onClick={() => handleShareWhatsApp(activeReportPreview)}
@@ -1135,7 +1154,8 @@ export default function ReportsPage() {
                     gap: '6px'
                   }}
                 >
-                  💬 Share WhatsApp
+                  <WhatsAppIcon size={14} color="#15803d" />
+                  <span>Share WhatsApp</span>
                 </button>
                 <button
                   onClick={() => setActiveReportPreview(null)}

@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { sanitizeString, generateSecureId } from '@/lib/sanitize';
 import { canMutateCRMRecords } from '@/lib/rbac';
+import { formatINR } from '@/lib/formatters';
+import { trackEntityCreate, trackEntityUpdate } from '@/lib/history';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -72,6 +74,14 @@ export async function POST(req: Request) {
 
   if (!db.deals) db.deals = [];
   db.deals.push(newDeal);
+  trackEntityCreate(
+    db,
+    user,
+    'Deal',
+    newDeal.id,
+    newDeal.title,
+    `Created mandate for ${newDeal.clientName} at stage "${newDeal.stage}" (${formatINR(newDeal.amount)})`
+  );
   await saveDb(db);
 
   return NextResponse.json({ success: true, deal: newDeal });
@@ -96,6 +106,7 @@ export async function PUT(req: Request) {
   const index = db.deals.findIndex(d => d.id === data.id && d.agencyId === user.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Deal not found' }, { status: 404 });
 
+  const beforeDeal = { ...db.deals[index] };
   const updatedDeal = {
     ...db.deals[index],
     ...data,
@@ -114,6 +125,7 @@ export async function PUT(req: Request) {
   };
 
   db.deals[index] = updatedDeal;
+  trackEntityUpdate(db, user, 'Deal', updatedDeal.id, updatedDeal.title, beforeDeal, updatedDeal);
   await saveDb(db);
 
   return NextResponse.json({ success: true, deal: updatedDeal });
