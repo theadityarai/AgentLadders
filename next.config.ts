@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ['recharts'],
+    agentUpgrade: 'security',
   },
   env: {
     NEXTAUTH_URL: resolvedAuthUrl,
