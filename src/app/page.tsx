@@ -2,1629 +2,1246 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { 
-  BuildingIcon, 
-  HomeIcon, 
-  ZapIcon, 
-  BriefcaseIcon, 
-  MapPinIcon, 
-  MenuIcon, 
-  XIcon 
+import {
+  BuildingIcon,
+  CalendarIcon,
+  CheckIcon,
+  CheckSquareIcon,
+  FileTextIcon,
+  LockIcon,
+  MenuIcon,
+  ReceiptIcon,
+  TrendingUpIcon,
+  UsersIcon,
+  WhatsAppIcon,
+  XIcon,
+  ArrowRightIcon,
+  ChevronDownIcon,
 } from '@/components/icons/NavIcons';
 
-// Inline SVG Icons for pixel-perfect, crisp rendering
-const IconCheck = ({ size = 16, color = '#059669' }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
+interface ShowcaseTab {
+  id: string;
+  label: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  urlSlug: string;
+  points: string[];
+}
 
-const IconArrowRight = ({ size = 16, color = 'currentColor' }: { size?: number; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="5" y1="12" x2="19" y2="12" />
-    <polyline points="12 5 19 12 12 19" />
-  </svg>
-);
+const SHOWCASE_TABS: ShowcaseTab[] = [
+  {
+    id: 'today',
+    label: 'Today',
+    eyebrow: 'Daily Command View',
+    title: 'See every pending callback, site visit, and closing deal in 10 seconds',
+    description:
+      'Open your workspace every morning knowing exactly who needs a call, which site visits are lined up today, and which deals are moving to Token or Registration.',
+    image: '/images/tutorials/today.png',
+    imageAlt: 'AgentLadders Today workspace showing priority follow-ups, site visits timeline, and deal metrics',
+    urlSlug: 'app.agentladders.com/dashboard',
+    points: [
+      'Pending tasks, buyer callbacks, and today’s visits prioritized in one queue',
+      '1-click Call or WhatsApp directly from any follow-up item',
+      'Live deal pipeline count and total ₹ brokerage value at a glance',
+    ],
+  },
+  {
+    id: 'leads',
+    label: 'Inquiries',
+    eyebrow: 'Buyer & Tenant Inquiries',
+    title: 'Save requirements in ₹ Lakhs or Crores and send matched flats on WhatsApp',
+    description:
+      'Record budget range, BHK requirement, preferred localities, and urgency. Open the property picker for any inquiry — or enter any phone number — to send a clean WhatsApp shortlist.',
+    image: '/images/tutorials/leads.png',
+    imageAlt: 'AgentLadders Buyer Inquiries table and WhatsApp portfolio share modal',
+    urlSlug: 'app.agentladders.com/dashboard/leads',
+    points: [
+      'Stores BHK, purpose (Buy / Rent), budget in ₹, and preferred localities',
+      'Matches best inventory and saves shared flats back to the client profile',
+      'Send curated multi-property pitches directly via WhatsApp or copy to clipboard',
+    ],
+  },
+  {
+    id: 'properties',
+    label: 'Properties',
+    eyebrow: 'Private Inventory & Public Showcase',
+    title: 'Keep owner phones private while sharing crisp public property links',
+    description:
+      'Your internal sheet holds owner mobile numbers, commission terms, and private notes. Public visit links hide all owner details while displaying RERA carpet area, Vastu facing, and parking.',
+    image: '/images/tutorials/properties.png',
+    imageAlt: 'AgentLadders Property Inventory management screen',
+    urlSlug: 'app.agentladders.com/dashboard/properties',
+    points: [
+      'Separate fields for Owner Contact (private) vs. Public Client Visit Page (/p/...)',
+      'Tracks RERA ID, Carpet vs. Built-up Area (sq.ft.), Furnishing, and Vastu Facing',
+      'Share multiple matching properties to a client from one picker',
+    ],
+  },
+  {
+    id: 'visits',
+    label: 'Site Visits',
+    eyebrow: 'Scheduled Showings',
+    title: 'Coordinate Saturday showings without double-booking or lost feedback',
+    description:
+      'Book client-property site visits with date, time slot, and pickup details. Update feedback right after the visit and convert interested buyers into tracked deals.',
+    image: '/images/tutorials/site-visits.png',
+    imageAlt: 'AgentLadders Site Visits scheduling view',
+    urlSlug: 'app.agentladders.com/dashboard/site-visits',
+    points: [
+      'Links each showing directly to both the buyer inquiry and inventory unit',
+      'Send visit reminders or property details via WhatsApp before the showing',
+      'Track Scheduled, Completed, Rescheduled, or Cancelled feedback history',
+    ],
+  },
+  {
+    id: 'deals',
+    label: 'Deals & Closing',
+    eyebrow: 'Token to Registration',
+    title: 'Track offers, tokens, co-broker splits, and payout milestones cleanly',
+    description:
+      'Follow every active transaction from Offer & Negotiation to Token Received, Agreement, and Registration — so expected brokerage never falls through the cracks.',
+    image: '/images/tutorials/deals.png',
+    imageAlt: 'AgentLadders Deals pipeline board',
+    urlSlug: 'app.agentladders.com/dashboard/deals',
+    points: [
+      'Built around real Indian stages: Offer, Token Received, Agreement, Registration',
+      'Calculates gross commission %, co-broker split, and net receivable automatically',
+      'Attach documents, tasks, and invoices to the deal record timeline',
+    ],
+  },
+  {
+    id: 'billing',
+    label: 'GST Bills & Docs',
+    eyebrow: 'Invoices & Legal Templates',
+    title: 'Generate GST brokerage invoices and access Indian agreement templates',
+    description:
+      'Create clean CGST/SGST brokerage bills linked to your closed deals and keep standard Token, Leave & License, and Sale Agreement templates organized alongside record documents.',
+    image: '/images/tutorials/invoices.png',
+    imageAlt: 'AgentLadders GST Brokerage Invoice screen',
+    urlSlug: 'app.agentladders.com/dashboard/invoices',
+    points: [
+      'Supports 18% GST breakup (9% CGST + 9% SGST), SAC code, and agency bank details',
+      'Stores uploaded KYC, RERA sheets, allotment letters, and receipts per record',
+      'Complete Related Activity drawer links inquiries, visits, deals, and bills',
+    ],
+  },
+];
 
-const IconSparkles = () => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-  </svg>
-);
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Capture Buyer Inquiry',
+    desc: 'Log name, 10-digit WhatsApp number, BHK need, locality preference, and budget in ₹ Lakhs or Crores in under 20 seconds.',
+  },
+  {
+    step: '02',
+    title: 'Pitch Matching Flats on WhatsApp',
+    desc: 'Pick 1 or more matching properties from inventory and send one clean message with price, carpet area, and safe public showcase links.',
+  },
+  {
+    step: '03',
+    title: 'Run Clean Site Visits',
+    desc: 'Schedule showings with exact time slots, remind buyers via WhatsApp, and log feedback immediately while details are fresh.',
+  },
+  {
+    step: '04',
+    title: 'Close Token to GST Bill',
+    desc: 'Move the buyer into Token Received → Registration, split co-broker brokerage clearly, and issue an itemized GST invoice.',
+  },
+];
 
-const IconShield = () => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-  </svg>
-);
+const CORE_CAPABILITIES = [
+  {
+    icon: LockIcon,
+    accent: '#059669',
+    bg: '#ecfdf5',
+    title: 'Owner Numbers Stay Strictly Private',
+    body: 'Never worry about leaking an owner’s mobile number or reserve price. Public /p/... share pages strip internal seller contacts and private brokerage notes automatically.',
+  },
+  {
+    icon: WhatsAppIcon,
+    accent: '#16a34a',
+    bg: '#f0fdf4',
+    title: 'Multi-Property WhatsApp Portfolio',
+    body: 'Instead of forwarding 14 unorganized photos and typing prices manually, tick matching properties and send a neat structured summary — even to an unsaved 10-digit number.',
+  },
+  {
+    icon: BuildingIcon,
+    accent: '#2563eb',
+    bg: '#eff6ff',
+    title: 'Built for Indian Realty Fields',
+    body: 'Amounts display cleanly in ₹ Lakhs and ₹ Crores alongside RERA Registration ID, Carpet Area vs. Built-up Sq.Ft., Vastu Facing, Parking, and Possession status.',
+  },
+  {
+    icon: TrendingUpIcon,
+    accent: '#0f766e',
+    bg: '#f0fdfa',
+    title: 'Token-to-Registration Deal Tracking',
+    body: 'Every transaction tracks Buyer, Owner/Project, Deal Value, Gross Commission %, Co-Broker Split, and stage progress from initial offer through Registry.',
+  },
+  {
+    icon: ReceiptIcon,
+    accent: '#d97706',
+    bg: '#fffbeb',
+    title: '18% GST Brokerage Billing & Templates',
+    body: 'Generate clean brokerage invoices with CGST/SGST splits and keep Leave & License, Token Receipt, and Sale Agreement reference templates ready to use.',
+  },
+  {
+    icon: CalendarIcon,
+    accent: '#7c3aed',
+    bg: '#f5f3ff',
+    title: 'Connected Record Timeline',
+    body: 'Open any buyer, property, or deal to inspect its Related Activity drawer — connecting site visits, tasks, legal files, and invoices in one timeline.',
+  },
+];
 
-const IconCalendar = () => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-    <line x1="16" y1="2" x2="16" y2="6" />
-    <line x1="8" y1="2" x2="8" y2="6" />
-    <line x1="3" y1="10" x2="21" y2="10" />
-  </svg>
-);
+const COMPARISON_ROWS = [
+  {
+    feature: 'Buyer & Property Privacy Separation',
+    notes: 'Phone gallery + Excel mixes owner phones in forwarded messages',
+    generic: 'Needs custom field permissions setup by an admin',
+    agentladders: 'Built in — public /p/ links hide owner contact & notes automatically',
+  },
+  {
+    feature: 'Multi-Flat WhatsApp Portfolio Share',
+    notes: 'Manual copy-paste and digging through photos every time',
+    generic: 'Designed for email campaigns, not Indian WhatsApp brokerage',
+    agentladders: '1-click multi-property picker with Share with Anyone number support',
+  },
+  {
+    feature: 'Indian Format (₹ L / Cr, RERA, Vastu)',
+    notes: 'Typed inconsistently across sheets',
+    generic: 'Built for $ USD and US MLS fields',
+    agentladders: 'Native ₹ Lakhs/Crores, RERA Carpet Sq.Ft., Vastu, Possession',
+  },
+  {
+    feature: 'Deal Flow & Co-Broker Commission',
+    notes: 'Tracked on paper chits until payout delays happen',
+    generic: 'Generic B2B SaaS stages (SQL / Demo / Renewal)',
+    agentladders: 'Offer → Token Received → Agreement → Registration + Co-Broker splits',
+  },
+  {
+    feature: 'Brokerage GST Invoice Generation',
+    notes: 'Separate billing software or Word templates',
+    generic: 'Requires paid ERP plugins',
+    agentladders: 'Built-in 9% CGST + 9% SGST billing linked directly to deals',
+  },
+];
 
-const IconWhatsApp = () => (
-  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#25D366" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-  </svg>
-);
-
-const IconChevronDown = ({ open }: { open: boolean }) => (
-  <svg
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}
-  >
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
+const FAQS = [
+  {
+    q: 'If I share a property link with a buyer, can they see the property owner’s phone number?',
+    a: 'No. Your internal Inventory table keeps Owner Name, Owner Phone, Reserve Price, and internal notes strictly private to your workspace. When you generate a public /p/ showcase link or WhatsApp portfolio message, only buyer-safe specifications (price, BHK, RERA carpet area, amenities, and your contact details) are included.',
+  },
+  {
+    q: 'How does sending properties to someone not saved in Inquiries work?',
+    a: 'Inside both Property Inventory and the Inquiries share modal, you can switch to the "Share with Anyone" tab, type any valid 10-digit Indian mobile number or email, pick the matching flats, edit the message preview if needed, and open WhatsApp or copy the message directly.',
+  },
+  {
+    q: 'Can my team use AgentLadders on mobile phones while visiting sites?',
+    a: 'Yes. The entire workspace — including Today priorities, Inquiries, Property filters, Site Visits, and Deals — adapts cleanly to mobile browsers with quick Call and WhatsApp actions.',
+  },
+  {
+    q: 'Does it track co-brokerage splits and GST brokerage invoices?',
+    a: 'Yes. When creating or updating a Deal, you can record total Deal Value in ₹, gross brokerage percentage or fixed amount, and any co-broker commission split. Once closed, you can raise an itemized invoice with 18% GST breakup (9% CGST + 9% SGST) right inside the Invoices module.',
+  },
+  {
+    q: 'How long does it take to get my office started?',
+    a: 'You can create an account and add your first inquiries and properties in minutes — no technical administrator or 2-week onboarding needed. Every screen also includes a built-in interactive Tour and Playbook guide for new team members.',
+  },
+  {
+    q: 'How is billing priced and are there hidden per-WhatsApp fees?',
+    a: 'Plans are billed transparently in INR per workspace tier. Sending property portfolios opens WhatsApp directly through your existing WhatsApp / WhatsApp Web — AgentLadders does not charge per-message markups.',
+  },
+];
 
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTabId, setActiveTabId] = useState<string>('today');
   const [annualBilling, setAnnualBilling] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Interactive ROI Calculator states
-  const [activeListingsCount, setActiveListingsCount] = useState<number>(35);
-  const [avgTicketSizeCr, setAvgTicketSizeCr] = useState<number>(3.5);
-
-  // Computed ROI Metrics
-  const estimatedHoursSaved = Math.round(activeListingsCount * 0.45 + 5);
-  const extraDealsClosed = Math.max(1, Math.round(activeListingsCount * 0.12));
-  const estimatedUpsideLakhs = Math.round(extraDealsClosed * (avgTicketSizeCr * 100 * 0.02)); // assuming standard 2% brokerage
-
-  const toggleFaq = (idx: number) => {
-    setOpenFaq(openFaq === idx ? null : idx);
-  };
+  const activeTab = SHOWCASE_TABS.find(t => t.id === activeTabId) || SHOWCASE_TABS[0];
 
   return (
     <div style={{ backgroundColor: '#ffffff', color: '#0f172a', fontFamily: 'var(--font-family)', minHeight: '100vh', overflowX: 'hidden' }}>
-      
-      {/* 1. TOP ANNOUNCEMENT BAR */}
-      <div style={{
-        background: 'linear-gradient(90deg, #064e3b 0%, #065f46 50%, #047857 100%)',
-        color: '#d1fae5',
-        fontSize: '13px',
-        fontWeight: 600,
-        textAlign: 'center',
-        padding: '10px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '12px',
-        letterSpacing: '0.01em'
-      }}>
-        <span style={{ backgroundColor: 'rgba(255,255,255,0.15)', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 700, color: '#ffffff' }}>
-          NEW 2026 EDITION
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <ZapIcon size={14} color="#34d399" /> Public Client Portals with Verified Site Visit Booking &amp; WhatsApp Automation are now live!
-        </span>
-        <Link href="/signup" style={{ color: '#ffffff', textDecoration: 'underline', fontWeight: 700 }}>
-          Try Free →
-        </Link>
-      </div>
 
-      {/* 2. STICKY GLASS NAVIGATION */}
+      {/* ─── NAVIGATION HEADER ──────────────────────────────────────────────── */}
       <header style={{
         position: 'sticky',
         top: 0,
-        zIndex: 100,
-        backgroundColor: 'rgba(255, 255, 255, 0.92)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
-        transition: 'all 0.2s ease'
+        zIndex: 50,
+        backgroundColor: 'rgba(255, 255, 255, 0.94)',
+        backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid #e2e8f0',
       }}>
-        <nav style={{
-          maxWidth: '1240px',
+        <div style={{
+          maxWidth: 1240,
           margin: '0 auto',
-          padding: '16px 28px',
+          padding: '0 24px',
+          height: 68,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 16,
         }}>
-          {/* Brand Logo */}
-          <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
             <div style={{
-              width: '38px',
-              height: '38px',
-              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-              borderRadius: '10px',
+              width: 34,
+              height: 34,
+              borderRadius: 9,
+              backgroundColor: '#059669',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(5, 150, 105, 0.35)',
               color: '#ffffff',
+              fontWeight: 800,
+              fontSize: 16,
+              letterSpacing: '-0.03em',
             }}>
-              <BuildingIcon size={20} color="#ffffff" />
+              A
             </div>
-            <div>
-              <div style={{ fontSize: '19px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.03em' }}>
                 AgentLadders
-              </div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#059669', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                Real Estate CRM · India
-              </div>
+              </span>
+              <span className="hide-on-mobile" style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b', letterSpacing: '0.02em' }}>
+                Real Estate CRM
+              </span>
             </div>
           </Link>
 
-          {/* Desktop Nav Items */}
-          <div className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', gap: '28px', fontSize: '14px', fontWeight: 600 }}>
-            <a href="#features" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>Features</a>
-            <a href="#workflow" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>Workflow</a>
-            <a href="#roi-calculator" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>ROI Calculator</a>
-            <a href="#comparison" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>Why AgentLadders</a>
-            <a href="#pricing" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>Pricing</a>
-            <a href="#faq" style={{ color: '#475569', textDecoration: 'none', transition: 'color 0.15s' }}>FAQ</a>
-          </div>
+          <nav className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 14, fontWeight: 600 }}>
+            <a href="#showcase" style={{ color: '#475569', textDecoration: 'none' }}>Product Tour</a>
+            <a href="#workflow" style={{ color: '#475569', textDecoration: 'none' }}>Workflow</a>
+            <a href="#features" style={{ color: '#475569', textDecoration: 'none' }}>Capabilities</a>
+            <a href="#compare" style={{ color: '#475569', textDecoration: 'none' }}>Compare</a>
+            <a href="#pricing" style={{ color: '#475569', textDecoration: 'none' }}>Pricing</a>
+            <a href="#faq" style={{ color: '#475569', textDecoration: 'none' }}>FAQ</a>
+          </nav>
 
-          {/* Auth Action Buttons */}
-          <div className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Link href="/login" style={{
-              color: '#334155',
-              fontSize: '14px',
+              padding: '9px 16px',
+              borderRadius: 8,
+              color: '#0f172a',
+              fontSize: 14,
               fontWeight: 600,
               textDecoration: 'none',
-              padding: '8px 16px',
-              borderRadius: '8px',
-              transition: 'background-color 0.15s'
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
             }}>
               Sign In
             </Link>
             <Link href="/signup" style={{
+              padding: '9px 18px',
+              borderRadius: 8,
               backgroundColor: '#059669',
               color: '#ffffff',
-              fontSize: '14px',
+              fontSize: 14,
               fontWeight: 700,
               textDecoration: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              boxShadow: '0 4px 14px rgba(5, 150, 105, 0.35)',
-              transition: 'all 0.15s ease'
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
             }}>
-              Start Free Trial →
+              <span>Create Free Account</span>
+              <ArrowRightIcon size={14} color="#ffffff" />
             </Link>
           </div>
 
-          {/* Mobile Hamburger Toggle */}
           <button
             className="show-on-mobile"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle Menu"
             style={{
-              display: 'none',
-              background: 'none',
-              border: 'none',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
               color: '#0f172a',
               cursor: 'pointer',
-              padding: '6px'
+              padding: 8,
+              borderRadius: 8,
             }}
-            aria-label="Toggle Navigation Menu"
           >
-            {mobileMenuOpen ? <XIcon size={24} color="#0f172a" /> : <MenuIcon size={24} color="#0f172a" />}
+            {mobileMenuOpen ? <XIcon size={20} /> : <MenuIcon size={20} />}
           </button>
-        </nav>
+        </div>
 
-        {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
           <div style={{
+            padding: '16px 24px 24px',
+            borderTop: '1px solid #e2e8f0',
             backgroundColor: '#ffffff',
-            borderBottom: '1px solid #e2e8f0',
-            padding: '20px 24px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px'
+            gap: 14,
           }}>
-            <a href="#features" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>Features</a>
-            <a href="#workflow" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>Workflow</a>
-            <a href="#roi-calculator" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>ROI Calculator</a>
-            <a href="#comparison" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>Why AgentLadders</a>
-            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>Pricing</a>
-            <a href="#faq" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>FAQ</a>
-            <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '8px 0' }} />
-            <Link href="/login" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', textDecoration: 'none', fontSize: '15px', fontWeight: 600 }}>Sign In</Link>
-            <Link href="/signup" onClick={() => setMobileMenuOpen(false)} style={{ backgroundColor: '#059669', color: '#ffffff', textAlign: 'center', padding: '12px', borderRadius: '8px', textDecoration: 'none', fontWeight: 700 }}>
-              Start 14-Day Free Trial →
-            </Link>
+            <a href="#showcase" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>Product Tour</a>
+            <a href="#workflow" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>Workflow</a>
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>Capabilities</a>
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>Pricing</a>
+            <a href="#faq" onClick={() => setMobileMenuOpen(false)} style={{ color: '#0f172a', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}>FAQ</a>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, paddingTop: 8 }}>
+              <Link href="/login" style={{
+                padding: '11px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                textAlign: 'center',
+                fontWeight: 700,
+                color: '#0f172a',
+                textDecoration: 'none',
+                fontSize: 14,
+              }}>Sign In</Link>
+              <Link href="/signup" style={{
+                padding: '11px',
+                borderRadius: 8,
+                backgroundColor: '#059669',
+                textAlign: 'center',
+                fontWeight: 700,
+                color: '#ffffff',
+                textDecoration: 'none',
+                fontSize: 14,
+              }}>Start Free</Link>
+            </div>
           </div>
         )}
       </header>
 
-      {/* 3. HERO SECTION (High-Class & Conversion-Focused) */}
+      {/* ─── HERO + REAL WORKSPACE PREVIEW ──────────────────────────────────── */}
       <section style={{
-        position: 'relative',
-        padding: '70px 24px 90px',
-        background: 'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(5, 150, 105, 0.15), rgba(255, 255, 255, 0))',
-        overflow: 'hidden'
+        backgroundColor: '#f8fafc',
+        borderBottom: '1px solid #e2e8f0',
+        padding: '64px 24px 72px',
+        backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+        backgroundSize: '24px 24px',
       }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-          
-          {/* Main Hero Header */}
-          <div style={{ maxWidth: '860px', margin: '0 auto', textAlign: 'center', marginBottom: '48px' }}>
-            
-            {/* Top Pill Badge */}
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center' }}>
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              padding: '6px 16px',
-              borderRadius: '9999px',
-              fontSize: '13px',
+              gap: 8,
+              padding: '6px 14px',
+              borderRadius: 999,
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              fontSize: 12.5,
               fontWeight: 700,
-              color: '#065f46',
-              marginBottom: '24px',
-              boxShadow: '0 2px 6px rgba(5, 150, 105, 0.08)'
+              color: '#0f172a',
+              marginBottom: 22,
+              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
             }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
-              <span>RERA-Ready · Built for Indian Real Estate Brokers & Channel Partners</span>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#059669' }} />
+              <span>Built for Indian Real Estate Brokers, Channel Partners & Leasing Teams</span>
             </div>
 
-            {/* Main Headline */}
             <h1 className="mobile-text-4xl" style={{
-              fontSize: '56px',
+              fontSize: 52,
               fontWeight: 800,
-              lineHeight: 1.12,
-              letterSpacing: '-1.8px',
+              lineHeight: 1.08,
+              letterSpacing: '-0.035em',
               color: '#0f172a',
-              marginBottom: '24px'
+              margin: '0 0 20px',
             }}>
-              Close More High-Ticket Deals.{' '}
-              <span className="gradient-text-emerald">Manage Zero Spreadsheets.</span>
+              Run every buyer inquiry, flat inventory, and closing deal outside WhatsApp clutter.
             </h1>
 
-            {/* Sub-headline */}
             <p style={{
-              fontSize: '19px',
-              color: '#475569',
+              fontSize: 18,
               lineHeight: 1.6,
-              maxWidth: '720px',
-              margin: '0 auto 36px',
-              fontWeight: 400
+              color: '#475569',
+              margin: '0 auto 30px',
+              maxWidth: 680,
+              fontWeight: 500,
             }}>
-              Unify your property listings, buyer inquiries, WhatsApp pitches, and closing pipelines into one high-velocity CRM. Trusted by top brokers closing <strong style={{ color: '#0f172a' }}>₹1,500+ Cr</strong> in annual transactions across Mumbai, Bengaluru, Delhi-NCR, Hyderabad & Dubai.
+              AgentLadders gives brokerage teams one structured workspace to store buyer budgets in ₹ Lakhs/Crores, keep owner phone numbers private, send multi-property WhatsApp shortlists, schedule site visits, and close deals with GST billing.
             </p>
 
-            {/* CTAs */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '16px',
-              flexWrap: 'wrap',
-              marginBottom: '20px'
-            }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
               <Link href="/signup" style={{
+                padding: '13px 26px',
+                borderRadius: 10,
                 backgroundColor: '#059669',
                 color: '#ffffff',
-                padding: '16px 36px',
-                borderRadius: '10px',
-                fontSize: '16px',
+                fontSize: 15.5,
                 fontWeight: 700,
                 textDecoration: 'none',
-                boxShadow: '0 10px 25px -5px rgba(5, 150, 105, 0.45)',
-                transition: 'all 0.2s ease',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: 8,
+                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.22)',
               }}>
-                Start 14-Day Free Trial
-                <IconArrowRight />
+                <span>Start Free Workspace</span>
+                <ArrowRightIcon size={16} color="#ffffff" />
               </Link>
-
-              <Link href="/dashboard" style={{
+              <a href="#showcase" style={{
+                padding: '13px 24px',
+                borderRadius: 10,
                 backgroundColor: '#ffffff',
                 color: '#0f172a',
-                padding: '16px 28px',
-                borderRadius: '10px',
-                fontSize: '16px',
-                fontWeight: 600,
-                textDecoration: 'none',
                 border: '1px solid #cbd5e1',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px'
+                fontSize: 15.5,
+                fontWeight: 700,
+                textDecoration: 'none',
               }}>
-                <ZapIcon size={16} color="#059669" />
-                Explore Live Interactive CRM
-              </Link>
+                Inspect Live CRM Screens
+              </a>
             </div>
 
-            {/* Social Trust Line */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', flexWrap: 'wrap', fontSize: '13px', color: '#64748b' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ color: '#f59e0b' }}>★★★★★</span> 4.9/5 from 850+ Elite Brokers
-              </span>
-              <span>•</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <IconCheck size={14} /> Instant 2-Minute Setup
-              </span>
-              <span>•</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <IconCheck size={14} /> No Credit Card Required
-              </span>
-            </div>
-
-          </div>
-
-          {/* 3D Dashboard Showcase Mockup with Ambient Glow & Floating Widgets */}
-          <div style={{ position: 'relative', maxWidth: '1080px', margin: '0 auto' }}>
-            
-            {/* Ambient Background Glow */}
             <div style={{
-              position: 'absolute',
-              top: '5%',
-              left: '10%',
-              right: '10%',
-              bottom: '5%',
-              background: 'linear-gradient(135deg, rgba(5, 150, 105, 0.3) 0%, rgba(16, 185, 129, 0.15) 100%)',
-              filter: 'blur(70px)',
-              zIndex: 0,
-              borderRadius: '24px'
-            }} />
-
-            {/* Main Mockup Container */}
-            <div style={{
-              position: 'relative',
-              zIndex: 1,
-              borderRadius: '20px',
-              padding: '8px',
-              background: 'linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(241,245,249,0.7) 100%)',
-              border: '1px solid rgba(226, 232, 240, 0.9)',
-              boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05)'
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: '8px 22px',
+              fontSize: 13,
+              fontWeight: 600,
+              color: '#64748b',
             }}>
-              <div style={{ position: 'relative', width: '100%', height: 'auto', borderRadius: '14px', overflow: 'hidden' }}>
-                <Image
-                  src="/images/hero_dashboard.jpg"
-                  alt="AgentLadders Real Estate CRM Dashboard"
-                  width={1200}
-                  height={800}
-                  style={{
-                    width: '100%',
-                    height: 'auto',
-                    display: 'block',
-                    borderRadius: '14px'
-                  }}
-                  priority
-                />
-              </div>
+              <span>✓ Owner Contacts Hidden on Public Links</span>
+              <span>✓ Native ₹ Lakhs & ₹ Crores Formatting</span>
+              <span>✓ RERA Carpet Area & 18% GST Invoices</span>
+            </div>
+          </div>
 
-              {/* Floating Live Badge 1: Token Received Closed Deal */}
-              <div className="hide-on-mobile animate-float-slow" style={{
-                position: 'absolute',
-                top: '40px',
-                right: '-24px',
-                backgroundColor: '#ffffff',
-                borderRadius: '14px',
-                padding: '14px 18px',
-                boxShadow: '0 20px 35px -5px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.06)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                zIndex: 2
-              }}>
-                <div style={{ width: '42px', height: '42px', borderRadius: '10px', backgroundColor: '#d1fae5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <BriefcaseIcon size={20} color="#059669" />
-                </div>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Deal Closed · Token Received</div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>₹8.40 Cr · Lodha World One</div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>Brokerage Invoiced: ₹16.80 Lakhs</div>
-                </div>
-              </div>
-
-              {/* Floating Live Badge 2: Site Visits Scheduled */}
-              <div className="hide-on-mobile animate-float-slow-reverse" style={{
-                position: 'absolute',
-                bottom: '40px',
-                left: '-24px',
-                backgroundColor: '#ffffff',
-                borderRadius: '14px',
-                padding: '14px 18px',
-                boxShadow: '0 20px 35px -5px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.06)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                zIndex: 2
-              }}>
-                <div style={{ width: '42px', height: '42px', borderRadius: '10px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <MapPinIcon size={20} color="#2563eb" />
-                </div>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Weekend Calendar</div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>14 Site Visits Booked</div>
-                  <div style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>● Automated WhatsApp Gate Passes sent</div>
-                </div>
-              </div>
-
+          {/* ── INTERACTIVE PRODUCT SHOWCASE INSIDE HERO ── */}
+          <div id="showcase" style={{ marginTop: 48 }}>
+            {/* Module Switcher Tabs */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginBottom: 18,
+            }}>
+              {SHOWCASE_TABS.map(tab => {
+                const active = tab.id === activeTab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTabId(tab.id)}
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: 9,
+                      border: active ? '1px solid #0f172a' : '1px solid #cbd5e1',
+                      backgroundColor: active ? '#0f172a' : '#ffffff',
+                      color: active ? '#ffffff' : '#334155',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
-          </div>
-
-        </div>
-      </section>
-
-      {/* 4. PREMIER DEVELOPER SYNDICATION LOGOS */}
-      <section style={{
-        padding: '36px 20px',
-        backgroundColor: '#fafbfc',
-        borderTop: '1px solid #f1f5f9',
-        borderBottom: '1px solid #f1f5f9',
-        textAlign: 'center'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <p style={{
-            fontSize: '12px',
-            color: '#94a3b8',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: '20px'
-          }}>
-            Powers channel partners & independent brokers handling luxury inventory from
-          </p>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '40px',
-            flexWrap: 'wrap',
-            opacity: 0.75
-          }}>
-            {['DLF LUXURY', 'LODHA GROUP', 'GODREJ PROPERTIES', 'PRESTIGE ESTATES', 'OBEROI REALTY', 'SOBHA LTD', 'BRIGADE GROUP', 'HIRANANDANI'].map((developer, i) => (
-              <span key={i} style={{
-                fontSize: '16px',
-                fontWeight: 800,
-                letterSpacing: '0.08em',
-                color: '#334155'
-              }}>
-                {developer}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. WORKFLOW LIFECYCLE: 01 to 04 */}
-      <section id="workflow" style={{ padding: '90px 24px', maxWidth: '1140px', margin: '0 auto', textAlign: 'center' }}>
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '4px 12px',
-          backgroundColor: '#eff6ff',
-          borderRadius: '20px',
-          color: '#1d4ed8',
-          fontSize: '12px',
-          fontWeight: 700,
-          marginBottom: '16px'
-        }}>
-          OPERATIONAL LIFECYCLE
-        </div>
-        <h2 className="mobile-text-3xl" style={{ fontSize: '38px', fontWeight: 800, letterSpacing: '-0.8px', color: '#0f172a', marginBottom: '16px' }}>
-          Engineered for how Indian real estate actually gets sold.
-        </h2>
-        <p style={{ fontSize: '16.5px', color: '#64748b', maxWidth: '640px', margin: '0 auto 60px', lineHeight: 1.6 }}>
-          Never lose a prospective buyer between inquiry and token signing. AgentLadders orchestrates your workflow across every transaction milestone.
-        </p>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '24px',
-          textAlign: 'left'
-        }}>
-          {[
-            {
-              step: '01',
-              title: 'Capture Inquiries',
-              desc: 'Seamlessly capture incoming leads from portals, WhatsApp, and call logs with instant budget & location categorization.',
-              tag: 'Zero Lead Leakage',
-              tagColor: '#059669',
-              tagBg: '#d1fae5'
-            },
-            {
-              step: '02',
-              title: 'AI Smart Match',
-              desc: 'Our engine instantly pairs buyer preferences against available listings, generating one-click WhatsApp brochures.',
-              tag: 'Instant Pitching',
-              tagColor: '#2563eb',
-              tagBg: '#dbeafe'
-            },
-            {
-              step: '03',
-              title: 'Schedule Site Visits',
-              desc: 'Book visits into calendar with client notes, time slots, and verified user booking links with SMS/WhatsApp directions.',
-              tag: 'Weekend Velocity',
-              tagColor: '#d97706',
-              tagBg: '#fef3c7'
-            },
-            {
-              step: '04',
-              title: 'Milestone Closing',
-              desc: 'Track negotiations through Token Received, Agreement, and Registration. Generate brokerage invoices with GST calculation.',
-              tag: 'Guaranteed Payouts',
-              tagColor: '#7c3aed',
-              tagBg: '#ede9fe'
-            }
-          ].map((item, i) => (
-            <div key={i} style={{
+            {/* Clean Split Frame: Concrete Explanation + Actual App Screenshot */}
+            <div style={{
               backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              padding: '30px 24px',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
-              position: 'relative'
+              borderRadius: 18,
+              border: '1px solid #cbd5e1',
+              boxShadow: '0 24px 48px -16px rgba(15, 23, 42, 0.12)',
+              overflow: 'hidden',
             }}>
+              {/* Browser Window Bar */}
               <div style={{
-                fontSize: '32px',
-                fontWeight: 900,
-                color: '#cbd5e1',
-                marginBottom: '14px',
-                letterSpacing: '-1px'
-              }}>
-                {item.step}
-              </div>
-              <span style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                padding: '3px 8px',
-                borderRadius: '6px',
-                backgroundColor: item.tagBg,
-                color: item.tagColor,
-                display: 'inline-block',
-                marginBottom: '12px'
-              }}>
-                {item.tag}
-              </span>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
-                {item.title}
-              </h3>
-              <p style={{ fontSize: '13.5px', color: '#64748b', lineHeight: 1.6, margin: 0 }}>
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 6. DEEP DIVE FEATURE SHOWCASES WITH GRAPHICS & MEDIA */}
-      <section id="features" style={{ backgroundColor: '#f8fafc', padding: '100px 24px', borderTop: '1px solid #f1f5f9' }}>
-        <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '90px' }}>
-          
-          {/* Feature 1: Centralized Inventory & Client Microsites */}
-          <div className="mobile-col mobile-gap-8" style={{ display: 'flex', alignItems: 'center', gap: '60px' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
-                PROPERTY INVENTORY ENGINE
-              </div>
-              <h2 className="mobile-text-3xl" style={{ fontSize: '34px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.8px', marginBottom: '18px' }}>
-                Private broker control with stunning public client links.
-              </h2>
-              <p style={{ fontSize: '16px', color: '#475569', lineHeight: 1.6, marginBottom: '24px' }}>
-                Maintain confidential seller numbers, commission agreements, and lockbox codes in private notes. Simultaneously generate branded microsite links for clients to view photos, specs, and schedule site visits directly.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '30px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Strict confidentiality: Owner contacts never leak to clients.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Client booking form tags visits as &ldquo;Direct Client&rdquo; automatically.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Instant WhatsApp brochure generator with formatted specifications.
-                </div>
-              </div>
-              <Link href="/dashboard/properties" style={{
-                color: '#059669',
-                fontWeight: 700,
-                fontSize: '15px',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}>
-                Explore Properties Module <IconArrowRight color="#059669" />
-              </Link>
-            </div>
-            
-            {/* Visual Media Card */}
-            <div style={{ flex: 1, position: 'relative' }}>
-              <div style={{
-                borderRadius: '16px',
-                overflow: 'hidden',
-                boxShadow: '0 20px 40px -10px rgba(0,0,0,0.15)',
-                border: '1px solid #cbd5e1'
-              }}>
-                <Image
-                  src="/images/property_hero.jpg"
-                  alt="Luxury Real Estate Portfolio"
-                  width={600}
-                  height={400}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </div>
-              <div style={{
-                position: 'absolute',
-                bottom: '-20px',
-                left: '24px',
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '12px 18px',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
-                border: '1px solid #e2e8f0',
+                padding: '11px 18px',
+                backgroundColor: '#f1f5f9',
+                borderBottom: '1px solid #e2e8f0',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '12px'
+                justifyContent: 'space-between',
+                gap: 12,
               }}>
-                <BuildingIcon size={22} color="#059669" />
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Aurora Residences · Worli</div>
-                  <div style={{ fontSize: '11px', color: '#059669', fontWeight: 600 }}>Active Public Booking Portal Enabled</div>
+                <div style={{ display: 'flex', gap: 7, alignItems: 'center' }}>
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Feature 2: Mobile Deal Velocity & WhatsApp Pitching */}
-          <div className="mobile-col-reverse mobile-gap-8" style={{ display: 'flex', alignItems: 'center', gap: '60px' }}>
-            {/* Visual Media Card */}
-            <div style={{ flex: 1, position: 'relative' }}>
-              <div style={{
-                borderRadius: '16px',
-                overflow: 'hidden',
-                boxShadow: '0 20px 40px -10px rgba(0,0,0,0.15)',
-                border: '1px solid #cbd5e1'
-              }}>
-                <Image
-                  src="/images/feature_mobile.jpg"
-                  alt="Mobile Real Estate CRM Interface"
-                  width={600}
-                  height={600}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
-                MOBILE DEAL VELOCITY
-              </div>
-              <h2 className="mobile-text-3xl" style={{ fontSize: '34px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.8px', marginBottom: '18px' }}>
-                Operate from site visits, developer launches, or traffic.
-              </h2>
-              <p style={{ fontSize: '16px', color: '#475569', lineHeight: 1.6, marginBottom: '24px' }}>
-                Indian real estate brokers rarely sit behind a desktop. Our responsive mobile experience lets you log inquiries on the move, verify client site visit feedback in real time, and chat via WhatsApp without typing manual essays.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '30px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Direct WhatsApp link with pre-formatted pitch messaging.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Complete access to client budgets and pending callbacks.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Responsive touch swiping for Kanban stages and calendars.
-                </div>
-              </div>
-              <Link href="/dashboard/leads" style={{
-                color: '#2563eb',
-                fontWeight: 700,
-                fontSize: '15px',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}>
-                Explore Inquiries Engine <IconArrowRight color="#2563eb" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Feature 3: Deals Pipeline & Financial Commission Settlement */}
-          <div className="mobile-col mobile-gap-8" style={{ display: 'flex', alignItems: 'center', gap: '60px' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
-                COMMISSION & CLOSING ENGINE
-              </div>
-              <h2 className="mobile-text-3xl" style={{ fontSize: '34px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.8px', marginBottom: '18px' }}>
-                From Token Advance to Registration and Brokerage Payout.
-              </h2>
-              <p style={{ fontSize: '16px', color: '#475569', lineHeight: 1.6, marginBottom: '24px' }}>
-                Track every transaction milestone across Negotiation, Token Received, Agreement for Sale, and Registration. Never lose track of developer invoices, TDS deductions, and co-broker commission splits.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '30px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Visual Kanban tracking with Lakhs & Crores pipeline value.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Inbuilt invoice generator with GST and automated payment status.
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#334155', fontWeight: 500 }}>
-                  <IconCheck /> Forensic audit trail of deal stage transitions.
-                </div>
-              </div>
-              <Link href="/dashboard/deals" style={{
-                color: '#7c3aed',
-                fontWeight: 700,
-                fontSize: '15px',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}>
-                View Deals Pipeline <IconArrowRight color="#7c3aed" />
-              </Link>
-            </div>
-
-            {/* Visual Media Card */}
-            <div style={{ flex: 1, position: 'relative' }}>
-              <div style={{
-                borderRadius: '16px',
-                overflow: 'hidden',
-                boxShadow: '0 20px 40px -10px rgba(0,0,0,0.15)',
-                border: '1px solid #cbd5e1'
-              }}>
-                <Image
-                  src="/images/deal_closing.jpg"
-                  alt="Real Estate Transaction Closing"
-                  width={600}
-                  height={400}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </div>
-              <div style={{
-                position: 'absolute',
-                top: '20px',
-                right: '20px',
-                backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                color: '#ffffff',
-                borderRadius: '10px',
-                padding: '8px 14px',
-                fontSize: '12px',
-                fontWeight: 700,
-                backdropFilter: 'blur(8px)'
-              }}>
-                ✓ Agreement Registered · ₹12.50 Cr
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* 7. LIVE INTERACTIVE ROI & COMMISSION UPSIDE CALCULATOR */}
-      <section id="roi-calculator" style={{ padding: '90px 24px', maxWidth: '1080px', margin: '0 auto' }}>
-        <div style={{
-          backgroundColor: '#0f172a',
-          color: '#ffffff',
-          borderRadius: '24px',
-          padding: '60px 48px',
-          boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.35)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          {/* Ambient Glow */}
-          <div style={{
-            position: 'absolute',
-            top: '-40%',
-            right: '-20%',
-            width: '400px',
-            height: '400px',
-            backgroundColor: 'rgba(5, 150, 105, 0.25)',
-            filter: 'blur(80px)',
-            borderRadius: '50%'
-          }} />
-
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-              <span style={{ backgroundColor: 'rgba(5,150,105,0.2)', color: '#34d399', padding: '4px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 700, letterSpacing: '0.05em' }}>
-                INTERACTIVE ROI CALCULATOR
-              </span>
-              <h2 className="mobile-text-3xl" style={{ fontSize: '36px', fontWeight: 800, marginTop: '12px', marginBottom: '12px', letterSpacing: '-0.8px' }}>
-                Calculate Your Agency&apos;s Revenue Upside
-              </h2>
-              <p style={{ color: '#94a3b8', fontSize: '16px', maxWidth: '600px', margin: '0 auto' }}>
-                See how much time your team saves and how many additional transactions you close with AgentLadders.
-              </p>
-            </div>
-
-            {/* Sliders Grid */}
-            <div className="mobile-col mobile-grid-1 mobile-gap-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '48px', alignItems: 'center' }}>
-              
-              {/* Sliders Controls */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <label style={{ fontSize: '14px', fontWeight: 600, color: '#e2e8f0' }}>Active Property Inventory</label>
-                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#34d399' }}>{activeListingsCount} listings</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="10"
-                    max="150"
-                    step="5"
-                    value={activeListingsCount}
-                    onChange={(e) => setActiveListingsCount(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: '#059669', cursor: 'pointer' }}
-                  />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                    <span>10 Listings</span>
-                    <span>150 Listings</span>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <label style={{ fontSize: '14px', fontWeight: 600, color: '#e2e8f0' }}>Average Transaction Value</label>
-                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#34d399' }}>₹{avgTicketSizeCr.toFixed(1)} Cr</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="15"
-                    step="0.5"
-                    value={avgTicketSizeCr}
-                    onChange={(e) => setAvgTicketSizeCr(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: '#059669', cursor: 'pointer' }}
-                  />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                    <span>₹1 Cr (Affordable Luxury)</span>
-                    <span>₹15 Cr+ (Ultra Prime)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Real-Time Computed Card */}
-              <div style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                borderRadius: '16px',
-                padding: '32px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '24px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '16px' }}>
-                  <span style={{ fontSize: '14px', color: '#cbd5e1' }}>Time Saved / Week:</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>~{estimatedHoursSaved} Hours</span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '16px' }}>
-                  <span style={{ fontSize: '14px', color: '#cbd5e1' }}>Est. Additional Deals / Year:</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: '#34d399' }}>+{extraDealsClosed} Closings</span>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700, marginBottom: '6px' }}>
-                    Projected Extra Annual Brokerage Earned
-                  </div>
-                  <div style={{ fontSize: '38px', fontWeight: 900, color: '#10b981', letterSpacing: '-1px' }}>
-                    ₹{estimatedUpsideLakhs >= 100 ? `${(estimatedUpsideLakhs / 100).toFixed(2)} Cr` : `${estimatedUpsideLakhs} Lakhs`}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                    *Based on 2% standard brokerage commission rate
-                  </div>
-                </div>
-
-                <Link href="/signup" style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  textAlign: 'center',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  fontSize: '14px'
+                <div style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: '#475569',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  padding: '4px 14px',
+                  fontFamily: 'monospace',
                 }}>
-                  Unlock Your Agency Upside →
+                  {activeTab.urlSlug}
+                </div>
+                <Link href="/signup" style={{ fontSize: 12, fontWeight: 700, color: '#059669', textDecoration: 'none' }} className="hide-on-mobile">
+                  Open this view →
                 </Link>
               </div>
 
-            </div>
+              <div className="mobile-col" style={{
+                display: 'grid',
+                gridTemplateColumns: '340px 1fr',
+                alignItems: 'stretch',
+              }}>
+                {/* Left Concrete Spec Column */}
+                <div style={{
+                  padding: '28px 26px',
+                  borderRight: '1px solid #e2e8f0',
+                  backgroundColor: '#ffffff',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: 20,
+                }}>
+                  <div>
+                    <div style={{
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.07em',
+                      color: '#059669',
+                      marginBottom: 8,
+                    }}>
+                      {activeTab.eyebrow}
+                    </div>
+                    <h2 style={{
+                      fontSize: 21,
+                      fontWeight: 800,
+                      lineHeight: 1.25,
+                      color: '#0f172a',
+                      margin: '0 0 12px',
+                      letterSpacing: '-0.02em',
+                    }}>
+                      {activeTab.title}
+                    </h2>
+                    <p style={{
+                      fontSize: 14,
+                      lineHeight: 1.6,
+                      color: '#475569',
+                      margin: '0 0 20px',
+                    }}>
+                      {activeTab.description}
+                    </p>
 
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+                      {activeTab.points.map((point, idx) => (
+                        <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+                          <span style={{
+                            width: 19,
+                            height: 19,
+                            borderRadius: 6,
+                            backgroundColor: '#ecfdf5',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            marginTop: 1,
+                          }}>
+                            <CheckIcon size={12} color="#059669" />
+                          </span>
+                          <span style={{ fontSize: 13.5, lineHeight: 1.45, color: '#1e293b', fontWeight: 500 }}>
+                            {point}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ paddingTop: 14, borderTop: '1px solid #f1f5f9' }}>
+                    <Link href="/signup" style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color: '#059669',
+                      textDecoration: 'none',
+                    }}>
+                      <span>Try {activeTab.label} free</span>
+                      <ArrowRightIcon size={14} color="#059669" />
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Right Real Product Screenshot */}
+                <div style={{
+                  backgroundColor: '#f8fafc',
+                  padding: '20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  <img
+                    src={activeTab.image}
+                    alt={activeTab.imageAlt}
+                    style={{
+                      width: '100%',
+                      height: 'auto',
+                      maxHeight: 520,
+                      objectFit: 'contain',
+                      borderRadius: 10,
+                      border: '1px solid #e2e8f0',
+                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.08)',
+                      backgroundColor: '#ffffff',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 8. COMPARISON MATRIX: Why Independent Brokers Choose Us */}
-      <section id="comparison" style={{ padding: '90px 24px', maxWidth: '1140px', margin: '0 auto', textAlign: 'center' }}>
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '4px 12px',
-          backgroundColor: '#fef3c7',
-          borderRadius: '20px',
-          color: '#b45309',
-          fontSize: '12px',
-          fontWeight: 700,
-          marginBottom: '16px'
-        }}>
-          RIGOROUS COMPARISON
-        </div>
-        <h2 className="mobile-text-3xl" style={{ fontSize: '36px', fontWeight: 800, letterSpacing: '-0.8px', color: '#0f172a', marginBottom: '16px' }}>
-          Why Excel & Foreign CRMs Fall Short for Indian Brokers
-        </h2>
-        <p style={{ fontSize: '16px', color: '#64748b', maxWidth: '640px', margin: '0 auto 48px' }}>
-          Foreign tools require months of expensive consultants. Excel leaks leads and lacks client-facing passes. AgentLadders is custom-built for how real estate is sold in India.
-        </p>
+      {/* ─── 4-STEP REAL DEAL WORKFLOW ──────────────────────────────────────── */}
+      <section id="workflow" style={{ padding: '80px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div style={{ maxWidth: 680, marginBottom: 44 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#059669', marginBottom: 8 }}>
+              How It Works Daily
+            </div>
+            <h2 className="mobile-text-3xl" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', margin: '0 0 12px' }}>
+              One straight line from first phone call to collected brokerage.
+            </h2>
+            <p style={{ fontSize: 16, lineHeight: 1.6, color: '#475569', margin: 0 }}>
+              Every module in AgentLadders connects to the next step of an Indian property transaction — with zero redundant typing.
+            </p>
+          </div>
 
-        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <table style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            textAlign: 'left',
-            fontSize: '14px',
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            overflow: 'hidden'
-          }}>
-            <thead>
-              <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <th style={{ padding: '18px 24px', fontWeight: 700, color: '#334155' }}>Feature Capability</th>
-                <th style={{ padding: '18px 24px', fontWeight: 600, color: '#64748b' }}>Excel & WhatsApp</th>
-                <th style={{ padding: '18px 24px', fontWeight: 600, color: '#64748b' }}>Salesforce / HubSpot</th>
-                <th style={{ padding: '18px 24px', fontWeight: 800, color: '#059669', backgroundColor: '#ecfdf5' }}>AgentLadders</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                {
-                  feature: 'Indian Currency Formatting (Lakhs & Crores)',
-                  excel: 'Manual Formulas',
-                  foreign: 'Dollars ($) / Millions only',
-                  agent: '✓ Native ₹ Lakhs & Cr'
-                },
-                {
-                  feature: 'Shareable Public Property Portals with Visit Booking',
-                  excel: '❌ None',
-                  foreign: '❌ Requires custom CMS',
-                  agent: '✓ 1-Click Instant Link'
-                },
-                {
-                  feature: 'Confidential Owner Notes vs Client Public View',
-                  excel: '❌ Risk of accidental leak',
-                  foreign: 'Requires complex roles',
-                  agent: '✓ Strict Field Separation'
-                },
-                {
-                  feature: 'Direct 1-Click WhatsApp Pitch Generator',
-                  excel: '❌ Manual copy-paste',
-                  foreign: '❌ Expensive Twilio add-on',
-                  agent: '✓ Native 1-Click WhatsApp'
-                },
-                {
-                  feature: 'Site Visit Scheduling with "Created By User" Tagging',
-                  excel: '❌ Scattered in chats',
-                  foreign: 'Generic calendar only',
-                  agent: '✓ Dedicated Real Estate Engine'
-                },
-                {
-                  feature: 'Token -> Agreement -> Registration Deal Milestones',
-                  excel: '❌ Unstructured columns',
-                  foreign: 'Western stages only',
-                  agent: '✓ Native Indian Milestones'
-                },
-                {
-                  feature: 'Setup Time & Learning Curve',
-                  excel: 'Instant (but chaotic)',
-                  foreign: '4–8 Weeks implementation',
-                  agent: '✓ 2 Minutes (Zero Training)'
-                }
-              ].map((row, idx) => (
-                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '16px 24px', fontWeight: 600, color: '#0f172a' }}>{row.feature}</td>
-                  <td style={{ padding: '16px 24px', color: '#64748b' }}>{row.excel}</td>
-                  <td style={{ padding: '16px 24px', color: '#64748b' }}>{row.foreign}</td>
-                  <td style={{ padding: '16px 24px', fontWeight: 700, color: '#059669', backgroundColor: '#f0fdf4' }}>{row.agent}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 9. REAL VERIFIED BROKER TESTIMONIALS */}
-      <section style={{ backgroundColor: '#f8fafc', padding: '90px 24px', borderTop: '1px solid #f1f5f9' }}>
-        <div style={{ maxWidth: '1140px', margin: '0 auto', textAlign: 'center' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            VERIFIED BROKER EXPERIENCES
-          </span>
-          <h2 className="mobile-text-3xl" style={{ fontSize: '36px', fontWeight: 800, letterSpacing: '-0.8px', color: '#0f172a', marginTop: '12px', marginBottom: '48px' }}>
-            Trusted by the Top 1% of Indian Real Estate Advisory Teams
-          </h2>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-            gap: '24px',
-            textAlign: 'left'
-          }}>
-            {[
-              {
-                quote: "Managing ₹120 Cr+ in Worli and Bandra West inventory used to be pure chaos across 8 Google Sheets. AgentLadders organized our weekend site visits and helped us close 3 extra luxury penthouses within 60 days.",
-                author: "Rajesh Singhania",
-                role: "Managing Director",
-                firm: "Singhania Luxury Advisory · Mumbai",
-                img: "/images/hero_broker.jpg",
-                metric: "Closed ₹24 Cr in Q1"
-              },
-              {
-                quote: "The public property microsite with the 'Book Visit' form is brilliant. Inquiries from our Instagram and WhatsApp marketing book their own slots directly, and my agents get real-time lead alerts immediately.",
-                author: "Vikramaditya Rao",
-                role: "Principal Broker",
-                firm: "Prestige Capital Realty · Bangalore",
-                img: "/images/avatar_agent.jpg",
-                metric: "18 Hours Saved Weekly"
-              },
-              {
-                quote: "Finally a software built for how Indian deals actually progress! Token received, agreement signing, RERA registration, and developer GST invoices are all tracked right out of the box.",
-                author: "Ananya Sharma",
-                role: "Founder & Lead Channel Partner",
-                firm: "Skyline Partners · Golf Course Rd, Gurgaon",
-                img: "/images/deal_closing.jpg",
-                metric: "100% Commission Audit Trail"
-              }
-            ].map((t, i) => (
-              <div key={i} style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '16px',
-                padding: '32px 28px',
+          <div className="responsive-grid-4">
+            {WORKFLOW_STEPS.map(item => (
+              <div key={item.step} style={{
+                padding: '24px 22px',
+                borderRadius: 14,
                 border: '1px solid #e2e8f0',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
+                backgroundColor: '#f8fafc',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'space-between'
+                gap: 10,
               }}>
-                <div>
-                  <div style={{ color: '#f59e0b', fontSize: '16px', marginBottom: '14px' }}>★★★★★</div>
-                  <p style={{ fontSize: '14.5px', color: '#334155', lineHeight: 1.6, fontStyle: 'italic', marginBottom: '24px' }}>
-                    &ldquo;{t.quote}&rdquo;
-                  </p>
+                <div style={{
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  color: '#059669',
+                  backgroundColor: '#ecfdf5',
+                  border: '1px solid #a7f3d0',
+                  width: 'fit-content',
+                  padding: '3px 9px',
+                  borderRadius: 6,
+                }}>
+                  STEP {item.step}
                 </div>
-                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ width: '42px', height: '42px', borderRadius: '50%', overflow: 'hidden', backgroundColor: '#e2e8f0', position: 'relative' }}>
-                      <Image src={t.img} alt={t.author} fill style={{ objectFit: 'cover' }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{t.author}</div>
-                      <div style={{ fontSize: '12px', color: '#64748b' }}>{t.role} · {t.firm}</div>
-                    </div>
-                  </div>
-                  <span style={{ fontSize: '11px', fontWeight: 700, backgroundColor: '#d1fae5', color: '#065f46', padding: '3px 8px', borderRadius: '6px' }}>
-                    {t.metric}
-                  </span>
-                </div>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                  {item.title}
+                </h3>
+                <p style={{ fontSize: 13.8, lineHeight: 1.58, color: '#475569', margin: 0 }}>
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
-      {/* 10. PRICING TIERS (Clear, Transparent, Indian Rupee Pricing) */}
-      <section id="pricing" style={{ padding: '90px 24px', maxWidth: '1140px', margin: '0 auto', textAlign: 'center' }}>
-        <span style={{ fontSize: '12px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          SIMPLE, HONEST PRICING
-        </span>
-        <h2 className="mobile-text-3xl" style={{ fontSize: '38px', fontWeight: 800, letterSpacing: '-0.8px', color: '#0f172a', marginTop: '12px', marginBottom: '16px' }}>
-          Invest in Your Deal Velocity
-        </h2>
-        <p style={{ fontSize: '16px', color: '#64748b', maxWidth: '580px', margin: '0 auto 36px' }}>
-          No hidden implementation fees. Cancel anytime with 1 click.
-        </p>
-
-        {/* Monthly / Annual Billing Toggle */}
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '12px',
-          backgroundColor: '#f1f5f9',
-          padding: '4px',
-          borderRadius: '30px',
-          marginBottom: '50px'
-        }}>
-          <button
-            onClick={() => setAnnualBilling(false)}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '24px',
-              border: 'none',
-              backgroundColor: !annualBilling ? '#ffffff' : 'transparent',
-              color: !annualBilling ? '#0f172a' : '#64748b',
-              fontWeight: 700,
-              fontSize: '13px',
-              cursor: 'pointer',
-              boxShadow: !annualBilling ? '0 2px 6px rgba(0,0,0,0.06)' : 'none'
-            }}
-          >
-            Monthly Billing
-          </button>
-          <button
-            onClick={() => setAnnualBilling(true)}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '24px',
-              border: 'none',
-              backgroundColor: annualBilling ? '#059669' : 'transparent',
-              color: annualBilling ? '#ffffff' : '#64748b',
-              fontWeight: 700,
-              fontSize: '13px',
-              cursor: 'pointer',
-              boxShadow: annualBilling ? '0 2px 6px rgba(5,150,105,0.2)' : 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
-            Annual Billing <span style={{ backgroundColor: 'rgba(255,255,255,0.25)', padding: '1px 6px', borderRadius: '10px', fontSize: '10px' }}>Save 20%</span>
-          </button>
-        </div>
-
-        {/* 3 Pricing Plans */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-          gap: '24px',
-          textAlign: 'left',
-          alignItems: 'stretch'
-        }}>
-          
-          {/* Plan 1: Starter */}
-          <div style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '36px 30px',
-            border: '1px solid #e2e8f0',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between'
-          }}>
-            <div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Starter Broker</div>
-              <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '20px' }}>Ideal for solo independent real estate advisors.</p>
-              <div style={{ marginBottom: '24px' }}>
-                <span style={{ fontSize: '38px', fontWeight: 800, color: '#0f172a' }}>
-                  ₹{annualBilling ? '1,599' : '1,999'}
-                </span>
-                <span style={{ fontSize: '13px', color: '#64748b' }}> / month</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
-                {['1 User Seat', '50 Active Property Listings', 'Inquiries & Lead Management', '1-Click WhatsApp Pitching', 'Direct Client Public Listing Links', 'Standard Support'].map((feat, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
-                    <IconCheck size={15} /> {feat}
-                  </div>
-                ))}
-              </div>
+      {/* ─── CAPABILITIES GRID ──────────────────────────────────────────────── */}
+      <section id="features" style={{ padding: '80px 24px', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div style={{ maxWidth: 680, marginBottom: 44 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#059669', marginBottom: 8 }}>
+              Practical Capabilities
             </div>
-            <Link href="/signup" style={{
-              backgroundColor: '#f1f5f9',
-              color: '#0f172a',
-              textAlign: 'center',
-              padding: '12px',
-              borderRadius: '8px',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '14px',
-              border: '1px solid #cbd5e1'
-            }}>
-              Start 14-Day Free Trial
-            </Link>
+            <h2 className="mobile-text-3xl" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', margin: '0 0 12px' }}>
+              Designed around real brokerage problems, not generic templates.
+            </h2>
+            <p style={{ fontSize: 16, lineHeight: 1.6, color: '#475569', margin: 0 }}>
+              Every detail below is already working inside the dashboard — tested for residential, commercial, and leasing advisory.
+            </p>
           </div>
 
-          {/* Plan 2: Pro Agency (Popular) */}
-          <div style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '36px 30px',
-            border: '2px solid #059669',
-            boxShadow: '0 12px 30px -5px rgba(5, 150, 105, 0.18)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative'
-          }}>
-            <div style={{
-              position: 'absolute',
-              top: '-13px',
-              right: '24px',
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              padding: '3px 12px',
-              borderRadius: '12px',
-              fontSize: '11px',
-              fontWeight: 800,
-              letterSpacing: '0.05em'
-            }}>
-              MOST POPULAR
-            </div>
-            <div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Pro Agency</div>
-              <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '20px' }}>For growing broker agencies & channel partner teams.</p>
-              <div style={{ marginBottom: '24px' }}>
-                <span style={{ fontSize: '38px', fontWeight: 800, color: '#0f172a' }}>
-                  ₹{annualBilling ? '3,999' : '4,999'}
-                </span>
-                <span style={{ fontSize: '13px', color: '#64748b' }}> / month</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
-                {[
-                  'Up to 5 Agent Seats',
-                  'Unlimited Property Listings',
-                  'AI Smart Match & Auto-budgeting',
-                  'Site Visit Calendar & QR Passes',
-                  'Kanban Deals & Milestones Pipeline',
-                  'GST Invoice & Commission Generator',
-                  'Priority WhatsApp Support'
-                ].map((feat, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#0f172a', fontWeight: 600 }}>
-                    <IconCheck size={15} /> {feat}
+          <div className="responsive-grid-3" style={{ gap: 20 }}>
+            {CORE_CAPABILITIES.map((cap) => {
+              const Icon = cap.icon;
+              return (
+                <div key={cap.title} style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 16,
+                  padding: '26px 24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                }}>
+                  <div style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 10,
+                    backgroundColor: cap.bg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                    <Icon size={20} color={cap.accent} />
                   </div>
-                ))}
-              </div>
-            </div>
-            <Link href="/signup" style={{
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              textAlign: 'center',
-              padding: '12px',
-              borderRadius: '8px',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '14px',
-              boxShadow: '0 4px 14px rgba(5,150,105,0.35)'
-            }}>
-              Start 14-Day Free Trial →
-            </Link>
+                  <h3 style={{ fontSize: 17.5, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                    {cap.title}
+                  </h3>
+                  <p style={{ fontSize: 14.2, lineHeight: 1.6, color: '#475569', margin: 0 }}>
+                    {cap.body}
+                  </p>
+                </div>
+              );
+            })}
           </div>
-
-          {/* Plan 3: Enterprise */}
-          <div style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '36px 30px',
-            border: '1px solid #e2e8f0',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between'
-          }}>
-            <div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Enterprise Brokerage</div>
-              <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '20px' }}>Multi-office advisory firms and premier channel partners.</p>
-              <div style={{ marginBottom: '24px' }}>
-                <span style={{ fontSize: '38px', fontWeight: 800, color: '#0f172a' }}>
-                  ₹{annualBilling ? '9,599' : '11,999'}
-                </span>
-                <span style={{ fontSize: '13px', color: '#64748b' }}> / month</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
-                {[
-                  'Up to 20 Agent Seats (Scaleable)',
-                  'Custom Domain & White-Label Microsites',
-                  'Multi-Branch Inventory Synchronization',
-                  'Automated Commission Settlement Splits',
-                  'Dedicated Concierge Account Manager',
-                  'Custom Data Import from Excel/Old CRM',
-                  '24/7 SLA Guarantee'
-                ].map((feat, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
-                    <IconCheck size={15} /> {feat}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <Link href="/signup" style={{
-              backgroundColor: '#0f172a',
-              color: '#ffffff',
-              textAlign: 'center',
-              padding: '12px',
-              borderRadius: '8px',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '14px'
-            }}>
-              Contact Concierge Team
-            </Link>
-          </div>
-
         </div>
       </section>
 
-      {/* 11. FAQ ACCORDION */}
-      <section id="faq" style={{ backgroundColor: '#f8fafc', padding: '90px 24px', borderTop: '1px solid #f1f5f9' }}>
-        <div style={{ maxWidth: '820px', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              FREQUENTLY ASKED QUESTIONS
-            </span>
-            <h2 className="mobile-text-3xl" style={{ fontSize: '36px', fontWeight: 800, letterSpacing: '-0.8px', color: '#0f172a', marginTop: '12px' }}>
-              Everything You Need to Know
+      {/* ─── FACTUAL COMPARISON TABLE ───────────────────────────────────────── */}
+      <section id="compare" style={{ padding: '80px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div style={{ maxWidth: 680, marginBottom: 36 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#059669', marginBottom: 8 }}>
+              Clear Comparison
+            </div>
+            <h2 className="mobile-text-3xl" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', margin: '0 0 12px' }}>
+              Why spreadsheets and generic CRMs fall short for Indian brokers.
             </h2>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {[
-              {
-                q: 'Is my client and property owner data 100% private from other brokers?',
-                a: 'Yes, absolutely. AgentLadders uses enterprise-grade tenant isolation with 256-bit encryption. Your listings, client phone numbers, landlord contacts, private commission notes, and negotiations are strictly confidential to your agency and will NEVER be shared or visible to any external broker.'
-              },
-              {
-                q: 'How does 1-Click WhatsApp Pitching work without third-party API costs?',
-                a: 'Every property, inquiry, and deal card includes a native 1-click WhatsApp action. It automatically composes property highlights, pricing in Indian units (₹ Lakhs / Crores), key amenities, and a tokenized privacy showcase link. It opens directly in your official WhatsApp Web or phone app with zero third-party fees and zero ban risks.'
-              },
-              {
-                q: 'How does the Public Client Microsite and Site Visit Booking work?',
-                a: 'For any listing in your inventory, you can share a clean, luxury public showcase link (e.g. /p/your-token). Clients see high-res photo carousels, verified Carpet Area specs, and a "Book Visit" drawer. When they submit, the visit is instantly logged in your CRM tagged as "Created by Buyer", while owner details and private margins remain 100% hidden.'
-              },
-              {
-                q: 'How does AgentLadders ensure Indian RERA compliance?',
-                a: 'AgentLadders enforces dedicated RERA registration IDs and certified Carpet Area measurements (as mandated by Section 4(2) of RERA) across all listings and marketing materials, preventing statutory penalties for your agency.'
-              },
-              {
-                q: 'How are Co-Broker (50:50) and Internal Agent Commission splits handled?',
-                a: 'In the Deals Pipeline, you can record Buyer and Seller Commission percentages and toggle "Co-Broker Split". The system automatically computes Net Agency Receivable, calculates external partner broker shares, and allocates commission payouts to your internal agents.'
-              },
-              {
-                q: 'What legal contracts and agreements are included out-of-the-box?',
-                a: 'In the Help & Legal Center, you get instant access to 10 legally vetted Indian real estate agreements: 11-Month Residential Leave & License (Rent), Commercial Space Leases, Property Token (Bayana) Agreements, Sole Selling Exclusive Mandates, Co-Brokerage MoUs, Channel Partner Agreements, and Police Verification Undertakings. You can copy or download them as editable text files with 1 click.'
-              },
-              {
-                q: 'How does the Magic-Match buyer-to-property engine work?',
-                a: 'When an inquiry enters your pipeline, Magic-Match analyzes the buyer’s budget range, required BHK configuration, preferred localities, and purpose (Buy/Rent) against your active property database, displaying ranked compatibility scores so agents can pitch ideal properties instantly.'
-              },
-              {
-                q: 'Can I import my existing Excel sheets and WhatsApp leads?',
-                a: 'Yes! We provide a 1-click CSV import for your leads, properties, and landlords. Our onboarding concierge team is also available to migrate your legacy spreadsheets free of charge.'
-              },
-              {
-                q: 'Can we customize the CRM with our agency logo and corporate theme?',
-                a: 'Yes. In Settings, you can upload your agency logo, select from 6 luxury real estate font pairings, and choose from 5 curated color palettes (Emerald, Sapphire, Rose Gold, Amber, Indigo). Your branding propagates across all dashboards, client links, and downloadable contracts in real time.'
-              },
-              {
-                q: 'What happens after the 14-day free trial?',
-                a: 'You can test the complete platform with your team for 14 days with zero risk and no credit card required. At the end of the trial, you can select the plan that fits your agency size, or cancel with 1 click.'
-              }
-            ].map((item, idx) => (
-              <div
-                key={idx}
+          <div style={{
+            border: '1px solid #e2e8f0',
+            borderRadius: 16,
+            overflowX: 'auto',
+            backgroundColor: '#ffffff',
+          }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 740, textAlign: 'left' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                  <th style={{ padding: '16px 20px', fontSize: 13, fontWeight: 800, color: '#0f172a', width: '24%' }}>Workflow Need</th>
+                  <th style={{ padding: '16px 20px', fontSize: 13, fontWeight: 700, color: '#64748b', width: '25%' }}>WhatsApp + Excel Sheets</th>
+                  <th style={{ padding: '16px 20px', fontSize: 13, fontWeight: 700, color: '#64748b', width: '25%' }}>Generic Sales CRMs</th>
+                  <th style={{ padding: '16px 20px', fontSize: 13, fontWeight: 800, color: '#059669', backgroundColor: '#ecfdf5', width: '26%' }}>AgentLadders</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((row, idx) => (
+                  <tr key={row.feature} style={{ borderBottom: idx === COMPARISON_ROWS.length - 1 ? 'none' : '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '16px 20px', fontSize: 14, fontWeight: 700, color: '#0f172a', verticalAlign: 'top' }}>
+                      {row.feature}
+                    </td>
+                    <td style={{ padding: '16px 20px', fontSize: 13.5, color: '#64748b', lineHeight: 1.5, verticalAlign: 'top' }}>
+                      {row.notes}
+                    </td>
+                    <td style={{ padding: '16px 20px', fontSize: 13.5, color: '#64748b', lineHeight: 1.5, verticalAlign: 'top' }}>
+                      {row.generic}
+                    </td>
+                    <td style={{ padding: '16px 20px', fontSize: 13.5, fontWeight: 600, color: '#065f46', backgroundColor: '#f0fdf4', lineHeight: 1.5, verticalAlign: 'top' }}>
+                      ✓ {row.agentladders}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── TRANSPARENT PRICING ────────────────────────────────────────────── */}
+      <section id="pricing" style={{ padding: '80px 24px', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 20, marginBottom: 40 }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#059669', marginBottom: 8 }}>
+                Pricing in INR
+              </div>
+              <h2 className="mobile-text-3xl" style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', margin: 0 }}>
+                Simple workspace plans. No per-WhatsApp markups.
+              </h2>
+            </div>
+
+            <div style={{
+              display: 'inline-flex',
+              padding: 4,
+              borderRadius: 10,
+              backgroundColor: '#e2e8f0',
+              gap: 4,
+            }}>
+              <button
+                type="button"
+                onClick={() => setAnnualBilling(false)}
                 style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
-                  overflow: 'hidden',
-                  transition: 'all 0.2s ease'
+                  padding: '8px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  backgroundColor: !annualBilling ? '#ffffff' : 'transparent',
+                  color: '#0f172a',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
                 }}
               >
-                <button
-                  onClick={() => toggleFaq(idx)}
-                  style={{
-                    width: '100%',
-                    padding: '20px 24px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    background: 'none',
-                    border: 'none',
-                    textAlign: 'left',
-                    fontSize: '16px',
-                    fontWeight: 700,
-                    color: '#0f172a',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <span>{item.q}</span>
-                  <IconChevronDown open={openFaq === idx} />
-                </button>
-                {openFaq === idx && (
-                  <div style={{ padding: '0 24px 20px', fontSize: '14.5px', color: '#475569', lineHeight: 1.6, borderTop: '1px solid #f1f5f9' }}>
-                    <div style={{ paddingTop: '12px' }}>{item.a}</div>
-                  </div>
-                )}
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnnualBilling(true)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 8,
+                  border: 'none',
+                  backgroundColor: annualBilling ? '#ffffff' : 'transparent',
+                  color: '#0f172a',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Annual (Save 20%)
+              </button>
+            </div>
+          </div>
+
+          <div className="responsive-grid-3" style={{ gap: 20, alignItems: 'stretch' }}>
+            {/* Plan 1: Solo Broker */}
+            <div style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 16,
+              padding: '28px 26px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', marginBottom: 6 }}>Solo Advisor</div>
+                <h3 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 14px' }}>Starter</h3>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 14 }}>
+                  <span style={{ fontSize: 36, fontWeight: 800, color: '#0f172a' }}>
+                    ₹{annualBilling ? '1,599' : '1,999'}
+                  </span>
+                  <span style={{ fontSize: 14, color: '#64748b', fontWeight: 600 }}>/ month</span>
+                </div>
+                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.5, margin: '0 0 22px' }}>
+                  For independent brokers handling residential resale, rentals, and builder leads.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, color: '#1e293b', marginBottom: 28 }}>
+                  <span>✓ 1 User Workspace</span>
+                  <span>✓ Buyers, Properties & Site Visits</span>
+                  <span>✓ Public /p/ Showcase Links (Owner Info Hidden)</span>
+                  <span>✓ WhatsApp Multi-Property Picker</span>
+                  <span>✓ GST Invoice Generator</span>
+                </div>
               </div>
-            ))}
+
+              <Link href={`/signup?plan=starter${annualBilling ? '&billing=annual' : ''}`} style={{
+                padding: '12px',
+                borderRadius: 9,
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#0f172a',
+                textAlign: 'center',
+                fontWeight: 700,
+                fontSize: 14,
+                textDecoration: 'none',
+              }}>
+                Start with Starter
+              </Link>
+            </div>
+
+            {/* Plan 2: Brokerage Team */}
+            <div style={{
+              backgroundColor: '#0f172a',
+              color: '#ffffff',
+              border: '2px solid #059669',
+              borderRadius: 16,
+              padding: '28px 26px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#34d399' }}>Recommended for Offices</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, backgroundColor: '#059669', color: '#ffffff', padding: '3px 8px', borderRadius: 999 }}>
+                    MOST POPULAR
+                  </span>
+                </div>
+                <h3 style={{ fontSize: 22, fontWeight: 800, color: '#ffffff', margin: '0 0 14px' }}>Pro Agency</h3>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 14 }}>
+                  <span style={{ fontSize: 36, fontWeight: 800, color: '#ffffff' }}>
+                    ₹{annualBilling ? '3,999' : '4,999'}
+                  </span>
+                  <span style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600 }}>/ month</span>
+                </div>
+                <p style={{ fontSize: 13.5, color: '#cbd5e1', lineHeight: 1.5, margin: '0 0 22px' }}>
+                  For growing brokerage teams sharing inventory and coordinating multiple closings.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, color: '#e2e8f0', marginBottom: 28 }}>
+                  <span>✓ Up to 5 Team Agents</span>
+                  <span>✓ Everything in Starter</span>
+                  <span>✓ Token-to-Registration Deals + Co-Broker Splits</span>
+                  <span>✓ Related Activity History across All Records</span>
+                  <span>✓ Pre-vetted Indian Agreement Templates & Docs</span>
+                </div>
+              </div>
+
+              <Link href={`/signup?plan=pro${annualBilling ? '&billing=annual' : ''}`} style={{
+                padding: '12px',
+                borderRadius: 9,
+                backgroundColor: '#059669',
+                color: '#ffffff',
+                textAlign: 'center',
+                fontWeight: 700,
+                fontSize: 14,
+                textDecoration: 'none',
+              }}>
+                Start Pro Agency Trial
+              </Link>
+            </div>
+
+            {/* Plan 3: Firm */}
+            <div style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: 16,
+              padding: '28px 26px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', marginBottom: 6 }}>Multi-Desk Advisory</div>
+                <h3 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 14px' }}>Enterprise Brokerage</h3>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 14 }}>
+                  <span style={{ fontSize: 36, fontWeight: 800, color: '#0f172a' }}>
+                    ₹{annualBilling ? '9,599' : '11,999'}
+                  </span>
+                  <span style={{ fontSize: 14, color: '#64748b', fontWeight: 600 }}>/ month</span>
+                </div>
+                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.5, margin: '0 0 22px' }}>
+                  For channel partners and larger brokerage firms managing multiple sales desks.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, color: '#1e293b', marginBottom: 28 }}>
+                  <span>✓ Unlimited Team Seats</span>
+                  <span>✓ Role & Workspace Isolation</span>
+                  <span>✓ Full Inquiry, Site Visit & Closing Analytics</span>
+                  <span>✓ Priority Onboarding Support</span>
+                  <span>✓ Dedicated Data Export Access</span>
+                </div>
+              </div>
+
+              <Link href={`/signup?plan=enterprise${annualBilling ? '&billing=annual' : ''}`} style={{
+                padding: '12px',
+                borderRadius: 9,
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#0f172a',
+                textAlign: 'center',
+                fontWeight: 700,
+                fontSize: 14,
+                textDecoration: 'none',
+              }}>
+                Create Firm Workspace
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 12. HIGH-IMPACT FINAL CTA BANNER */}
-      <section style={{
-        padding: '90px 24px',
-        backgroundColor: '#0f172a',
-        color: '#ffffff',
-        textAlign: 'center',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: '-50%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '700px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(5,150,105,0.3) 0%, rgba(15,23,42,0) 70%)',
-          borderRadius: '50%',
-          zIndex: 0
-        }} />
-
-        <div style={{ position: 'relative', zIndex: 1, maxWidth: '780px', margin: '0 auto' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            backgroundColor: 'rgba(5, 150, 105, 0.2)',
-            color: '#34d399',
-            padding: '6px 16px',
-            borderRadius: '9999px',
-            fontSize: '13px',
-            fontWeight: 700,
-            marginBottom: '24px'
-          }}>
-            <ZapIcon size={14} color="#34d399" /> Instant Setup in 2 Minutes · No Credit Card Required
+      {/* ─── FAQ ────────────────────────────────────────────────────────────── */}
+      <section id="faq" style={{ padding: '80px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto' }}>
+          <div style={{ marginBottom: 36 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#059669', marginBottom: 8 }}>
+              Common Questions
+            </div>
+            <h2 className="mobile-text-3xl" style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a', margin: 0 }}>
+              Straight answers before you switch.
+            </h2>
           </div>
-          <h2 className="mobile-text-3xl" style={{ fontSize: '46px', fontWeight: 800, letterSpacing: '-1.2px', marginBottom: '20px', lineHeight: 1.15 }}>
-            Ready to upgrade your brokerage to the next tier?
-          </h2>
-          <p style={{ fontSize: '18px', color: '#94a3b8', lineHeight: 1.6, marginBottom: '36px' }}>
-            Join 850+ forward-thinking real estate brokers closing ₹1,500+ Cr in properties annually across India.
-          </p>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 12,
+                  backgroundColor: isOpen ? '#f8fafc' : '#ffffff',
+                  overflow: 'hidden',
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    style={{
+                      width: '100%',
+                      padding: '18px 20px',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      textAlign: 'left',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                      cursor: 'pointer',
+                      fontSize: 15.5,
+                      fontWeight: 700,
+                      color: '#0f172a',
+                    }}
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDownIcon
+                      size={18}
+                      color="#64748b"
+                      style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease', flexShrink: 0 }}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div style={{ padding: '0 20px 18px', fontSize: 14.2, lineHeight: 1.65, color: '#475569' }}>
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── FINAL CTA ──────────────────────────────────────────────────────── */}
+      <section style={{ padding: '72px 24px', backgroundColor: '#0f172a', color: '#ffffff' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center' }}>
+          <h2 className="mobile-text-3xl" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-0.03em', margin: '0 0 14px', color: '#ffffff' }}>
+            Keep every client, flat, visit, and commission in one reliable place.
+          </h2>
+          <p style={{ fontSize: 16.5, lineHeight: 1.6, color: '#94a3b8', margin: '0 auto 28px', maxWidth: 600 }}>
+            Start organizing your active buyer inquiries and property stock today — open to single brokers and full channel partner teams.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
             <Link href="/signup" style={{
+              padding: '13px 26px',
+              borderRadius: 10,
               backgroundColor: '#059669',
               color: '#ffffff',
-              padding: '16px 36px',
-              borderRadius: '10px',
-              fontSize: '16px',
+              fontSize: 15,
               fontWeight: 700,
               textDecoration: 'none',
-              boxShadow: '0 10px 25px rgba(5, 150, 105, 0.45)',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: 8,
             }}>
-              Start 14-Day Free Trial <IconArrowRight />
+              <span>Create Free Workspace</span>
+              <ArrowRightIcon size={16} color="#ffffff" />
             </Link>
             <Link href="/login" style={{
-              backgroundColor: 'rgba(255,255,255,0.08)',
+              padding: '13px 24px',
+              borderRadius: 10,
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
               color: '#ffffff',
-              padding: '16px 28px',
-              borderRadius: '10px',
-              fontSize: '16px',
-              fontWeight: 600,
+              fontSize: 15,
+              fontWeight: 700,
               textDecoration: 'none',
-              border: '1px solid rgba(255,255,255,0.15)'
             }}>
-              Sign In to Your Workspace
+              Sign In to Dashboard
             </Link>
           </div>
         </div>
       </section>
 
-      {/* 13. COMPREHENSIVE FOOTER */}
-      <footer style={{
-        backgroundColor: '#020617',
-        color: '#64748b',
-        padding: '70px 24px 36px',
-        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-        fontSize: '13px'
-      }}>
-        <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-          
-          <div style={{
+      {/* ─── FOOTER ─────────────────────────────────────────────────────────── */}
+      <footer style={{ backgroundColor: '#020617', color: '#94a3b8', padding: '48px 24px 32px', fontSize: 13.5 }}>
+        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
+          <div className="mobile-col" style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '40px',
-            marginBottom: '60px'
+            gridTemplateColumns: '1.6fr 1fr 1fr 1fr',
+            gap: 32,
+            marginBottom: 40,
           }}>
-            {/* Col 1: Brand Info */}
-            <div style={{ gridColumn: 'span 1' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                 <div style={{
-                  width: '32px', height: '32px',
-                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                  borderRadius: '8px',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#fff',
+                  width: 30,
+                  height: 30,
+                  borderRadius: 8,
+                  backgroundColor: '#059669',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: 15,
                 }}>
-                  <BuildingIcon size={18} color="#ffffff" />
+                  A
                 </div>
-                <span style={{ fontSize: '18px', fontWeight: 800, color: '#ffffff' }}>AgentLadders</span>
+                <span style={{ fontSize: 17, fontWeight: 800, color: '#ffffff' }}>AgentLadders</span>
               </div>
-              <p style={{ color: '#94a3b8', lineHeight: 1.6, marginBottom: '20px' }}>
-                The premier operating system for high-performing real estate brokers, channel partners, and luxury property advisors across India.
+              <p style={{ lineHeight: 1.6, color: '#94a3b8', margin: 0, maxWidth: 280 }}>
+                Real estate CRM built for Indian brokerage workflows — buyer inquiries, protected property links, site visits, deals, and GST billing.
               </p>
-              <div style={{ fontSize: '12px', color: '#059669', fontWeight: 700 }}>
-                Proudly Built &amp; Engineered for Indian Real Estate
-              </div>
             </div>
 
-            {/* Col 2: Product Modules */}
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '16px' }}>
-                Platform Modules
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+                CRM Modules
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <Link href="/dashboard" style={{ color: '#94a3b8', textDecoration: 'none' }}>Today Cockpit</Link>
-                <Link href="/dashboard/leads" style={{ color: '#94a3b8', textDecoration: 'none' }}>Inquiries & AI Match</Link>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <Link href="/dashboard" style={{ color: '#94a3b8', textDecoration: 'none' }}>Today Workspace</Link>
+                <Link href="/dashboard/leads" style={{ color: '#94a3b8', textDecoration: 'none' }}>Inquiries & Shortlists</Link>
                 <Link href="/dashboard/properties" style={{ color: '#94a3b8', textDecoration: 'none' }}>Property Inventory</Link>
-                <Link href="/dashboard/site-visits" style={{ color: '#94a3b8', textDecoration: 'none' }}>Site Visit Scheduler</Link>
-                <Link href="/dashboard/deals" style={{ color: '#94a3b8', textDecoration: 'none' }}>Deals & Kanban</Link>
-                <Link href="/dashboard/invoices" style={{ color: '#94a3b8', textDecoration: 'none' }}>GST Invoicing</Link>
+                <Link href="/dashboard/site-visits" style={{ color: '#94a3b8', textDecoration: 'none' }}>Site Visits</Link>
+                <Link href="/dashboard/deals" style={{ color: '#94a3b8', textDecoration: 'none' }}>Deals Pipeline</Link>
               </div>
             </div>
 
-            {/* Col 3: Solutions */}
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '16px' }}>
-                Solutions
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+                Operations
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <span style={{ color: '#94a3b8' }}>Independent Luxury Brokers</span>
-                <span style={{ color: '#94a3b8' }}>Channel Partner Teams</span>
-                <span style={{ color: '#94a3b8' }}>Commercial Leasing Advisory</span>
-                <span style={{ color: '#94a3b8' }}>Developer Mandate Agencies</span>
-                <span style={{ color: '#94a3b8' }}>NRI Property Management</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <Link href="/dashboard/invoices" style={{ color: '#94a3b8', textDecoration: 'none' }}>GST Invoices</Link>
+                <Link href="/dashboard/documents" style={{ color: '#94a3b8', textDecoration: 'none' }}>Documents & Templates</Link>
+                <Link href="/dashboard/tasks" style={{ color: '#94a3b8', textDecoration: 'none' }}>Follow-up Tasks</Link>
+                <Link href="/dashboard/tutorial" style={{ color: '#94a3b8', textDecoration: 'none' }}>Playbook &amp; Tutorials</Link>
               </div>
             </div>
 
-            {/* Col 4: Trust & Compliance */}
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '16px' }}>
-                Compliance & Security
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
+                Account & Help
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <span style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <IconShield /> RERA Compatible
-                </span>
-                <span style={{ color: '#94a3b8' }}>256-Bit SSL Encryption</span>
-                <span style={{ color: '#94a3b8' }}>Strict Tenant Data Privacy</span>
-                <span style={{ color: '#94a3b8' }}>Daily Automated Backups</span>
-                <span style={{ color: '#94a3b8' }}>99.98% Uptime SLA</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <Link href="/login" style={{ color: '#94a3b8', textDecoration: 'none' }}>Sign In</Link>
+                <Link href="/signup" style={{ color: '#94a3b8', textDecoration: 'none' }}>Create Account</Link>
+                <Link href="/help" style={{ color: '#94a3b8', textDecoration: 'none' }}>Help & Support</Link>
+                <Link href="/privacy" style={{ color: '#94a3b8', textDecoration: 'none' }}>Privacy Policy</Link>
+                <Link href="/terms" style={{ color: '#94a3b8', textDecoration: 'none' }}>Terms of Service</Link>
               </div>
             </div>
-
           </div>
 
-          {/* Bottom Copyright & Legal Links */}
           <div style={{
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-            paddingTop: '28px',
+            borderTop: '1px solid rgba(255,255,255,0.08)',
+            paddingTop: 22,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '16px'
+            gap: 12,
           }}>
-            <div>
-              © 2026 AgentLadders Technologies Pvt. Ltd. All rights reserved.
-            </div>
-            <div style={{ display: 'flex', gap: '24px' }}>
-              <Link href="/privacy" style={{ color: '#94a3b8', textDecoration: 'none' }}>Privacy Policy</Link>
-              <Link href="/terms" style={{ color: '#94a3b8', textDecoration: 'none' }}>Terms of Service</Link>
-              <Link href="/help" style={{ color: '#94a3b8', textDecoration: 'none' }}>Help & Documentation</Link>
+            <div>© {new Date().getFullYear()} AgentLadders. All rights reserved.</div>
+            <div style={{ display: 'flex', gap: 20 }}>
+              <Link href="/privacy" style={{ color: '#94a3b8', textDecoration: 'none' }}>Privacy</Link>
+              <Link href="/terms" style={{ color: '#94a3b8', textDecoration: 'none' }}>Terms</Link>
+              <Link href="/help" style={{ color: '#94a3b8', textDecoration: 'none' }}>Help</Link>
             </div>
           </div>
-
         </div>
       </footer>
-
     </div>
   );
 }

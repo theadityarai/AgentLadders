@@ -1,43 +1,31 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { generateSecureId, sanitizeString } from '@/lib/sanitize';
+import { saveDb } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ notifications: [] });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const userId = (session.user as any).id;
-  const userAgencyId = (session.user as any).agencyId;
+  const db = ctx.db;
   db.notifications = db.notifications || [];
 
-  let userNotifs = db.notifications.filter(n => n.userId === userId || (n.agencyId === userAgencyId && (!n.userId || n.userId === userId)));
+  let userNotifs = db.notifications.filter(
+    n => n.userId === ctx.user.id || (n.agencyId === ctx.agencyId && (!n.userId || n.userId === ctx.user.id || n.userId === 'all'))
+  );
 
-  // If no notifications exist yet for user, seed initial helpful notifications
   if (userNotifs.length === 0) {
     const welcomeNotifs = [
       {
-        id: 'notif_welcome_' + Date.now(),
-        agencyId: (session.user as any).agencyId,
-        userId: userId,
-        title: 'Welcome to AgentLadders! 🚀',
-        message: 'Your high-performance real estate brokerage cockpit is live. Start by exploring properties or logging site visits.',
+        id: generateSecureId('notif_'),
+        agencyId: ctx.agencyId,
+        userId: ctx.user.id,
+        title: 'Welcome to AgentLadders',
+        message: 'Your real estate brokerage workspace is ready. Start by adding buyer inquiries or properties.',
         type: 'info',
         read: false,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       },
-      {
-        id: 'notif_tip_' + (Date.now() + 1),
-        agencyId: (session.user as any).agencyId,
-        userId: userId,
-        title: 'Agency Configuration Ready ⚙️',
-        message: 'You can customize your BHK layouts, Property Types, and Lead Sources anytime from Settings > Configuration.',
-        type: 'system',
-        read: false,
-        createdAt: new Date(Date.now() - 3600000).toISOString()
-      }
     ];
     db.notifications.unshift(...welcomeNotifs);
     await saveDb(db);
@@ -45,73 +33,77 @@ export async function GET() {
   }
 
   userNotifs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  
   return NextResponse.json({ notifications: userNotifs });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const { title, message, type } = await req.json();
-  const db = await getDb();
-  const user = session.user as any;
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  db.notifications = db.notifications || [];
+  ctx.db.notifications = ctx.db.notifications || [];
   const newNotif = {
     id: generateSecureId('notif_'),
-    agencyId: user.agencyId,
-    userId: user.id,
-    title: sanitizeString(title || 'Test Notification 🔔', 200),
-    message: sanitizeString(message || 'This is a real-time notification alert from AgentLadders.', 1000),
-    type: sanitizeString(type || 'info', 50),
+    agencyId: ctx.agencyId,
+    userId: ctx.user.id,
+    title: cleanStr(data.title, 200) || 'Test Notification',
+    message: cleanStr(data.message, 1000) || 'This is a notification alert from AgentLadders.',
+    type: cleanStr(data.type, 50) || 'info',
     read: false,
     createdAt: new Date().toISOString(),
   };
 
-  db.notifications.unshift(newNotif);
-  await saveDb(db);
+  ctx.db.notifications.unshift(newNotif);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, notification: newNotif });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const { id, markAllRead } = await req.json();
-  const db = await getDb();
-  const userId = (session.user as any).id;
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
+
+  const { id, markAllRead } = data;
+  const userId = ctx.user.id;
 
   if (markAllRead) {
-    (db.notifications || []).forEach(n => {
-      if (n.userId === userId) n.read = true;
+    (ctx.db.notifications || []).forEach(n => {
+      if (n.userId === userId || (n.agencyId === ctx.agencyId && (!n.userId || n.userId === 'all'))) {
+        n.read = true;
+      }
     });
-    await saveDb(db);
+    await saveDb(ctx.db);
     return NextResponse.json({ success: true });
   }
 
-  const notif = (db.notifications || []).find(n => n.id === id && n.userId === userId);
+  const notif = (ctx.db.notifications || []).find(
+    n => n.id === id && (n.userId === userId || n.agencyId === ctx.agencyId)
+  );
   if (notif) {
     notif.read = true;
-    await saveDb(db);
+    await saveDb(ctx.db);
   }
-  
+
   return NextResponse.json({ success: true });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
-  const userId = (session.user as any).id;
-  const db = await getDb();
 
-  if (id && db.notifications) {
-    db.notifications = db.notifications.filter(n => !(n.id === id && n.userId === userId));
-    await saveDb(db);
+  if (id && ctx.db.notifications) {
+    ctx.db.notifications = ctx.db.notifications.filter(
+      n => !(n.id === id && (n.userId === ctx.user.id || n.agencyId === ctx.agencyId))
+    );
+    await saveDb(ctx.db);
   }
 
   return NextResponse.json({ success: true });

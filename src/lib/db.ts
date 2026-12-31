@@ -113,6 +113,7 @@ export interface Agency {
   statusColors?: Record<string, string>;
   notificationPrefs?: Record<string, { inApp: boolean; email: boolean }>;
   invoiceSettings?: AgencyInvoiceSettings;
+  dummyDataSeeded?: boolean;
   createdAt?: string;
   updatedAt?: string;
   [key: string]: unknown;
@@ -696,6 +697,10 @@ function readDbFromFile(): DB {
 
 function saveDbToFile(db: DB): void {
   try {
+    const dir = path.dirname(DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     const serialized = JSON.stringify(db, null, 2);
     const tmpPath = `${DB_PATH}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
     fs.writeFileSync(tmpPath, serialized, 'utf8');
@@ -718,10 +723,11 @@ function saveDbToFile(db: DB): void {
   }
 }
 
-// High-performance in-memory DB cache singleton
+// High-performance in-memory DB cache singleton & serialized write lock
 let _cachedDb: DB | null = null;
 let _cachedMtime: number = 0;
 let _cachedRedisTime: number = 0;
+let _writeLock: Promise<void> = Promise.resolve();
 const REDIS_CACHE_TTL_MS = 1000;
 
 export async function getDb(): Promise<DB> {
@@ -757,20 +763,25 @@ export async function getDb(): Promise<DB> {
 }
 
 export async function saveDb(db: DB): Promise<void> {
-  ensureDbDefaults(db);
-  _cachedDb = db;
-  _cachedRedisTime = Date.now();
+  const executeSave = async () => {
+    ensureDbDefaults(db);
+    _cachedDb = db;
+    _cachedRedisTime = Date.now();
 
-  saveDbToFile(db);
+    saveDbToFile(db);
 
-  const redis = getRedis();
-  if (redis) {
-    try {
-      await redis.set(REDIS_DB_KEY, db);
-    } catch (err) {
-      console.error('[Cloud DB] Error persisting to Upstash Redis:', err);
+    const redis = getRedis();
+    if (redis) {
+      try {
+        await redis.set(REDIS_DB_KEY, db);
+      } catch (err) {
+        console.error('[Cloud DB] Error persisting to Upstash Redis:', err);
+      }
     }
-  }
+  };
+
+  _writeLock = _writeLock.then(executeSave, executeSave);
+  return _writeLock;
 }
 
 export function getDbSync(): DB {
@@ -858,7 +869,17 @@ export function archiveDeletedRecord(
   }
 }
 
-export function generateDummyDataForAgency(agencyId: string, db: DB) {
+export function generateDummyDataForAgency(agencyId: string, db: DB, forceSeed = false) {
+  if (!forceSeed && agencyId !== 'ag_vance_01') {
+    return;
+  }
+  const existingAgency = (db.agencies || []).find(a => a.id === agencyId);
+  if (existingAgency?.dummyDataSeeded && !forceSeed) {
+    return;
+  }
+  if (existingAgency) {
+    existingAgency.dummyDataSeeded = true;
+  }
   const now = new Date().toISOString();
   const idSuffix = agencyId === 'ag_vance_01' ? '' : `_${agencyId.replace(/[^a-zA-Z0-9]/g, '')}`;
   const startIdx = {
@@ -1617,7 +1638,7 @@ export function generateDummyDataForAgency(agencyId: string, db: DB) {
 
 export async function seedAgencyData(agencyId: string): Promise<void> {
   const db = await getDb();
-  generateDummyDataForAgency(agencyId, db);
+  generateDummyDataForAgency(agencyId, db, true);
   await saveDb(db);
 }
 

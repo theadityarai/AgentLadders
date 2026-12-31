@@ -1166,14 +1166,14 @@ export function ClientPropertyShareModal({
         {/* Sticky Footer */}
         <div
           style={{
-            padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px))',
+            padding: '10px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
             borderTop: '1px solid #e2e8f0',
             backgroundColor: '#f8fafc',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: 10,
+            gap: 8,
             flexShrink: 0,
           }}
         >
@@ -1190,13 +1190,13 @@ export function ClientPropertyShareModal({
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
             <button
               type="button"
               onClick={handleCopyMessage}
               disabled={saving}
               style={{
-                padding: '9px 13px',
+                padding: '9px 12px',
                 borderRadius: 8,
                 border: '1px solid #cbd5e1',
                 backgroundColor: copied ? '#ecfdf5' : '#ffffff',
@@ -1206,6 +1206,7 @@ export function ClientPropertyShareModal({
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 5,
               }}
             >
@@ -1219,7 +1220,7 @@ export function ClientPropertyShareModal({
                 onClick={handleSendEmail}
                 disabled={saving}
                 style={{
-                  padding: '9px 13px',
+                  padding: '9px 12px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
                   backgroundColor: '#ffffff',
@@ -1229,6 +1230,7 @@ export function ClientPropertyShareModal({
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 5,
                 }}
               >
@@ -1242,7 +1244,8 @@ export function ClientPropertyShareModal({
               onClick={handleSendWhatsApp}
               disabled={saving}
               style={{
-                padding: '10px 18px',
+                flex: '1 1 160px',
+                padding: '10px 14px',
                 borderRadius: 9,
                 border: 'none',
                 backgroundColor: '#25D366',
@@ -1252,6 +1255,7 @@ export function ClientPropertyShareModal({
                 cursor: saving ? 'wait' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 7,
                 boxShadow: '0 2px 8px rgba(37, 211, 102, 0.28)',
               }}

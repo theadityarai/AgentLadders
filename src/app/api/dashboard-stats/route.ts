@@ -4,6 +4,11 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { formatINR } from '@/lib/formatters';
 import { findMatchingPropertiesForLead } from '@/lib/match-engine';
+import {
+  countSiteVisitSchedules,
+  getLocalDateStr,
+  matchesSiteVisitSchedule
+} from '@/lib/site-visit-schedule';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -38,9 +43,10 @@ export async function GET() {
     }, 0);
   const brokeragePipelineFormatted = formatINR(brokeragePipelineNum);
 
-  // 3. Today's Site Visits
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayVisits = siteVisits.filter(v => v.date === todayStr);
+  // 3. Today's Site Visits (Today / Upcoming / Past schedule partition)
+  const todayStr = getLocalDateStr();
+  const todayVisits = siteVisits.filter(v => matchesSiteVisitSchedule(v.date, 'Today', todayStr));
+  const siteVisitScheduleCounts = countSiteVisitSchedules(siteVisits, todayStr);
 
   // 4. Hot Ready Buyers
   const hotLeads = leads.filter(l => 
@@ -108,8 +114,11 @@ export async function GET() {
       readyBuyers: leads.length.toString(),
       hotBuyersCount: hotLeads.length.toString(),
       todayVisitsCount: todayVisits.length.toString(),
+      upcomingVisitsCount: siteVisitScheduleCounts.upcoming.toString(),
+      pastVisitsCount: siteVisitScheduleCounts.past.toString(),
       activeDealsCount: deals.filter(d => d.stage !== 'Closed Lost').length.toString()
     },
+    siteVisitScheduleCounts,
     todayVisits,
     todayFollowUps,
     kundaliMatches: matchesSummary.slice(0, 6),

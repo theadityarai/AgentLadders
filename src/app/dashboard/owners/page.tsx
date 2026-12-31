@@ -518,7 +518,7 @@ export default function OwnersPage() {
                 <label style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '4px' }}>Owner Name *</label>
                 <input
                   required
-                  placeholder="e.g. Sheikh Rashid Al Maktoum"
+                  placeholder="e.g. Rajesh Kulkarni"
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
@@ -531,7 +531,7 @@ export default function OwnersPage() {
                   <input
                     required
                     type="email"
-                    placeholder="rashid@example.com"
+                    placeholder="owner@example.com"
                     value={form.email}
                     onChange={e => setForm({ ...form, email: e.target.value })}
                     style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
@@ -572,9 +572,9 @@ export default function OwnersPage() {
 
               <div className="responsive-grid-2" style={{ gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '4px' }}>National ID / Tax ID</label>
+                  <label style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '4px' }}>PAN / Tax ID</label>
                   <input
-                    placeholder="784-1985-1234567-1"
+                    placeholder="ABCDE1234F"
                     value={form.taxId}
                     onChange={e => setForm({ ...form, taxId: e.target.value })}
                     style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
@@ -583,7 +583,7 @@ export default function OwnersPage() {
                 <div>
                   <label style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '4px' }}>Primary Asset</label>
                   <input
-                    placeholder="e.g. Marina Gate Penthouse"
+                    placeholder="e.g. Bandra West 3 BHK"
                     value={form.primaryProperty}
                     onChange={e => setForm({ ...form, primaryProperty: e.target.value })}
                     style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}

@@ -7,19 +7,21 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/login', '/signup', '/forgot-password', '/p/', '/d/'],
+        allow: ['/', '/login', '/signup', '/forgot-password', '/p/'],
         disallow: [
           '/dashboard/',
           '/admin/',
+          '/super-admin/',
           '/api/',
+          '/d/',
           '/_next/',
           '/static/'
         ],
       },
       {
         userAgent: 'Googlebot',
-        allow: ['/', '/login', '/signup', '/forgot-password', '/p/', '/d/'],
-        disallow: ['/dashboard/', '/admin/', '/api/'],
+        allow: ['/', '/login', '/signup', '/forgot-password', '/p/'],
+        disallow: ['/dashboard/', '/admin/', '/super-admin/', '/api/', '/d/'],
       }
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

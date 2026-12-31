@@ -1,78 +1,57 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if ((db.reports || []).filter(r => r.agencyId === user.agencyId).length === 0) {
-    generateDummyDataForAgency(user.agencyId, db);
+  if ((ctx.db.reports || []).filter(r => r.agencyId === ctx.agencyId).length === 0) {
+    generateDummyDataForAgency(ctx.agencyId, ctx.db);
   }
 
-  const agencyReports = (db.reports || []).filter(r => r.agencyId === user.agencyId);
+  const agencyReports = (ctx.db.reports || []).filter(r => r.agencyId === ctx.agencyId);
   return NextResponse.json({ reports: agencyReports });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to generate reports.' }, { status: 403 });
-  }
-
-  const data = await req.json();
   const newReport = {
-    ...data,
     id: generateSecureId('rep_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name || 'Executive Agency Performance Summary', 150),
-    type: sanitizeString(data.type || 'Financial', 50),
-    frequency: sanitizeString(data.frequency || 'Monthly', 50),
-    dateRange: sanitizeString(data.dateRange || 'Last 30 Days', 50),
-    format: sanitizeString(data.format || 'PDF Report', 50),
-    scope: sanitizeString(data.scope || 'All Teams & Agents', 100),
-    createdAt: new Date().toISOString()
+    agencyId: ctx.agencyId,
+    name: cleanStr(data.name, 150) || 'Executive Agency Performance Summary',
+    type: cleanStr(data.type, 50) || 'Financial',
+    frequency: cleanStr(data.frequency, 50) || 'Monthly',
+    dateRange: cleanStr(data.dateRange, 50) || 'Last 30 Days',
+    format: cleanStr(data.format, 50) || 'PDF Report',
+    scope: cleanStr(data.scope, 100) || 'All Teams & Agents',
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.reports) db.reports = [];
-  db.reports.push(newReport);
-  await saveDb(db);
+  if (!ctx.db.reports) ctx.db.reports = [];
+  ctx.db.reports.push(newReport as any);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, report: newReport });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete reports.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing report id' }, { status: 400 });
 
-  if (db.reports) {
-    db.reports = db.reports.filter(r => !(r.id === id && r.agencyId === user.agencyId));
-    await saveDb(db);
+  if (ctx.db.reports) {
+    ctx.db.reports = ctx.db.reports.filter(r => !(r.id === id && r.agencyId === ctx.agencyId));
+    await saveDb(ctx.db);
   }
 
   return NextResponse.json({ success: true });

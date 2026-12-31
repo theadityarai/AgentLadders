@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { formatINR } from '@/lib/formatters';
 import { generatePropertyPitchWhatsApp, openWhatsApp } from '@/lib/whatsapp-engine';
-import { ShareModal } from '@/components/ui/ShareModal';
 import {
   WhatsAppIcon,
   ShareIcon,
@@ -50,6 +49,9 @@ interface PublicProperty {
   reraId?: string;
   possessionStatus?: string;
   vastuFacing?: string;
+  floorInfo?: string;
+  securityDeposit?: number;
+  mapsUrl?: string;
   videoTourUrl?: string;
 }
 
@@ -65,8 +67,8 @@ export default function PublicPropertyPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Share Modal state
-  const [showShareModal, setShowShareModal] = useState(false);
+  // Public share copied notice state
+  const [linkCopiedNotice, setLinkCopiedNotice] = useState(false);
 
   // Form State
   const [showInquiryModal, setShowInquiryModal] = useState(false);
@@ -147,8 +149,20 @@ export default function PublicPropertyPage() {
     openWhatsApp(msg, brokerPhone);
   };
 
-  const handleOpenShare = () => {
-    setShowShareModal(true);
+  const handleOpenShare = async () => {
+    if (!property || typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/p/${property.publicToken || property.id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: property.title, url: shareUrl });
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+      setLinkCopiedNotice(true);
+      setTimeout(() => setLinkCopiedNotice(false), 2500);
+    } catch {}
   };
 
   // Normalize media
@@ -246,7 +260,7 @@ export default function PublicPropertyPage() {
             }}
           >
             <ShareIcon size={14} color="#ffffff" />
-            <span>Share</span>
+            <span>{linkCopiedNotice ? 'Link Copied' : 'Share'}</span>
           </button>
           <div style={{ backgroundColor: property.status === 'Available' ? '#10b981' : '#f59e0b', color: '#fff', padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}>
             {property.status}
@@ -455,7 +469,7 @@ export default function PublicPropertyPage() {
           </h1>
           <div style={{ fontSize: 15, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
             <MapPinIcon size={16} color="#64748b" />
-            <span>{property.locality ? `${property.locality}, ${property.city}` : property.city || 'Prime Location'}</span>
+            <span>{[property.locality, property.city].filter(Boolean).join(', ') || property.location || 'Prime Location'}</span>
           </div>
 
           {/* Quick Buyer Action Badges */}
@@ -528,7 +542,45 @@ export default function PublicPropertyPage() {
             <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Purpose</div>
             <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>{property.purpose || 'For Sale'}</div>
           </div>
+          {property.floorInfo && (
+            <div style={{ backgroundColor: '#f8fafc', padding: '16px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Floor / Wing</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>{property.floorInfo}</div>
+            </div>
+          )}
+          {property.securityDeposit ? (
+            <div style={{ backgroundColor: '#faf5ff', padding: '16px', borderRadius: 12, border: '1px solid #e9d5ff' }}>
+              <div style={{ fontSize: 12, color: '#6b21a8', fontWeight: 600, textTransform: 'uppercase', marginBottom: 4 }}>Security Deposit</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#581c87' }}>{formatINR(property.securityDeposit)}</div>
+            </div>
+          ) : null}
         </div>
+
+        {property.mapsUrl && /^https?:\/\//i.test(property.mapsUrl) && (
+          <div style={{ marginBottom: 24 }}>
+            <a
+              href={property.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '10px 16px',
+                borderRadius: 10,
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#1d4ed8',
+                fontSize: 13.5,
+                fontWeight: 700,
+                textDecoration: 'none'
+              }}
+            >
+              <MapPinIcon size={15} color="#1d4ed8" />
+              <span>Open Location in Google Maps</span>
+            </a>
+          </div>
+        )}
 
         {/* Description */}
         <div style={{ marginBottom: 40 }}>
@@ -709,15 +761,6 @@ export default function PublicPropertyPage() {
             }
           `}</style>
         </div>
-      )}
-
-      {/* Multi-channel Share Modal */}
-      {property && (
-        <ShareModal
-          isOpen={showShareModal}
-          onClose={() => setShowShareModal(false)}
-          property={property as any}
-        />
       )}
     </div>
   );

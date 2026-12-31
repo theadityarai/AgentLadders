@@ -1,55 +1,71 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { generateSecureId } from '@/lib/sanitize';
 import { appendHistoryEvent } from '@/lib/history';
+import { cleanStr, safeJson } from '@/lib/api-auth';
+import { formatINR } from '@/lib/formatters';
 
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
     const limitCheck = checkRateLimit(`public_enquiry_${ip}`, { limit: 10, windowMs: 10 * 60 * 1000 });
     if (!limitCheck.allowed) {
-      return NextResponse.json({
-        error: `Too many inquiries submitted. Please try again in ${limitCheck.resetSeconds}s.`
-      }, { status: 429 });
+      return NextResponse.json(
+        { error: `Too many inquiries submitted. Please try again in ${limitCheck.resetSeconds}s.` },
+        { status: 429 }
+      );
     }
 
-    const data = await req.json();
-    const { propertyId, name, email, phone, preferredDate, message } = data;
+    const { data, errorResponse } = await safeJson(req);
+    if (errorResponse) return errorResponse;
 
-    const cleanName = sanitizeString(name, 100);
-    const cleanEmail = sanitizeString(email, 100);
-    const cleanPhone = sanitizeString(phone, 30);
-    const cleanMessage = sanitizeString(message, 1000);
-    const cleanPreferredDate = sanitizeString(preferredDate, 50);
+    const propertyId = cleanStr(data.propertyId, 120);
+    const cleanName = cleanStr(data.name, 100);
+    const cleanEmail = cleanStr(data.email, 100);
+    const cleanPhone = cleanStr(data.phone, 30);
+    const cleanMessage = cleanStr(data.message, 1000);
+    const cleanPreferredDate = cleanStr(data.preferredDate, 50);
+
+    if (!propertyId) {
+      return NextResponse.json({ error: 'A valid property reference is required.' }, { status: 400 });
+    }
 
     if (!cleanName || (!cleanEmail && !cleanPhone)) {
       return NextResponse.json({ error: 'Name and either email or phone number are required.' }, { status: 400 });
     }
 
     const db = await getDb();
-    // Find property to identify target agency
-    const prop = db.properties.find(p => p.id === propertyId || p.publicToken === propertyId);
-    const agencyId = prop ? prop.agencyId : (db.agencies[0]?.id || 'ag_default');
+    const prop = db.properties.find(p => p.publicToken === propertyId || (!p.publicToken && p.id === propertyId));
+    if (!prop) {
+      return NextResponse.json({ error: 'Property not found.' }, { status: 404 });
+    }
+
+    if (prop.privacyMode === 'Private') {
+      return NextResponse.json({ error: 'Inquiries are closed for this private listing.' }, { status: 403 });
+    }
+
+    const agency = (db.agencies || []).find(a => a.id === prop.agencyId);
+    const advisorFallback = prop.agentName || agency?.ownerName || agency?.name || 'Assigned Advisor';
+    const agencyId = prop.agencyId;
     const now = new Date().toISOString();
 
-    // 1. Create a new qualified Lead in the CRM
     const newLeadId = generateSecureId('lead_');
     const newLead = {
       id: newLeadId,
       agencyId,
       name: cleanName,
-      email: cleanEmail || 'inquiry@lead.com',
+      email: cleanEmail || '',
       phone: cleanPhone || 'Unspecified',
-      status: 'New',
+      status: 'New Inbound',
       source: 'Public Property Page',
       leadType: 'Buyer',
-      requirement: prop ? `${prop.title} (${prop.location})` : 'General Property Inquiry',
-      budget: prop ? `$${prop.price.toLocaleString()}` : '$1,000,000+',
+      requirement: `${prop.title}${prop.location ? ` (${prop.location})` : ''}`,
+      budget: prop.price ? formatINR(prop.price) : undefined,
       priority: 'High',
-      assignedTo: prop?.agentName || 'Aditya Rai',
+      assignedTo: advisorFallback,
       notes: cleanMessage ? `Client Message: "${cleanMessage}"` : 'Inquiry submitted via public property webpage.',
-      createdAt: now
+      createdAt: now,
     };
 
     db.leads = db.leads || [];
@@ -61,47 +77,44 @@ export async function POST(req: Request) {
       entityTitle: newLead.name,
       action: 'CREATED',
       title: 'Public inquiry submitted',
-      description: prop ? `Inquired about "${prop.title}"` : 'General property inquiry submitted',
+      description: `Inquired about "${prop.title}"`,
       actorName: cleanName,
       source: 'Public Link',
     });
 
-    if (prop) {
-      appendHistoryEvent(db, {
-        agencyId,
-        entityType: 'Property',
-        entityId: prop.id,
-        entityTitle: prop.title,
-        action: 'NOTE_ADDED',
-        title: `Public inquiry from ${cleanName}`,
-        description: cleanMessage || `Requested details${cleanPreferredDate ? ` & tour on ${cleanPreferredDate}` : ''}`,
-        actorName: cleanName,
-        source: 'Public Link',
-      });
-    }
+    appendHistoryEvent(db, {
+      agencyId,
+      entityType: 'Property',
+      entityId: prop.id,
+      entityTitle: prop.title,
+      action: 'NOTE_ADDED',
+      title: `Public inquiry from ${cleanName}`,
+      description: cleanMessage || `Requested details${cleanPreferredDate ? ` & tour on ${cleanPreferredDate}` : ''}`,
+      actorName: cleanName,
+      source: 'Public Link',
+    });
 
-    // 2. If client specified a tour date, schedule a Site Visit
     if (cleanPreferredDate) {
       const visitId = generateSecureId('vis_');
       db.siteVisits = db.siteVisits || [];
       db.siteVisits.unshift({
         id: visitId,
         agencyId,
-        property: prop ? prop.title : 'Property Showcase',
-        propertyId: prop?.id,
+        property: prop.title,
+        propertyId: prop.id,
         client: cleanName,
         date: cleanPreferredDate,
         timeSlot: '11:00 AM',
-        accompaniedBy: prop?.agentName || 'Aditya Rai',
+        accompaniedBy: advisorFallback,
         status: 'Scheduled',
         notes: `Online tour booking from public webpage. Phone: ${cleanPhone || 'N/A'}. Notes: ${cleanMessage || 'None'}.`,
-        createdAt: now
+        createdAt: now,
       });
       appendHistoryEvent(db, {
         agencyId,
         entityType: 'SiteVisit',
         entityId: visitId,
-        entityTitle: `${cleanName} — ${prop ? prop.title : 'Property Showcase'}`,
+        entityTitle: `${cleanName} — ${prop.title}`,
         action: 'CREATED',
         title: 'Online tour scheduled via public page',
         description: `Preferred date: ${cleanPreferredDate} at 11:00 AM`,
@@ -110,7 +123,6 @@ export async function POST(req: Request) {
       });
     }
 
-    // 3. Log activity in communication timeline
     db.activities = db.activities || [];
     db.activities.unshift({
       id: generateSecureId('act_'),
@@ -119,32 +131,31 @@ export async function POST(req: Request) {
       type: cleanPreferredDate ? 'Site Visit' : 'WhatsApp',
       relatedEntity: 'Lead',
       relatedId: newLeadId,
-      summary: `Inquiry received from ${cleanName} for ${prop ? prop.title : 'Property'}`,
-      details: `Client email: ${cleanEmail || 'N/A'}, phone: ${cleanPhone || 'N/A'}.${cleanPreferredDate ? ` Requested tour on ${cleanPreferredDate}.` : ''} Message: ${cleanMessage || 'No additional note.'}`,
-      createdAt: now
+      summary: `Inquiry received from ${cleanName} for ${prop.title}`,
+      details: `Client email: ${cleanEmail || 'N/A'}, phone: ${cleanPhone || 'N/A'}.${cleanPreferredDate ? ` Requested tour on ${cleanPreferredDate}.` : ''}`,
+      createdAt: now,
     });
 
-    // 4. Create in-app agency notification
     db.notifications = db.notifications || [];
     db.notifications.unshift({
       id: generateSecureId('notif_'),
       agencyId,
       userId: 'all',
-      title: '🚨 New Property Inquiry & Lead Captured',
-      message: `${cleanName} just submitted an inquiry for "${prop ? prop.title : 'Luxury Property'}". Lead automatically added to CRM pipeline.`,
+      title: 'New Property Inquiry Received',
+      message: `${cleanName} submitted an inquiry for "${prop.title}".`,
       type: 'lead',
       read: false,
-      createdAt: now
+      createdAt: now,
     });
 
     await saveDb(db);
 
     return NextResponse.json({
       success: true,
-      message: 'Thank you! Your private showing request has been received. Our dedicated property advisor will contact you shortly.'
+      message: 'Thank you! Your showing request has been received. Our advisor will contact you shortly.',
     });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: 'Failed to process inquiry: ' + errorMsg }, { status: 500 });
+  } catch (err) {
+    console.error('Error in public enquiry API:', err);
+    return NextResponse.json({ error: 'Failed to process inquiry.' }, { status: 500 });
   }
 }

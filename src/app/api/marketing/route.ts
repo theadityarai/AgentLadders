@@ -1,68 +1,55 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  const campaigns = (db.marketingCampaigns || []).filter(m => m.agencyId === user.agencyId);
+  const campaigns = (ctx.db.marketingCampaigns || []).filter(m => m.agencyId === ctx.agencyId);
   return NextResponse.json({ campaigns });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to launch marketing campaigns.' }, { status: 403 });
-  }
-
-  const data = await req.json();
   const newCampaign = {
     id: generateSecureId('mkt_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name || 'New Marketing Campaign', 150),
-    platform: sanitizeString(data.platform || 'Property Finder', 80),
-    status: sanitizeString(data.status || 'Active', 50),
+    agencyId: ctx.agencyId,
+    name: cleanStr(data.name, 150) || 'New Marketing Campaign',
+    platform: cleanStr(data.platform, 80) || 'Property Portal',
+    status: cleanStr(data.status, 50) || 'Active',
     budget: Math.max(0, Number(data.budget) || 1000),
     spend: Math.max(0, Number(data.spend) || 0),
     leadsGenerated: Math.max(0, Number(data.leadsGenerated) || 0),
     dealsClosed: Math.max(0, Number(data.dealsClosed) || 0),
-    utmSource: sanitizeString(data.utmSource || generateSecureId('campaign_', 4), 100),
-    startDate: sanitizeString(data.startDate || new Date().toISOString().split('T')[0], 50),
-    createdAt: new Date().toISOString()
+    utmSource: cleanStr(data.utmSource, 100) || generateSecureId('campaign_', 4),
+    startDate: cleanStr(data.startDate, 50) || new Date().toISOString().split('T')[0],
+    createdAt: new Date().toISOString(),
   };
 
-  db.marketingCampaigns = db.marketingCampaigns || [];
-  db.marketingCampaigns.unshift(newCampaign as any);
+  ctx.db.marketingCampaigns = ctx.db.marketingCampaigns || [];
+  ctx.db.marketingCampaigns.unshift(newCampaign as any);
 
-  // Add audit log
-  db.auditLogs = db.auditLogs || [];
-  db.auditLogs.unshift({
+  ctx.db.auditLogs = ctx.db.auditLogs || [];
+  ctx.db.auditLogs.unshift({
     id: generateSecureId('aud_'),
-    agencyId: user.agencyId,
-    userId: user.id,
-    userName: user.name || 'Agent',
+    agencyId: ctx.agencyId,
+    userId: ctx.user.id,
+    userName: ctx.user.name || 'Agent',
     action: 'CREATE',
     entity: 'MarketingCampaign',
     entityId: newCampaign.id,
     details: `Created campaign "${newCampaign.name}" on ${newCampaign.platform}`,
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
   });
 
-  await saveDb(db);
+  await saveDb(ctx.db);
   return NextResponse.json({ success: true, campaign: newCampaign });
 }
 

@@ -1,129 +1,108 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if ((db.owners || []).filter(o => o.agencyId === user.agencyId).length === 0) {
-    generateDummyDataForAgency(user.agencyId, db);
+  if ((ctx.db.owners || []).filter(o => o.agencyId === ctx.agencyId).length === 0) {
+    generateDummyDataForAgency(ctx.agencyId, ctx.db);
   }
 
-  const agencyOwners = (db.owners || []).filter(o => o.agencyId === user.agencyId);
+  const agencyOwners = (ctx.db.owners || []).filter(o => o.agencyId === ctx.agencyId);
   return NextResponse.json({ owners: agencyOwners });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to add property owners.' }, { status: 403 });
-  }
-
-  const data = await req.json();
-
-  if (!data.name || !data.name.trim()) {
+  const cleanName = cleanStr(data.name, 100);
+  if (!cleanName) {
     return NextResponse.json({ error: 'Owner / landlord name is required.' }, { status: 400 });
   }
-  const cleanPhone = (data.phone || '').replace(/\D/g, '').slice(-10);
-  if (!cleanPhone || cleanPhone.length !== 10) {
+  const phoneRaw = cleanStr(data.phone, 30);
+  const cleanPhone = phoneRaw.replace(/\D/g, '').slice(-10);
+  if (!phoneRaw || cleanPhone.length !== 10) {
     return NextResponse.json({ error: 'A valid 10-digit mobile number is required.' }, { status: 400 });
   }
 
   const newOwner = {
-    ...data,
     id: generateSecureId('owner_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name.trim(), 100),
-    email: sanitizeString(data.email || '', 100),
-    phone: sanitizeString(data.phone || '', 30),
-    propertiesCount: parseInt(data.propertiesCount) || 1,
-    ownerType: sanitizeString(data.ownerType || 'Individual Owner', 50),
-    ownershipShare: sanitizeString(data.ownershipShare || '100%', 20),
-    primaryProperty: sanitizeString(data.primaryProperty || '', 200),
-    taxId: sanitizeString(data.taxId || '', 50),
-    notes: sanitizeString(data.notes || '', 1000),
-    createdAt: new Date().toISOString()
+    agencyId: ctx.agencyId,
+    name: cleanName,
+    email: cleanStr(data.email, 100),
+    phone: phoneRaw,
+    propertiesCount: Math.max(1, parseInt(String(data.propertiesCount ?? ''), 10) || 1),
+    ownerType: cleanStr(data.ownerType, 50) || 'Individual Owner',
+    ownershipShare: cleanStr(data.ownershipShare, 20) || '100%',
+    primaryProperty: cleanStr(data.primaryProperty, 200),
+    taxId: cleanStr(data.taxId, 50),
+    notes: cleanStr(data.notes, 1000),
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.owners) db.owners = [];
-  db.owners.push(newOwner);
-  await saveDb(db);
+  if (!ctx.db.owners) ctx.db.owners = [];
+  ctx.db.owners.push(newOwner as any);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, owner: newOwner });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to modify property owners.' }, { status: 403 });
+  if (typeof data.id !== 'string' || !data.id) {
+    return NextResponse.json({ error: 'Missing owner id' }, { status: 400 });
   }
 
-  const data = await req.json();
-  if (!data.id) return NextResponse.json({ error: 'Missing owner id' }, { status: 400 });
-
-  if (!db.owners) db.owners = [];
-  const index = db.owners.findIndex(o => o.id === data.id && o.agencyId === user.agencyId);
+  if (!ctx.db.owners) ctx.db.owners = [];
+  const index = ctx.db.owners.findIndex(o => o.id === data.id && o.agencyId === ctx.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Owner not found' }, { status: 404 });
 
+  const existing = ctx.db.owners[index] as any;
   const updatedOwner = {
-    ...db.owners[index],
-    ...data,
-    id: db.owners[index].id, // IMMUTABLE
-    agencyId: db.owners[index].agencyId, // IMMUTABLE: tenant isolation
-    name: data.name !== undefined ? sanitizeString(data.name, 100) : db.owners[index].name,
-    email: data.email !== undefined ? sanitizeString(data.email, 100) : db.owners[index].email,
-    phone: data.phone !== undefined ? sanitizeString(data.phone, 30) : db.owners[index].phone,
-    notes: data.notes !== undefined ? sanitizeString(data.notes, 1000) : db.owners[index].notes,
-    propertiesCount: data.propertiesCount !== undefined ? parseInt(data.propertiesCount) || 1 : db.owners[index].propertiesCount,
-    updatedAt: new Date().toISOString()
+    ...existing,
+    id: existing.id,
+    agencyId: existing.agencyId,
+    name: data.name !== undefined ? cleanStr(data.name, 100) || existing.name : existing.name,
+    email: data.email !== undefined ? cleanStr(data.email, 100) : existing.email,
+    phone: data.phone !== undefined ? cleanStr(data.phone, 30) : existing.phone,
+    ownerType: data.ownerType !== undefined ? cleanStr(data.ownerType, 50) : existing.ownerType,
+    ownershipShare: data.ownershipShare !== undefined ? cleanStr(data.ownershipShare, 20) : existing.ownershipShare,
+    primaryProperty: data.primaryProperty !== undefined ? cleanStr(data.primaryProperty, 200) : existing.primaryProperty,
+    taxId: data.taxId !== undefined ? cleanStr(data.taxId, 50) : existing.taxId,
+    notes: data.notes !== undefined ? cleanStr(data.notes, 1000) : existing.notes,
+    propertiesCount: data.propertiesCount !== undefined ? Math.max(1, parseInt(String(data.propertiesCount), 10) || 1) : existing.propertiesCount,
+    updatedAt: new Date().toISOString(),
   };
 
-  db.owners[index] = updatedOwner;
-  await saveDb(db);
+  ctx.db.owners[index] = updatedOwner;
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, owner: updatedOwner });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete property owners.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing owner id' }, { status: 400 });
 
-  if (db.owners) {
-    db.owners = db.owners.filter(o => !(o.id === id && o.agencyId === user.agencyId));
-    await saveDb(db);
+  if (ctx.db.owners) {
+    ctx.db.owners = ctx.db.owners.filter(o => !(o.id === id && o.agencyId === ctx.agencyId));
+    await saveDb(ctx.db);
   }
 
   return NextResponse.json({ success: true });

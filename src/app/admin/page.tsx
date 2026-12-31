@@ -7,6 +7,8 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { isValid10DigitPhone } from '@/lib/phone-validation';
+import { validatePasswordComplexity } from '@/lib/password-rules';
+import { PasswordRequirements } from '@/components/ui/PasswordRequirements';
 import { formatINR } from '@/lib/formatters';
 import { CopyIcon, EditIcon, TrashIcon } from '@/components/icons/NavIcons';
 
@@ -106,6 +108,7 @@ export default function SuperAdminPage() {
     ownerEmail: '',
     ownerPhone: '',
     ownerPassword: '',
+    confirmOwnerPassword: '',
     plan: 'Professional',
     status: 'Active',
     country: 'India',
@@ -187,6 +190,7 @@ export default function SuperAdminPage() {
       ownerEmail: '',
       ownerPhone: '',
       ownerPassword: '',
+      confirmOwnerPassword: '',
       plan: 'Professional',
       status: 'Active',
       country: 'India',
@@ -201,6 +205,17 @@ export default function SuperAdminPage() {
     if (!isValid10DigitPhone(formData.ownerPhone)) {
       showToast('Please enter a valid 10-digit official WhatsApp number for the agency', 'error');
       return;
+    }
+    if (onboardMode === 'full_setup') {
+      const passCheck = validatePasswordComplexity(formData.ownerPassword);
+      if (!passCheck.valid) {
+        showToast(passCheck.reason || 'Owner password does not meet security requirements', 'error');
+        return;
+      }
+      if (formData.ownerPassword !== (formData as any).confirmOwnerPassword) {
+        showToast('Owner Password and Confirm Password do not match', 'error');
+        return;
+      }
     }
     setIsSubmitting(true);
     try {
@@ -1313,7 +1328,7 @@ export default function SuperAdminPage() {
                     </div>
                   )}
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div className="responsive-grid-2" style={{ gap: 14 }}>
                     <div>
                       <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
                         Owner Full Name *
@@ -1341,7 +1356,7 @@ export default function SuperAdminPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <div className="responsive-grid-2" style={{ gap: 14 }}>
                     <div>
                       <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
                         Agency Official WhatsApp Number *
@@ -1378,14 +1393,33 @@ export default function SuperAdminPage() {
                         </label>
                         <input
                           required
+                          type="password"
                           value={formData.ownerPassword}
                           onChange={e => setFormData({ ...formData, ownerPassword: e.target.value })}
-                          placeholder="e.g. ApexSecure2026!"
-                          style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13.5, outline: 'none' }}
+                          placeholder="e.g. ApexSecure@2026"
+                          style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13.5, outline: 'none', boxSizing: 'border-box' }}
                         />
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+                          Confirm Owner Password *
+                        </label>
+                        <input
+                          required
+                          type="password"
+                          value={(formData as any).confirmOwnerPassword || ''}
+                          onChange={e => setFormData({ ...formData, confirmOwnerPassword: e.target.value } as any)}
+                          placeholder="Re-enter owner password"
+                          style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13.5, outline: 'none', boxSizing: 'border-box' }}
+                        />
+                        <PasswordRequirements
+                          password={formData.ownerPassword}
+                          confirmPassword={(formData as any).confirmOwnerPassword || ''}
+                        />
+                      </div>
+
+                      <div className="responsive-grid-2" style={{ gap: 14 }}>
                         <div>
                           <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
                             Initial Tenant Status
@@ -1470,8 +1504,8 @@ export default function SuperAdminPage() {
 
       {/* ── MODAL: EDIT AGENCY DETAILS ── */}
       {editingAgency && (
-        <div onClick={() => setEditingAgency(null)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: '520px', backgroundColor: '#ffffff', borderRadius: 16, overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', border: '1px solid #e2e8f0' }}>
+        <div onClick={() => setEditingAgency(null)} className="responsive-modal-overlay" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} className="responsive-modal" style={{ width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#ffffff', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', border: '1px solid #e2e8f0' }}>
             <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: '#0f172a' }}>
@@ -1495,7 +1529,7 @@ export default function SuperAdminPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div className="responsive-grid-2" style={{ gap: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>Owner Name</label>
                   <input
@@ -1515,7 +1549,7 @@ export default function SuperAdminPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <div className="responsive-grid-2" style={{ gap: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
                     Access Status *

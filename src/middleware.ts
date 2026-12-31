@@ -1,20 +1,15 @@
 import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
-import { getSessionCookieName, shouldUseSecureCookies } from '@/lib/auth-cookie';
-
-const FALLBACK_SECRET = 'agentladders-secret-production-key-998877665544332211';
+import { getAuthSecret, getSessionCookieName, shouldUseSecureCookies } from '@/lib/auth-cookie';
 
 export default withAuth(
   function middleware(req) {
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
-    // Super Admin privilege check for /admin routes
-    if (pathname.startsWith('/admin')) {
-      const isSuperAdmin =
-        token?.role === 'SUPER_ADMIN' ||
-        token?.email === 'aditya@agentladders.com' ||
-        token?.email === 'admin@agentladders.com';
+    // Super Admin privilege check for /admin and /super-admin routes
+    if (pathname.startsWith('/admin') || pathname.startsWith('/super-admin')) {
+      const isSuperAdmin = String(token?.role || '').toUpperCase() === 'SUPER_ADMIN';
 
       if (!isSuperAdmin) {
         const url = req.nextUrl.clone();
@@ -40,7 +35,7 @@ export default withAuth(
     return response;
   },
   {
-    secret: process.env.NEXTAUTH_SECRET || FALLBACK_SECRET,
+    secret: getAuthSecret(),
     cookies: {
       sessionToken: {
         name: getSessionCookieName(),
@@ -49,7 +44,7 @@ export default withAuth(
     callbacks: {
       authorized: ({ token, req }) => {
         const pathname = req.nextUrl.pathname;
-        if (pathname.startsWith('/dashboard') || pathname.startsWith('/admin')) {
+        if (pathname.startsWith('/dashboard') || pathname.startsWith('/admin') || pathname.startsWith('/super-admin')) {
           return !!token;
         }
         return true;
@@ -62,5 +57,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/admin/:path*'],
+  matcher: ['/dashboard/:path*', '/admin/:path*', '/super-admin/:path*'],
 };

@@ -1,28 +1,43 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, seedAgencyData } from '@/lib/db';
+import { getDb, saveDb } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { DEFAULT_BHK_OPTIONS, DEFAULT_PROPERTY_TYPES, DEFAULT_LEAD_SOURCES } from '@/lib/formatters';
 import { isValidEmail, isValidPassword, sanitizeString, normalizeEmail, generateSecureId } from '@/lib/sanitize';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { cleanStr, safeJson } from '@/lib/api-auth';
 
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
-    const limitCheck = checkRateLimit(`register_${ip}`, { limit: 5, windowMs: 60 * 60 * 1000 });
+    const limitCheck = checkRateLimit(`register_${ip}`, { limit: 30, windowMs: 5 * 60 * 1000 });
     if (!limitCheck.allowed) {
-      return NextResponse.json({
-        error: `Too many registration attempts from this network. Please try again in ${limitCheck.resetSeconds}s.`
-      }, { status: 429 });
+      const mins = Math.max(1, Math.ceil(limitCheck.resetSeconds / 60));
+      return NextResponse.json(
+        { error: `Too many registration attempts from this network. Please wait about ${mins} minute(s) and try again.` },
+        { status: 429 }
+      );
     }
 
-    const { agency, name, email, phone, password, country, currency } = await req.json();
+    const { data: body, errorResponse } = await safeJson(req);
+    if (errorResponse) return errorResponse;
 
-    if (!email || !password || !agency) {
+    const { agency, name, email, phone, password, country, currency, plan } = body;
+    const planMap: Record<string, string> = {
+      starter: 'Starter',
+      pro: 'Pro Agency',
+      'pro agency': 'Pro Agency',
+      enterprise: 'Enterprise',
+      professional: 'Professional',
+    };
+    const normalizedPlan = planMap[cleanStr(plan, 40).toLowerCase()] || 'Pro Agency';
+
+    if (typeof email !== 'string' || typeof password !== 'string' || typeof agency !== 'string' || !email || !password || !agency) {
       return NextResponse.json({ error: 'Agency name, email, and password are required' }, { status: 400 });
     }
 
-    const digitsOnly = (phone || '').replace(/\D/g, '');
-    if (!phone || digitsOnly.length < 10) {
+    const cleanPhoneRaw = cleanStr(phone, 25);
+    const digitsOnly = cleanPhoneRaw.replace(/\D/g, '');
+    if (!cleanPhoneRaw || digitsOnly.length < 10) {
       return NextResponse.json({ error: 'Official Agency WhatsApp phone number is required (minimum 10 digits)' }, { status: 400 });
     }
 
@@ -37,12 +52,13 @@ export async function POST(req: Request) {
     }
 
     const cleanAgency = sanitizeString(agency, 120);
-    const cleanName = sanitizeString(name || 'Agency Owner', 120);
-    const cleanPhone = sanitizeString(phone || '', 25);
+    const cleanName = cleanStr(name, 120) || 'Agency Owner';
+    const cleanCountry = cleanStr(country, 60) || 'India';
+    const cleanCurrency = cleanStr(currency, 10) || 'INR';
 
     const db = await getDb();
     const existingUser = db.users.find(u => u.email.toLowerCase() === cleanEmail);
-    
+
     if (existingUser) {
       return NextResponse.json({ error: 'An account with this email already exists' }, { status: 400 });
     }
@@ -54,13 +70,13 @@ export async function POST(req: Request) {
     db.agencies.push({
       id: agencyId,
       name: cleanAgency,
-      country: country || 'India',
-      currency: currency || 'INR',
-      phone: cleanPhone,
-      whatsapp: cleanPhone,
+      country: cleanCountry,
+      currency: cleanCurrency,
+      phone: cleanPhoneRaw,
+      whatsapp: cleanPhoneRaw,
       ownerName: cleanName,
       ownerEmail: cleanEmail,
-      plan: 'Professional',
+      plan: normalizedPlan,
       bhkOptions: DEFAULT_BHK_OPTIONS,
       propertyTypes: DEFAULT_PROPERTY_TYPES,
       leadSources: DEFAULT_LEAD_SOURCES,
@@ -71,6 +87,7 @@ export async function POST(req: Request) {
         'Task reminder': { inApp: true, email: false },
         'Site visit reminder': { inApp: true, email: true },
       },
+      dummyDataSeeded: true,
       createdAt: new Date().toISOString(),
     });
 
@@ -78,18 +95,18 @@ export async function POST(req: Request) {
       id: userId,
       name: cleanName,
       email: cleanEmail,
-      phone: cleanPhone,
+      phone: cleanPhoneRaw,
       password: hashedPassword,
       passwordHash: hashedPassword,
       role: 'OWNER',
       agencyId,
     });
 
-    // Add a welcome notification
     db.notifications.push({
       id: generateSecureId('notif_'),
+      agencyId,
       title: 'Welcome to AgentLadders',
-      message: 'Your agency account has been created successfully.',
+      message: 'Your agency workspace has been created successfully.',
       type: 'info',
       read: false,
       userId,
@@ -98,11 +115,9 @@ export async function POST(req: Request) {
 
     await saveDb(db);
 
-    // Automatically seed full suite of real estate data for new agency
-    await seedAgencyData(agencyId);
-
     return NextResponse.json({ success: true, agencyId });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('Error in register API:', error);
+    return NextResponse.json({ error: 'Internal server error during registration.' }, { status: 500 });
   }
 }

@@ -185,11 +185,11 @@ export default function PrivacyPolicyPage() {
       </section>
 
       {/* ── MAIN CONTENT CONTAINER WITH TOC SIDEBAR ── */}
-      <main style={{ maxWidth: '1240px', margin: '0 auto', padding: '40px 24px 80px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 40, alignItems: 'start' }}>
+      <main className="mobile-px-4" style={{ maxWidth: '1240px', margin: '0 auto', padding: '40px 24px 80px' }}>
+        <div className="mobile-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 280px', gap: 40, alignItems: 'start' }}>
           
           {/* Main Legal Clauses Content */}
-          <article style={{
+          <article className="mobile-p-4" style={{
             backgroundColor: '#ffffff',
             borderRadius: 14,
             border: '1px solid #e2e8f0',

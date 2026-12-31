@@ -730,6 +730,7 @@ export default function LeadsPage() {
   const [deletingLead, setDeletingLead] = useState<Lead | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [forceDuplicate, setForceDuplicate] = useState(false);
 
   // Toast feedback state
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -763,6 +764,16 @@ export default function LeadsPage() {
     properties: [] as string[],
     notes: ''
   });
+
+  const duplicateLeadMatch = useMemo(() => {
+    const typedDigits = extract10DigitPhone(formData.phone);
+    if (typedDigits.length !== 10) return null;
+    return data.find(
+      l =>
+        l.id !== editingLead?.id &&
+        extract10DigitPhone(l.phone || '') === typedDigits
+    ) || null;
+  }, [data, formData.phone, editingLead]);
 
   const loadData = () => {
     Promise.all([
@@ -958,6 +969,7 @@ export default function LeadsPage() {
       const payload = {
         ...(editingLead ? { id: editingLead.id } : {}),
         ...formData,
+        forceDuplicate,
         inquiredProperty: primaryProperty,
         properties: formData.properties,
         budgetMax: formData.budgetMax ? Number(formData.budgetMax) : undefined,
@@ -970,6 +982,7 @@ export default function LeadsPage() {
         body: JSON.stringify(payload)
       });
       if (res.ok) {
+        setForceDuplicate(false);
         setShowModal(false);
         setEditingLead(null);
         loadData();
@@ -1546,11 +1559,60 @@ export default function LeadsPage() {
                   <PhoneInput
                     required
                     value={formData.phone}
-                    onChange={(full) => setFormData({ ...formData, phone: full })}
+                    onChange={(full) => {
+                      setForceDuplicate(false);
+                      setFormData({ ...formData, phone: full });
+                    }}
                     placeholder="98200 45678"
                   />
                 </div>
               </div>
+
+              {duplicateLeadMatch && (
+                <div style={{
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  backgroundColor: '#fffbeb',
+                  border: '1px solid #fcd34d',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ fontSize: 12.5, color: '#92400e', fontWeight: 600 }}>
+                    ⚠️ Existing inquiry found: <strong>{duplicateLeadMatch.name}</strong> ({duplicateLeadMatch.status}) uses this mobile number.
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(duplicateLeadMatch)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: 6,
+                        border: '1px solid #d97706',
+                        backgroundColor: '#ffffff',
+                        color: '#b45309',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Open Existing
+                    </button>
+                    {!editingLead && (
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#78350f', fontWeight: 600, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={forceDuplicate}
+                          onChange={e => setForceDuplicate(e.target.checked)}
+                        />
+                        Save as separate entry
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="responsive-grid-2">
                 <div>

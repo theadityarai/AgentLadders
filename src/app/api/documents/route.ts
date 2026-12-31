@@ -1,117 +1,110 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, archiveDeletedRecord } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { canMutateCRMRecords } from '@/lib/rbac';
+import { saveDb, archiveDeletedRecord } from '@/lib/db';
 import { sanitizeString, isValidUploadedMime, generateSecureId } from '@/lib/sanitize';
 import { trackEntityCreate, trackEntityUpdate } from '@/lib/history';
+import { cleanStr, requireAuth, safeJson, sanitizeMediaUrl } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  const agencyDocs = (db.documents || [])
-    .filter(d => d.agencyId === user.agencyId)
+  const agencyDocs = (ctx.db.documents || [])
+    .filter(d => d.agencyId === ctx.agencyId)
     .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
   return NextResponse.json({ documents: agencyDocs });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to upload documents.' }, { status: 403 });
-  }
-
-  const data = await req.json();
-
-  // Guard against oversized payload attacks
-  const rawFileData = typeof data.fileData === 'string' ? data.fileData : '';
+  const rawFileData = typeof data.fileData === 'string' ? data.fileData.trim() : '';
   if (rawFileData.length > 5 * 1024 * 1024) {
     return NextResponse.json({ error: 'Payload too large (max 5MB)' }, { status: 413 });
   }
 
-  // Reject malicious or unsafe executable/script file uploads
-  if (rawFileData && rawFileData.startsWith('data:') && !isValidUploadedMime(rawFileData)) {
-    return NextResponse.json({ 
-      error: 'Unsupported or unsafe file format. Allowed formats: PDF, Images (PNG, JPG, WEBP), Word documents, Excel sheets, CSV, and Text files.' 
-    }, { status: 400 });
+  let validatedFileData = '';
+  if (rawFileData) {
+    if (rawFileData.startsWith('data:')) {
+      if (!isValidUploadedMime(rawFileData)) {
+        return NextResponse.json(
+          { error: 'Unsupported or unsafe file format. Allowed formats: PDF, Images, Word, Excel, CSV, Text.' },
+          { status: 400 }
+        );
+      }
+      validatedFileData = rawFileData;
+    } else {
+      const safeExternal = sanitizeMediaUrl(rawFileData, false);
+      if (!safeExternal) {
+        return NextResponse.json({ error: 'Invalid or unsafe file reference.' }, { status: 400 });
+      }
+      validatedFileData = safeExternal;
+    }
   }
 
   const newDoc = {
     id: generateSecureId('doc_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name || 'Document.pdf', 150),
-    type: sanitizeString(data.type || 'PDF', 50),
-    category: sanitizeString(data.category || 'General', 50),
-    size: sanitizeString(data.size || '1.2 MB', 30),
-    fileData: rawFileData,
-    uploadedBy: sanitizeString(user.name || 'Agent', 100),
-    relatedTo: data.relatedTo ? sanitizeString(data.relatedTo, 500) : undefined,
-    description: data.description ? sanitizeString(data.description, 1000) : undefined,
-    createdAt: new Date().toISOString()
+    publicToken: generateSecureId('docpub_', 12),
+    isPublic: Boolean(data.isPublic === true),
+    agencyId: ctx.agencyId,
+    name: cleanStr(data.name, 150) || 'Document.pdf',
+    type: cleanStr(data.type, 50) || 'PDF',
+    category: cleanStr(data.category, 50) || 'General',
+    size: cleanStr(data.size, 30) || '1.2 MB',
+    fileData: validatedFileData,
+    uploadedBy: sanitizeString(ctx.user.name || 'Agent', 100),
+    relatedTo: data.relatedTo ? cleanStr(data.relatedTo, 500) : undefined,
+    description: data.description ? cleanStr(data.description, 1000) : undefined,
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.documents) db.documents = [];
-  db.documents.unshift(newDoc);
+  if (!ctx.db.documents) ctx.db.documents = [];
+  ctx.db.documents.unshift(newDoc);
   trackEntityCreate(
-    db,
-    user,
+    ctx.db,
+    ctx.user,
     'Document',
     newDoc.id,
     newDoc.name,
     `Uploaded ${newDoc.type} (${newDoc.size}) under "${newDoc.category}"${newDoc.relatedTo ? ` linked to ${newDoc.relatedTo}` : ''}`
   );
-  await saveDb(db);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, document: newDoc });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete documents.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   let id = searchParams.get('id');
   if (!id) {
-    try {
-      const body = await req.json();
-      id = body.id;
-    } catch {}
+    const parsed = await safeJson(req);
+    if (!parsed.errorResponse && typeof parsed.data.id === 'string') {
+      id = parsed.data.id;
+    }
   }
   if (!id) return NextResponse.json({ error: 'Missing document id' }, { status: 400 });
 
-  if (db.documents) {
-    const deleted = db.documents.find(d => d.id === id && d.agencyId === user.agencyId);
+  if (ctx.db.documents) {
+    const deleted = ctx.db.documents.find(d => d.id === id && d.agencyId === ctx.agencyId);
     if (deleted) {
-      db.documents = db.documents.filter(d => !(d.id === id && d.agencyId === user.agencyId));
-      archiveDeletedRecord(db, {
-        agencyId: user.agencyId,
-        userId: user.id,
-        userName: user.name,
+      ctx.db.documents = ctx.db.documents.filter(d => !(d.id === id && d.agencyId === ctx.agencyId));
+      archiveDeletedRecord(ctx.db, {
+        agencyId: ctx.agencyId,
+        userId: ctx.user.id,
+        userName: ctx.user.name,
         entityType: 'Document',
         originalId: deleted.id,
         name: deleted.name,
-        record: deleted
+        record: deleted,
       });
-      await saveDb(db);
+      await saveDb(ctx.db);
     }
   }
 
@@ -119,40 +112,39 @@ export async function DELETE(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to edit documents.' }, { status: 403 });
+  if (typeof data.id !== 'string' || !data.id) {
+    return NextResponse.json({ error: 'Missing document id' }, { status: 400 });
   }
 
-  const data = await req.json();
-  if (!data.id) return NextResponse.json({ error: 'Missing document id' }, { status: 400 });
-
-  if (!db.documents) db.documents = [];
-  const index = db.documents.findIndex(d => d.id === data.id && d.agencyId === user.agencyId);
+  if (!ctx.db.documents) ctx.db.documents = [];
+  const index = ctx.db.documents.findIndex(d => d.id === data.id && d.agencyId === ctx.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Document not found' }, { status: 404 });
 
-  const existingDoc = db.documents[index];
+  const existingDoc = ctx.db.documents[index] as any;
   const beforeDoc = { ...existingDoc };
+
+  const nextPublicToken = existingDoc.publicToken || generateSecureId('docpub_', 12);
 
   const updatedDoc = {
     ...existingDoc,
-    name: data.name ? sanitizeString(data.name, 150) : existingDoc.name,
-    category: data.category ? sanitizeString(data.category, 50) : existingDoc.category,
-    description: data.description !== undefined ? sanitizeString(data.description || '', 1000) : existingDoc.description,
-    relatedTo: data.relatedTo !== undefined ? sanitizeString(data.relatedTo || '', 500) : existingDoc.relatedTo,
-    updatedAt: new Date().toISOString()
+    name: data.name ? cleanStr(data.name, 150) : existingDoc.name,
+    category: data.category ? cleanStr(data.category, 50) : existingDoc.category,
+    description: data.description !== undefined ? cleanStr(data.description, 1000) : existingDoc.description,
+    relatedTo: data.relatedTo !== undefined ? cleanStr(data.relatedTo, 500) : existingDoc.relatedTo,
+    isPublic: data.isPublic !== undefined ? Boolean(data.isPublic) : existingDoc.isPublic,
+    publicToken: nextPublicToken,
+    updatedAt: new Date().toISOString(),
   };
 
-  db.documents[index] = updatedDoc;
-  trackEntityUpdate(db, user, 'Document', updatedDoc.id, updatedDoc.name, beforeDoc, updatedDoc);
-  await saveDb(db);
+  ctx.db.documents[index] = updatedDoc;
+  trackEntityUpdate(ctx.db, ctx.user, 'Document', updatedDoc.id, updatedDoc.name, beforeDoc, updatedDoc);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, document: updatedDoc });
 }
-

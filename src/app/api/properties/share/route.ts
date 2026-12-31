@@ -1,20 +1,19 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { saveDb } from '@/lib/db';
 import { generateSecureId } from '@/lib/sanitize';
 import { appendHistoryEvent } from '@/lib/history';
+import { cleanStr, getTrustedOrigin, requireAuth, safeJson } from '@/lib/api-auth';
+
+const ALLOWED_PRIVACY_MODES = new Set(['Public', 'Restricted', 'Private']);
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   try {
-    const data = await req.json();
+    const { data, errorResponse: jsonErr } = await safeJson(req);
+    if (jsonErr) return jsonErr;
+
     const {
       propertyId,
       propertyIds,
@@ -25,28 +24,35 @@ export async function POST(req: Request) {
     } = data;
 
     const targetIds: string[] = Array.isArray(propertyIds)
-      ? Array.from(new Set(propertyIds.map((v: unknown) => String(v)).filter(Boolean)))
-      : (propertyId ? [String(propertyId)] : []);
+      ? Array.from(new Set(propertyIds.map((v: unknown) => cleanStr(v, 100)).filter(Boolean)))
+      : propertyId
+      ? [cleanStr(propertyId, 100)].filter(Boolean)
+      : [];
 
-    const matchedLead = leadId
-      ? (db.leads || []).find((l: any) => l.id === leadId && l.agencyId === user.agencyId)
-      : null;
+    const matchedLead =
+      typeof leadId === 'string' && leadId
+        ? (ctx.db.leads || []).find((l: any) => l.id === leadId && l.agencyId === ctx.agencyId)
+        : null;
 
     if (targetIds.length === 0 && !matchedLead) {
       return NextResponse.json({ error: 'Property not found' }, { status: 404 });
     }
 
     const now = new Date().toISOString();
-    const host = req.headers.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const resolvedChannel = channel || 'WhatsApp';
+    const origin = getTrustedOrigin();
+    const resolvedChannel = cleanStr(channel, 40) || 'WhatsApp';
+    const cleanClientName = cleanStr(clientName, 120);
+    const validPrivacyMode =
+      typeof privacyMode === 'string' && ALLOWED_PRIVACY_MODES.has(privacyMode)
+        ? (privacyMode as 'Public' | 'Restricted' | 'Private')
+        : undefined;
 
-    db.sharedLinks = db.sharedLinks || [];
-    db.activities = db.activities || [];
-    db.auditLogs = db.auditLogs || [];
+    ctx.db.sharedLinks = ctx.db.sharedLinks || [];
+    ctx.db.activities = ctx.db.activities || [];
+    ctx.db.auditLogs = ctx.db.auditLogs || [];
 
     const matchedProps = targetIds
-      .map(id => (db.properties || []).find(p => p.id === id && p.agencyId === user.agencyId))
+      .map(id => (ctx.db.properties || []).find(p => p.id === id && p.agencyId === ctx.agencyId))
       .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
     if (targetIds.length > 0 && matchedProps.length === 0) {
@@ -62,12 +68,12 @@ export async function POST(req: Request) {
       if (!prop.publicToken) {
         prop.publicToken = generateSecureId('tok_', 12);
       }
-      if (privacyMode) {
-        prop.privacyMode = privacyMode;
+      if (validPrivacyMode) {
+        prop.privacyMode = validPrivacyMode;
       }
       prop.sharesCount = (prop.sharesCount || 0) + 1;
 
-      const publicUrl = `${protocol}://${host}/p/${prop.publicToken || prop.id}`;
+      const publicUrl = `${origin}/p/${prop.publicToken || prop.id}`;
       if (!firstUrl) {
         firstUrl = publicUrl;
         firstToken = prop.publicToken || '';
@@ -75,54 +81,54 @@ export async function POST(req: Request) {
         firstSharesCount = prop.sharesCount;
       }
 
-      const recipientSuffix = clientName ? ` to ${clientName}` : '';
+      const recipientSuffix = cleanClientName ? ` to ${cleanClientName}` : '';
 
-      db.sharedLinks.unshift({
+      ctx.db.sharedLinks.unshift({
         id: generateSecureId('sh_'),
-        agencyId: user.agencyId,
+        agencyId: ctx.agencyId,
         propertyId: prop.id,
         propertyTitle: prop.title,
-        channel: resolvedChannel,
+        channel: resolvedChannel as any,
         publicUrl,
-        sharedBy: user.name || 'Agent',
+        sharedBy: ctx.user.name || 'Agent',
         privacyMode: prop.privacyMode || 'Public',
-        createdAt: now
+        createdAt: now,
       });
 
-      db.activities.unshift({
+      ctx.db.activities.unshift({
         id: generateSecureId('act_'),
-        agencyId: user.agencyId,
-        actor: user.name || 'Agent',
+        agencyId: ctx.agencyId,
+        actor: ctx.user.name || 'Agent',
         type: 'Property Share',
         relatedEntity: 'Property',
         relatedId: prop.id,
         summary: `Shared "${prop.title}" via ${resolvedChannel}${recipientSuffix}`,
         details: `Channel: ${resolvedChannel}${recipientSuffix}, Privacy Mode: ${prop.privacyMode || 'Public'}, Link: ${publicUrl}`,
-        createdAt: now
+        createdAt: now,
       });
 
-      db.auditLogs.unshift({
+      ctx.db.auditLogs.unshift({
         id: generateSecureId('aud_'),
-        agencyId: user.agencyId,
-        userId: user.id,
-        userName: user.name || 'Agent',
+        agencyId: ctx.agencyId,
+        userId: ctx.user.id,
+        userName: ctx.user.name || 'Agent',
         action: 'SHARE',
         entity: 'Property',
         entityId: prop.id,
         details: `Shared property "${prop.title}" via ${resolvedChannel}${recipientSuffix}`,
-        createdAt: now
+        createdAt: now,
       });
 
-      appendHistoryEvent(db, {
-        agencyId: user.agencyId,
+      appendHistoryEvent(ctx.db, {
+        agencyId: ctx.agencyId,
         entityType: 'Property',
         entityId: prop.id,
         entityTitle: prop.title,
         action: 'SHARED',
         title: `Shared via ${resolvedChannel}${recipientSuffix}`,
-        description: `Shared public property link (${prop.privacyMode || 'Public'} mode)${publicUrl ? ` • ${publicUrl}` : ''}`,
-        actorName: user.name || 'Agent',
-        actorId: user.id,
+        description: `Shared public property link (${prop.privacyMode || 'Public'} mode) • ${publicUrl}`,
+        actorName: ctx.user.name || 'Agent',
+        actorId: ctx.user.id,
         source: resolvedChannel,
         syncAuditLog: false,
       });
@@ -130,26 +136,28 @@ export async function POST(req: Request) {
 
     if (matchedLead) {
       const propNames = matchedProps.map(p => p.title);
-      appendHistoryEvent(db, {
-        agencyId: user.agencyId,
+      appendHistoryEvent(ctx.db, {
+        agencyId: ctx.agencyId,
         entityType: 'Lead',
         entityId: matchedLead.id,
         entityTitle: matchedLead.name,
         action: 'SHARED',
-        title: propNames.length > 0
-          ? `Shared ${propNames.length} ${propNames.length === 1 ? 'Property' : 'Properties'} via ${resolvedChannel}`
-          : `Sent Follow-up via ${resolvedChannel}`,
-        description: propNames.length > 0
-          ? `Sent showcase links to ${matchedLead.name}: ${propNames.join(', ')}`
-          : `Sent WhatsApp follow-up message to ${matchedLead.name}`,
-        actorName: user.name || 'Agent',
-        actorId: user.id,
+        title:
+          propNames.length > 0
+            ? `Shared ${propNames.length} ${propNames.length === 1 ? 'Property' : 'Properties'} via ${resolvedChannel}`
+            : `Sent Follow-up via ${resolvedChannel}`,
+        description:
+          propNames.length > 0
+            ? `Sent showcase links to ${matchedLead.name}: ${propNames.join(', ')}`
+            : `Sent WhatsApp follow-up message to ${matchedLead.name}`,
+        actorName: ctx.user.name || 'Agent',
+        actorId: ctx.user.id,
         source: resolvedChannel,
         syncAuditLog: false,
       });
     }
 
-    await saveDb(db);
+    await saveDb(ctx.db);
 
     return NextResponse.json({
       success: true,
@@ -157,10 +165,10 @@ export async function POST(req: Request) {
       sharesCount: firstSharesCount,
       publicToken: firstToken,
       privacyMode: firstPrivacy,
-      sharedPropertyCount: matchedProps.length
+      sharedPropertyCount: matchedProps.length,
     });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: 'Failed to record share: ' + errorMsg }, { status: 500 });
+  } catch (err) {
+    console.error('Failed to record share:', err);
+    return NextResponse.json({ error: 'Failed to record share.' }, { status: 500 });
   }
 }

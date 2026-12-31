@@ -11,7 +11,7 @@ import crypto from 'crypto';
 
 /**
  * Decodes a Base32 string (RFC 4648) into a Buffer.
- * If the secret has hyphens or arbitrary characters (e.g. AGLD-7734-K821-X992),
+ * If the secret contains hyphens or non-base32 characters,
  * it normalizes cleanly or falls back to a SHA-256 derived key.
  */
 function secretToKeyBuffer(secret: string): Buffer {

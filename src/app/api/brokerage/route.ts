@@ -1,120 +1,94 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if ((db.brokers || []).filter(b => b.agencyId === user.agencyId).length === 0) {
-    generateDummyDataForAgency(user.agencyId, db);
+  if ((ctx.db.brokers || []).filter(b => b.agencyId === ctx.agencyId).length === 0) {
+    generateDummyDataForAgency(ctx.agencyId, ctx.db);
   }
 
-  const agencyBrokers = (db.brokers || []).filter(b => b.agencyId === user.agencyId);
+  const agencyBrokers = (ctx.db.brokers || []).filter(b => b.agencyId === ctx.agencyId);
   return NextResponse.json({ brokers: agencyBrokers });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to add brokers.' }, { status: 403 });
-  }
-
-  const data = await req.json();
   const newBroker = {
-    ...data,
     id: generateSecureId('broker_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name || 'New Broker', 100),
-    agency: sanitizeString(data.agency || 'External Agency', 100),
-    commissionSplit: sanitizeString(data.commissionSplit || '70/30', 50),
-    phone: sanitizeString(data.phone || '', 30),
-    email: sanitizeString(data.email || '', 100),
-    licenseNumber: sanitizeString(data.licenseNumber || '', 50),
-    territory: sanitizeString(data.territory || 'Metropolitan Luxury', 100),
-    createdAt: new Date().toISOString()
+    agencyId: ctx.agencyId,
+    name: cleanStr(data.name, 100) || 'New Broker',
+    agency: cleanStr(data.agency, 100) || 'External Agency',
+    commissionSplit: cleanStr(data.commissionSplit, 50) || '70/30',
+    phone: cleanStr(data.phone, 30),
+    email: cleanStr(data.email, 100),
+    licenseNumber: cleanStr(data.licenseNumber, 50),
+    territory: cleanStr(data.territory, 100) || 'Metropolitan Luxury',
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.brokers) db.brokers = [];
-  db.brokers.push(newBroker);
-  await saveDb(db);
+  if (!ctx.db.brokers) ctx.db.brokers = [];
+  ctx.db.brokers.push(newBroker as any);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, broker: newBroker });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to modify brokers.' }, { status: 403 });
+  if (typeof data.id !== 'string' || !data.id) {
+    return NextResponse.json({ error: 'Missing broker id' }, { status: 400 });
   }
 
-  const data = await req.json();
-  if (!data.id) return NextResponse.json({ error: 'Missing broker id' }, { status: 400 });
-
-  if (!db.brokers) db.brokers = [];
-  const index = db.brokers.findIndex(b => b.id === data.id && b.agencyId === user.agencyId);
+  if (!ctx.db.brokers) ctx.db.brokers = [];
+  const index = ctx.db.brokers.findIndex(b => b.id === data.id && b.agencyId === ctx.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Broker not found' }, { status: 404 });
 
+  const existing = ctx.db.brokers[index] as any;
   const updatedBroker = {
-    ...db.brokers[index],
-    ...data,
-    id: db.brokers[index].id, // IMMUTABLE
-    agencyId: db.brokers[index].agencyId, // IMMUTABLE: tenant isolation
-    name: data.name !== undefined ? sanitizeString(data.name, 100) : db.brokers[index].name,
-    agency: data.agency !== undefined ? sanitizeString(data.agency, 100) : db.brokers[index].agency,
-    commissionSplit: data.commissionSplit !== undefined ? sanitizeString(data.commissionSplit, 50) : db.brokers[index].commissionSplit,
-    phone: data.phone !== undefined ? sanitizeString(data.phone, 30) : db.brokers[index].phone,
-    email: data.email !== undefined ? sanitizeString(data.email, 100) : db.brokers[index].email,
-    licenseNumber: data.licenseNumber !== undefined ? sanitizeString(data.licenseNumber, 50) : db.brokers[index].licenseNumber,
-    territory: data.territory !== undefined ? sanitizeString(data.territory, 100) : db.brokers[index].territory,
-    updatedAt: new Date().toISOString()
+    ...existing,
+    id: existing.id,
+    agencyId: existing.agencyId,
+    name: data.name !== undefined ? cleanStr(data.name, 100) : existing.name,
+    agency: data.agency !== undefined ? cleanStr(data.agency, 100) : existing.agency,
+    commissionSplit: data.commissionSplit !== undefined ? cleanStr(data.commissionSplit, 50) : existing.commissionSplit,
+    phone: data.phone !== undefined ? cleanStr(data.phone, 30) : existing.phone,
+    email: data.email !== undefined ? cleanStr(data.email, 100) : existing.email,
+    licenseNumber: data.licenseNumber !== undefined ? cleanStr(data.licenseNumber, 50) : existing.licenseNumber,
+    territory: data.territory !== undefined ? cleanStr(data.territory, 100) : existing.territory,
+    updatedAt: new Date().toISOString(),
   };
 
-  db.brokers[index] = updatedBroker;
-  await saveDb(db);
+  ctx.db.brokers[index] = updatedBroker;
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, broker: updatedBroker });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete brokers.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing broker id' }, { status: 400 });
 
-  if (db.brokers) {
-    db.brokers = db.brokers.filter(b => !(b.id === id && b.agencyId === user.agencyId));
-    await saveDb(db);
+  if (ctx.db.brokers) {
+    ctx.db.brokers = ctx.db.brokers.filter(b => !(b.id === id && b.agencyId === ctx.agencyId));
+    await saveDb(ctx.db);
   }
 
   return NextResponse.json({ success: true });

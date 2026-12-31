@@ -80,6 +80,10 @@ export function Topbar() {
   }, [session?.user]);
 
   useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
     const handleOpenDrawer = () => setMobileMenuOpen(true);
     window.addEventListener('open-mobile-drawer', handleOpenDrawer);
     return () => window.removeEventListener('open-mobile-drawer', handleOpenDrawer);
@@ -370,7 +374,7 @@ export function Topbar() {
                     {searchResults.leads.map(l => (
                       <Link 
                         key={l.id} 
-                        href={`/dashboard/leads`} 
+                        href={`/dashboard/leads?q=${encodeURIComponent(l.name || searchQuery)}`} 
                         onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
                         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', textDecoration: 'none', color: '#0f172a', fontSize: 13 }}
                         onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
@@ -394,7 +398,7 @@ export function Topbar() {
                     {searchResults.properties.map(p => (
                       <Link 
                         key={p.id} 
-                        href={`/dashboard/properties`}
+                        href={`/dashboard/properties?q=${encodeURIComponent(p.title || searchQuery)}`}
                         onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
                         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', textDecoration: 'none', color: '#0f172a', fontSize: 13 }}
                         onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
@@ -417,7 +421,7 @@ export function Topbar() {
                     {searchResults.deals.map(d => (
                       <Link 
                         key={d.id} 
-                        href={`/dashboard/deals`}
+                        href={`/dashboard/deals?q=${encodeURIComponent(d.title || searchQuery)}`}
                         onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
                         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', textDecoration: 'none', color: '#0f172a', fontSize: 13 }}
                         onMouseEnter={e => e.currentTarget.style.backgroundColor = '#f8fafc'}
@@ -565,27 +569,35 @@ export function Topbar() {
               alignItems: 'center',
               gap: 10
             }}>
-              <div style={{
-                width: 38,
-                height: 38,
-                borderRadius: '50%',
-                backgroundColor: 'var(--primary, #059669)',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 14,
-                flexShrink: 0
-              }}>
-                {(session?.user?.name || 'A').slice(0, 2).toUpperCase()}
-              </div>
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={session?.user?.name || 'Profile'}
+                  style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                />
+              ) : (
+                <div style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--primary, #059669)',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  flexShrink: 0
+                }}>
+                  {(session?.user?.name || 'A').slice(0, 2).toUpperCase()}
+                </div>
+              )}
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {session?.user?.name || 'Agency Member'}
                 </div>
                 <div style={{ fontSize: 11, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {(session?.user as any)?.agencyName || (session?.user as any)?.role || 'Apex Real Estate'}
+                  {(session?.user as any)?.agencyName || (session?.user as any)?.role || 'Real Estate CRM'}
                 </div>
               </div>
             </div>

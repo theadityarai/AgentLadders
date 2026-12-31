@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -18,6 +18,8 @@ import {
 } from '@/components/icons/NavIcons';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { isValid10DigitPhone } from '@/lib/phone-validation';
+import { validatePasswordComplexity } from '@/lib/password-rules';
+import { PasswordRequirements } from '@/components/ui/PasswordRequirements';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -27,9 +29,30 @@ export default function SignupPage() {
     email: '',
     phone: '',
     password: '',
+    confirmPassword: '',
     country: 'India',
-    currency: 'INR'
+    currency: 'INR',
+    plan: 'Pro Agency'
   });
+  const [selectedPlanLabel, setSelectedPlanLabel] = useState<string>('Pro Agency');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const rawPlan = (params.get('plan') || '').toLowerCase();
+      const billing = params.get('billing') === 'annual' ? ' (Annual)' : '';
+      if (rawPlan === 'starter') {
+        setForm(f => ({ ...f, plan: 'Starter' }));
+        setSelectedPlanLabel(`Starter${billing}`);
+      } else if (rawPlan === 'enterprise') {
+        setForm(f => ({ ...f, plan: 'Enterprise' }));
+        setSelectedPlanLabel(`Enterprise Brokerage${billing}`);
+      } else if (rawPlan === 'pro') {
+        setForm(f => ({ ...f, plan: 'Pro Agency' }));
+        setSelectedPlanLabel(`Pro Agency${billing}`);
+      }
+    }
+  }, []);
   const [showPw, setShowPw] = useState(false);
   const [agree, setAgree] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -81,8 +104,13 @@ export default function SignupPage() {
       setError('Please enter a valid work email address.');
       return;
     }
-    if (form.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    const passCheck = validatePasswordComplexity(form.password);
+    if (!passCheck.valid) {
+      setError(passCheck.reason || 'Password does not meet security requirements.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Password and Confirm Password do not match.');
       return;
     }
     if (!agree) {
@@ -139,7 +167,7 @@ export default function SignupPage() {
           <Link href="/" className={styles.logoRow}>
             <div className={styles.logoMark}>⬡</div>
             <span className={styles.logoText}>AgentLadders</span>
-            <span className={styles.logoTag}>14-Day Free Trial</span>
+            <span className={styles.logoTag}>14-Day Free Trial • {selectedPlanLabel}</span>
           </Link>
 
           {/* Main Showcase Hero */}
@@ -152,7 +180,7 @@ export default function SignupPage() {
                   <ZapIcon size={14} color="#10b981" /> Instant Cockpit Activation
                 </div>
                 <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>
-                  Pre-loaded with sample Indian inventory & buyer leads so you can test live
+                  Clean private workspace ready for your real flats, clients &amp; deals
                 </div>
               </div>
             </div>
@@ -306,7 +334,7 @@ export default function SignupPage() {
                   <input
                     id="signup-name"
                     type="text"
-                    placeholder="e.g. Marcus Vance"
+                    placeholder="e.g. Rohan Sharma"
                     value={form.name}
                     onChange={e => update('name', e.target.value)}
                     required
@@ -400,26 +428,57 @@ export default function SignupPage() {
                 </button>
               </div>
 
-              {/* Password Strength Meter */}
-              {form.password && (
-                <div className={styles.strengthMeter}>
-                  <div className={styles.strengthBars}>
-                    {[1, 2, 3, 4].map(step => (
-                      <div
-                        key={step}
-                        className={styles.strengthBar}
-                        style={{
-                          backgroundColor: step <= pwStrength.score ? pwStrength.color : '#e2e8f0'
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <div className={styles.strengthText}>
-                    <span>Password Strength: <strong style={{ color: pwStrength.color }}>{pwStrength.label}</strong></span>
-                    <span>{form.password.length}/8+ chars</span>
-                  </div>
-                </div>
+              {/* Password Strength Meter & Live Rules */}
+              {(form.password || form.confirmPassword) && (
+                <>
+                  {form.password && (
+                    <div className={styles.strengthMeter}>
+                      <div className={styles.strengthBars}>
+                        {[1, 2, 3, 4].map(step => (
+                          <div
+                            key={step}
+                            className={styles.strengthBar}
+                            style={{
+                              backgroundColor: step <= pwStrength.score ? pwStrength.color : '#e2e8f0'
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <div className={styles.strengthText}>
+                        <span>Password Strength: <strong style={{ color: pwStrength.color }}>{pwStrength.label}</strong></span>
+                        <span>{form.password.length}/8+ chars</span>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
+            </div>
+
+            {/* Confirm Password */}
+            <div className={styles.fieldGroup}>
+              <label htmlFor="signup-confirm-password" className={styles.fieldLabel}>
+                Confirm Password *
+              </label>
+              <div className={styles.inputWrapper}>
+                <span className={styles.inputIcon}>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="signup-confirm-password"
+                  type={showPw ? 'text' : 'password'}
+                  placeholder="Re-enter password"
+                  value={form.confirmPassword}
+                  onChange={e => update('confirmPassword', e.target.value)}
+                  required
+                  minLength={8}
+                  className={styles.inputField}
+                  autoComplete="new-password"
+                />
+              </div>
+              <PasswordRequirements password={form.password} confirmPassword={form.confirmPassword} />
             </div>
 
             {/* Country & Currency in 2 Columns */}

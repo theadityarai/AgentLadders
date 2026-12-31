@@ -668,7 +668,8 @@ export async function POST(req: Request) {
     await saveDb(db);
 
     return NextResponse.json({ success: true, event });
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to add history event.' }, { status: 500 });
+  } catch (err) {
+    console.error('Error in history POST:', err);
+    return NextResponse.json({ error: 'Failed to add history event.' }, { status: 500 });
   }
 }

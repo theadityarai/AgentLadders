@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import styles from '../login/auth.module.css';
+import { validatePasswordComplexity } from '@/lib/password-rules';
+import { PasswordRequirements } from '@/components/ui/PasswordRequirements';
 import { 
   ShieldIcon, 
   CheckIcon, 
@@ -70,8 +72,9 @@ function ResetPasswordForm() {
       return;
     }
 
-    if (password.length < 8) {
-      setError('New password must be at least 8 characters long.');
+    const passCheck = validatePasswordComplexity(password);
+    if (!passCheck.valid) {
+      setError(passCheck.reason || 'New password does not meet security requirements.');
       return;
     }
 
@@ -271,12 +274,12 @@ function ResetPasswordForm() {
                       onChange={e => setPassword(e.target.value)}
                       required
                       minLength={8}
-                      className={styles.inputField}
+                      className={`${styles.inputField} ${styles.inputFieldWithAction}`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPw(!showPw)}
-                      className={styles.passwordToggle}
+                      className={styles.togglePwBtn}
                     >
                       {showPw ? 'Hide' : 'Show'}
                     </button>
@@ -318,12 +321,13 @@ function ResetPasswordForm() {
                       className={styles.inputField}
                     />
                   </div>
+                  <PasswordRequirements password={password} confirmPassword={confirmPassword} />
                 </div>
 
                 <button 
                   type="submit" 
                   className={styles.submitBtn} 
-                  disabled={loading || !password || password.length < 8 || password !== confirmPassword}
+                  disabled={loading || !validatePasswordComplexity(password).valid || password !== confirmPassword}
                 >
                   {loading ? (
                     <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

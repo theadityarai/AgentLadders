@@ -162,8 +162,15 @@ export function ShareModal({
   const [copiedMessage, setCopiedMessage] = useState(false);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    const mode = (activeProperty?.privacyMode as any) || (currentPrivacyMode as any) || 'Public';
+    setPrivacyModeState(mode === 'restricted' || mode === 'Restricted' ? 'Restricted' : mode === 'private' || mode === 'Private' ? 'Private' : 'Public');
+    setSharesCount(activeProperty?.sharesCount || 0);
+  }, [activeProperty?.id, activeProperty?.privacyMode, activeProperty?.sharesCount, currentPrivacyMode]);
+
   // Load CRM clients directory on mount
   useEffect(() => {
+    if (!isOpen) return;
     fetch('/api/leads')
       .then(res => res.json())
       .then(data => {
@@ -336,7 +343,7 @@ export function ShareModal({
   // 2. Email to Saved Client
   const handleSendEmailToSavedClient = () => {
     if (!savedClientEmail.trim() || !isValidEmail(savedClientEmail)) return;
-    const subject = `${activeItem.title} — Vance Luxury Realty`;
+    const subject = `${activeItem.title} — Property Details`;
     recordShare(`Email to Saved Client: ${savedClientEmail}`);
     safeOpenMailto(savedClientEmail, subject, messageText);
     setShareNotice(`Opening email draft for ${savedClientName || savedClientEmail}...`);
@@ -373,7 +380,7 @@ export function ShareModal({
   // 6. Email to Custom Address
   const handleSendEmailToCustom = () => {
     if (!customEmail.trim() || !isValidEmail(customEmail)) return;
-    const subject = `${activeItem.title} — Vance Luxury Realty`;
+    const subject = `${activeItem.title} — Property Details`;
     recordShare(`Email to ${customEmail}`);
     safeOpenMailto(customEmail, subject, messageText);
     setShareNotice(`Opening email draft for ${customEmail}...`);
@@ -896,7 +903,7 @@ export function ShareModal({
                 {/* Send Email to Saved Email */}
                 {isSavedEmailValid ? (
                   <a
-                    href={`mailto:${encodeURIComponent(savedClientEmail.trim())}?subject=${encodeURIComponent(`${activeItem.title} — Vance Luxury Realty`)}&body=${encodeURIComponent(messageText)}`}
+                    href={`mailto:${encodeURIComponent(savedClientEmail.trim())}?subject=${encodeURIComponent(`${activeItem.title} — Property Details`)}&body=${encodeURIComponent(messageText)}`}
                     onClick={() => {
                       recordShare(`Email to Saved Client: ${savedClientEmail}`);
                       setShareNotice(`Opening email draft for ${savedClientName || savedClientEmail}...`);
@@ -1175,7 +1182,7 @@ export function ShareModal({
                   />
                   {isCustomEmailValid ? (
                     <a
-                      href={`mailto:${encodeURIComponent(customEmail.trim())}?subject=${encodeURIComponent(`${activeItem.title} — Vance Luxury Realty`)}&body=${encodeURIComponent(messageText)}`}
+                      href={`mailto:${encodeURIComponent(customEmail.trim())}?subject=${encodeURIComponent(`${activeItem.title} — Property Details`)}&body=${encodeURIComponent(messageText)}`}
                       onClick={() => {
                         recordShare(`Email to ${customEmail}`);
                         setShareNotice(`Opening email draft for ${customEmail}...`);

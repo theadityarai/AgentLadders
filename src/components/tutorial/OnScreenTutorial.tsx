@@ -39,183 +39,153 @@ interface QuickGuideItem {
 const PAGE_GUIDES: QuickGuideItem[] = [
   {
     id: 'today',
-    name: 'Today Dashboard',
+    name: 'Today (Home Screen)',
     path: '/dashboard',
     icon: HomeIcon,
     accentColor: '#059669',
-    badge: 'DAILY WORKSTATION',
-    tagline: 'Your morning action center for urgent callbacks & scheduled showings.',
+    badge: 'START HERE EVERY MORNING',
+    tagline: 'Your simple morning checklist: calls to make, visits today, and flats ready to share.',
     threeSteps: [
-      'Check top KPI pulse cards for today\'s scheduled site visits and pipeline value.',
-      'Call or WhatsApp hot buyer callbacks listed in High Priority queue before 11 AM.',
-      'Review your afternoon site visits and tap the Maps pin to check directions.'
+      'Click the top-right shortcuts (+ Add Inquiry, Add Property, Book Site Visit) whenever a new call comes in.',
+      'Check "Today’s Work Queue", clear red Overdue items first, or type a quick note in + Add Task.',
+      'Click "Share" under Ready Inventory to send any flat link cleanly on WhatsApp.'
     ],
-    keyActionName: 'Execute Morning Call Queue'
+    keyActionName: 'Start Morning Work Queue'
   },
   {
     id: 'leads',
-    name: 'Inquiries & Leads',
+    name: 'Inquiries (Buyers & Tenants)',
     path: '/dashboard/leads',
     icon: UsersIcon,
     accentColor: '#2563eb',
-    badge: 'LEAD GENERATION',
-    tagline: 'Capture buyer requirements and run instant AI Magic Match.',
+    badge: 'DUPLICATE PHONE GUARD',
+    tagline: 'Save client needs, avoid duplicate mobile entries, and pitch matched flats on WhatsApp.',
     threeSteps: [
-      'Click "+ New Inquiry" and record buyer budget (min/max), BHK, and preferred locality.',
-      'Tap "Magic Match 🪄" to scan your inventory and rank matching properties.',
-      'Click "WhatsApp Pitch 💬" to dispatch a formatted brochure to the client in 5 seconds.'
+      'Click green "+ Add Inquiry"—we warn you automatically if that 10-digit number is already saved.',
+      'Click the green WhatsApp icon on any buyer row to tick Best Match flats.',
+      'Keep "Share with Client" OR switch to "Share with Anyone" to message any phone number.'
     ],
-    keyActionName: 'Add Inquiry & Magic Match'
+    keyActionName: 'Save Lead & Send Matched Flats'
   },
   {
     id: 'properties',
-    name: 'Property Inventory',
+    name: 'Properties (Private & Public)',
     path: '/dashboard/properties',
     icon: BuildingIcon,
     accentColor: '#059669',
-    badge: 'INVENTORY VAULT',
-    tagline: 'Catalog builder and resale listings with pricing and digital flyers.',
+    badge: 'OWNER INFO HIDDEN',
+    tagline: 'Save Floor, Google Maps link, Rental Deposit & Lease Expiry, plus Private Key Holder notes.',
     threeSteps: [
-      'Click "+ Add Property" and enter Carpet Area, Asking Price, Floor, and Possession.',
-      'Upload high-resolution photos of living room, kitchen, and society amenities.',
-      'Click "Share on WhatsApp" to create a co-branded flyer with your agency RERA number.'
+      'Click "+ Add Property", pick For Sale or For Rent (Rent shows Security Deposit & Lease Expiry automatically!).',
+      'Put Watchman / Key Holder phone and owner notes inside the orange Private box (never shared with buyers).',
+      'Click "Share" or Copy Link to send a clean `/p/...` client page with Google Maps link.'
     ],
-    keyActionName: 'Add & Share Property Flyer'
+    keyActionName: 'Add Property & Share /p/ Link'
   },
   {
     id: 'site-visits',
-    name: 'Site Visits',
+    name: 'Site Visits (Today, Upcoming, Past)',
     path: '/dashboard/site-visits',
     icon: MapPinIcon,
     accentColor: '#ea580c',
-    badge: 'FIELD SHOWINGS',
-    tagline: 'Coordinate physical property viewings and capture buyer reactions.',
+    badge: '3-TAB SCHEDULE',
+    tagline: 'Track Today, Upcoming & Past visits, switch to Calendar View, and Convert to Deal in 1 click.',
     threeSteps: [
-      'Click "+ Schedule Visit" with buyer, property, and appointment time.',
-      'Click "Send Location Pin" to WhatsApp the buyer the exact society GPS coordinates.',
-      'Mark status "Completed" and record buyer feedback or counter-offers immediately.'
+      'Use the 3 clean schedule pills: Today (today’s tours), Upcoming (future), and Past (earlier).',
+      'Click green "Share / WhatsApp" on any visit card to send date, time & stops to the client.',
+      'When a buyer makes an offer, click blue "Convert to Deal" to jump straight to Deals pre-filled!'
     ],
-    keyActionName: 'Schedule Showing & Dispatch GPS'
+    keyActionName: 'Book Tour & Convert to Deal'
   },
   {
     id: 'deals',
-    name: 'Deals Pipeline',
+    name: 'Deals (Offer to Commission)',
     path: '/dashboard/deals',
     icon: BriefcaseIcon,
     accentColor: '#b45309',
-    badge: 'CLOSING KANBAN',
-    tagline: 'Move agreed deals through Token Advance, Legal Check, and Registry.',
+    badge: 'AUTO-LOCK & INVOICE',
+    tagline: 'Track Deal Value, Commission %, Co-Broker 50:50 Splits & raise a GST invoice in 1 click.',
     threeSteps: [
-      'Create a deal card when buyer and seller agree on commercial terms.',
-      'Click "Issue Token Receipt" immediately upon receiving earnest money.',
-      'Drag through Legal Check -> Sale Agreement -> Closed Won, then generate GST invoice.'
+      'Click "+ Create Deal" (or come from Site Visits) and add Commission % + Expected Close Date.',
+      'Add Co-Broker Name & Split % if sharing commission with another agency.',
+      'Moving a deal to Token Paid or Closed Won locks the property status—click "Invoice" to bill immediately!'
     ],
-    keyActionName: 'Issue Token Receipt & Advance Stage'
+    keyActionName: 'Track Deal & Click Invoice'
   },
   {
     id: 'documents',
-    name: 'Documents Vault',
+    name: 'Documents (Safe File Vault)',
     path: '/dashboard/documents',
     icon: FileTextIcon,
     accentColor: '#059669',
-    badge: 'LEGAL VAULT',
-    tagline: 'Securely store and share title deeds, ECs, and KYC packages.',
+    badge: 'IN-APP VIEWER & SHARE',
+    tagline: 'Upload PDFs or images (up to 5 MB), preview inside the app, and share safely on top.',
     threeSteps: [
-      'Upload Parent Deeds, 15-year Encumbrance Certificates, and Khata extracts.',
-      'Tag documents by Deal so all papers for a property stay neatly grouped.',
-      'Generate an instant, secure WhatsApp bundle link for bank home loan officers.'
+      'Click "+ Upload Document" to store Agreements, RERA Certificates, Society NOCs, or KYC.',
+      'Click "Preview" to read the PDF or zoom/rotate images right inside the app.',
+      'Click blue "Share" at the bottom of Preview—Share & Distribute opens right on top with Client or Anyone modes!'
     ],
-    keyActionName: 'Generate Bank Document Bundle'
+    keyActionName: 'Preview & Share Document'
   },
   {
     id: 'invoices',
-    name: 'Invoices & Billing',
+    name: 'Invoices (Brokerage Bills)',
     path: '/dashboard/invoices',
     icon: ReceiptIcon,
     accentColor: '#059669',
-    badge: 'COMMISSION BILLING',
-    tagline: 'Professional 1-click GST brokerage invoices that get paid on time.',
+    badge: 'SAC 997221 & GST',
+    tagline: 'Auto-filled from Deals, computes 18% GST or Non-GST, and exports clean A4 PDF.',
     threeSteps: [
-      'Click "+ New Invoice" or generate directly from a closed deal card.',
-      'Confirm 1% or 2% brokerage rate; system automatically calculates 18% GST.',
-      'Send formatted invoice PDF with RTGS/UPI bank details directly over WhatsApp.'
+      'Click "+ Generate Invoice" (or click Invoice on any Deal card to pre-fill automatically!).',
+      'Pick None or 18% GST (CGST+SGST / IGST) and Due Date.',
+      'Click Printer to download/print PDF, or Share on WhatsApp to remind clients.'
     ],
-    keyActionName: 'Generate GST Brokerage Invoice'
+    keyActionName: 'Generate & Print Bill'
   },
   {
     id: 'tasks',
-    name: 'Tasks & Reminders',
+    name: 'Tasks (Quick Reminders)',
     path: '/dashboard/tasks',
     icon: CheckSquareIcon,
     accentColor: '#2563eb',
-    badge: 'TASK EXECUTION',
-    tagline: 'Stay on top of key collections, advocate follow-ups, and registry prep.',
+    badge: 'TODAY / TOMORROW',
+    tagline: 'Schedule follow-ups with 1-tap date pills and WhatsApp buyers straight from the card.',
     threeSteps: [
-      'Create time-bound action tasks linked directly to a client deal.',
-      'Apply standard templates like "Registry Day Checklist" 48 hours prior.',
-      'Check off items as completed to keep your deal progress on track.'
+      'Click "+ New Task" and tap Today, Tomorrow, In 3 Days, or Next Week instead of typing dates.',
+      'Add the 10-digit client mobile so you can Call or WhatsApp directly from the task.',
+      'Clear red Overdue items first so zero buyers slip away.'
     ],
-    keyActionName: 'Check Off Priority Deal Tasks'
-  },
-  {
-    id: 'insights',
-    name: 'Performance Insights',
-    path: '/dashboard/analytics',
-    icon: TrendingUpIcon,
-    accentColor: '#059669',
-    badge: 'REVENUE INTEL',
-    tagline: 'Track brokerage velocity, conversion funnels, and top micro-markets.',
-    threeSteps: [
-      'Monitor Brokerage Earned in Lakhs and active pipeline value in Crores.',
-      'Analyze the stage-by-stage conversion funnel from Inquiry to Closed Won.',
-      'Export high-resolution executive PDF reports for monthly partner meetings.'
-    ],
-    keyActionName: 'Inspect Revenue Intelligence'
-  },
-  {
-    id: 'reports',
-    name: 'Intelligence Reports',
-    path: '/dashboard/reports',
-    icon: BarChartIcon,
-    accentColor: '#059669',
-    badge: 'AUDIT & EXPORT',
-    tagline: 'Generate audit-ready CSV ledgers for GST SAC 997222 tax filings.',
-    threeSteps: [
-      'Select statement template: Commission Ledger, Portals ROI, or Absorption.',
-      'Configure date range and verify gross deal considerations against commissions.',
-      'Export formatted CSV files directly for your Chartered Accountant or Tally.'
-    ],
-    keyActionName: 'Export Audit-Ready CSV'
+    keyActionName: 'Add Quick Follow-Up Task'
   },
   {
     id: 'support',
-    name: 'Help & Support Hub',
+    name: 'Help & Support',
     path: '/dashboard/support',
     icon: MessageCircleIcon,
     accentColor: '#2563eb',
-    badge: 'SUPPORT & LEGAL',
-    tagline: 'Broker FAQs, model RERA agreements, and in-app Terms & Privacy reader.',
+    badge: 'FAQS, FORMS & TICKETS',
+    tagline: 'Plain-English answers, 6 printable Indian brokerage contracts, Terms/Privacy & Support Tickets.',
     threeSteps: [
-      'Switch between FAQs, Legal Contracts, Terms & Privacy, and Support Tickets.',
-      'Review DPDP Act 2023 compliance, data ownership, and RERA carpet area rules.',
-      'Submit priority tickets or connect with real estate specialists on WhatsApp.'
+      'Read beginner FAQs under "FAQs & Guides" or visit /help anytime.',
+      'Copy or print Leave & License, 1–2% Mandate, or 50:50 Co-Broker MoU drafts in Tab 2.',
+      'Click "+ New Support Ticket" anytime you need personal help from Support HQ.'
     ],
-    keyActionName: 'Open Terms, Contracts & Support'
+    keyActionName: 'Browse FAQs & Contracts'
   },
   {
     id: 'settings',
-    name: 'Agency Settings',
+    name: 'Settings (Logo, GST & 2FA)',
     path: '/dashboard/settings',
     icon: SettingsIcon,
     accentColor: '#7c3aed',
-    badge: 'BRANDING & RERA',
-    tagline: 'Configure company logo, RERA credentials, and payout bank accounts.',
+    badge: 'OFFICE SETUP',
+    tagline: 'Set Agency Name, Logo, Brand Colors, Bank IFSC, Invite Team & Google Authenticator 2FA.',
     threeSteps: [
-      'Upload your agency logo to display on all client flyers and invoices.',
-      'Enter your State RERA registration number and GSTIN for compliance.',
-      'Enter your bank current account coordinates for invoice wire transfers.'
+      'Add your Agency Name, Official WhatsApp phone, and Logo under Agency Profile.',
+      'Save your GSTIN, PAN, and Bank RTGS details once under Invoice Settings.',
+      'Invite staff under Users & Roles and enable Google Authenticator 2FA under Profile & Security.'
     ],
-    keyActionName: 'Save Agency Branding & RERA'
+    keyActionName: 'Complete Agency Setup'
   }
 ];
 

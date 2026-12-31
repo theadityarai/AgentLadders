@@ -24,7 +24,8 @@ import {
   ListIcon, 
   UserIcon,
   ClockIcon,
-  BriefcaseIcon 
+  BriefcaseIcon,
+  ReceiptIcon
 } from '@/components/icons/NavIcons';
 import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 
@@ -32,12 +33,18 @@ interface Deal {
   id: string;
   title: string;
   clientName?: string;
+  clientPhone?: string;
+  propertyId?: string;
   propertyName?: string;
   properties?: string[];
   amount: number;
   stage: string;
   expectedCloseDate: string;
   dealType?: string;
+  commissionRate?: string;
+  commissionAmount?: number;
+  coBrokerName?: string;
+  coBrokerSplitPct?: number;
 }
 
 import { getStatusColorStyle } from '@/lib/theme';
@@ -67,7 +74,7 @@ export default function DealsPage() {
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
 
   const [clientsList, setClientsList] = useState<{name: string; phone?: string; email?: string; type?: string}[]>([]);
-  const [propertiesList, setPropertiesList] = useState<{title: string; locality?: string; city?: string; bhk?: string; price?: number; purpose?: string; listingType?: string}[]>([]);
+  const [propertiesList, setPropertiesList] = useState<{id?: string; title: string; locality?: string; city?: string; bhk?: string; price?: number; purpose?: string; listingType?: string; status?: string}[]>([]);
 
   const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
   const [deletingDeal, setDeletingDeal] = useState<Deal | null>(null);
@@ -82,11 +89,16 @@ export default function DealsPage() {
   const [formData, setFormData] = useState({ 
     title: '', 
     clientName: '', 
+    clientPhone: '',
     propertyName: '', 
     properties: [] as string[],
     amount: '', 
     dealType: 'Outright Sale', 
-    stage: 'Negotiation' 
+    stage: 'Negotiation',
+    commissionRate: '2%',
+    expectedCloseDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+    coBrokerName: '',
+    coBrokerSplitPct: ''
   });
 
   const isDealRent = useCallback((d: Deal) => {
@@ -171,7 +183,23 @@ export default function DealsPage() {
         body: JSON.stringify({ id: dealId, stage: newStage })
       });
       if (res.ok) {
-        showToast('success', `Deal "${targetDeal?.title || 'Item'}" moved to stage "${newStage}".`, 'Stage Updated');
+        const matchedProp = propertiesList.find(p =>
+          p.id && ((targetDeal?.propertyId && p.id === targetDeal.propertyId) ||
+          (targetDeal?.propertyName && p.title?.trim().toLowerCase() === targetDeal.propertyName.trim().toLowerCase()))
+        );
+        if ((newStage === 'Closed Won' || newStage === 'Token Paid') && matchedProp?.id) {
+          const nextPropStatus = newStage === 'Closed Won'
+            ? (isDealRent(targetDeal!) ? 'Leased / Rented' : 'Sold Out')
+            : 'Under Offer';
+          fetch('/api/properties', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: matchedProp.id, status: nextPropStatus })
+          }).catch(() => {});
+          showToast('success', `Deal moved to "${newStage}" & "${matchedProp.title}" updated to ${nextPropStatus}.`, 'Pipeline Synced');
+        } else {
+          showToast('success', `Deal "${targetDeal?.title || 'Item'}" moved to stage "${newStage}".`, 'Stage Updated');
+        }
       } else {
         showToast('error', 'Failed to update deal stage on server.', 'Update Failed');
       }
@@ -299,23 +327,37 @@ export default function DealsPage() {
     return { stageTotals: totals, activePipelineValue: pipelineVal, activeDealsCount: activeCount };
   }, [filteredDeals, allStagesList]);
 
-  const handleOpenAdd = useCallback(() => {
+  const handleOpenAdd = useCallback((prefill?: { client?: string; phone?: string; property?: string; purpose?: string }) => {
     setEditingDeal(null);
+    const prop = prefill?.property || '';
+    const client = prefill?.client || '';
+    const isRentPrefill = (prefill?.purpose || '').toLowerCase() === 'rent';
     setFormData({ 
-      title: '', 
-      clientName: '', 
-      propertyName: '', 
-      properties: [], 
+      title: client && prop ? `${client} — ${prop}` : (prop || ''), 
+      clientName: client, 
+      clientPhone: prefill?.phone || '',
+      propertyName: prop, 
+      properties: prop ? [prop] : [], 
       amount: '', 
-      dealType: 'Outright Sale', 
-      stage: 'Negotiation' 
+      dealType: isRentPrefill ? 'Rental Lease' : 'Outright Sale', 
+      stage: 'Negotiation',
+      commissionRate: isRentPrefill ? '1 Month Rent' : '2%',
+      expectedCloseDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      coBrokerName: '',
+      coBrokerSplitPct: ''
     });
     setShowModal(true);
   }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
-      handleOpenAdd();
+      const params = new URLSearchParams(window.location.search);
+      handleOpenAdd({
+        client: params.get('client') || '',
+        phone: params.get('phone') || '',
+        property: params.get('property') || '',
+        purpose: params.get('purpose') || ''
+      });
     }
   }, [handleOpenAdd]);
 
@@ -327,20 +369,19 @@ export default function DealsPage() {
     setFormData({
       title: deal.title || '',
       clientName: deal.clientName || '',
+      clientPhone: deal.clientPhone || '',
       propertyName: deal.propertyName || '',
       properties: initialProps,
       amount: deal.amount !== undefined ? deal.amount.toString() : '',
       dealType: deal.dealType || 'Outright Sale',
-      stage: deal.stage || 'Negotiation'
+      stage: deal.stage || 'Negotiation',
+      commissionRate: deal.commissionRate || '2%',
+      expectedCloseDate: (deal.expectedCloseDate || '').slice(0, 10) || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      coBrokerName: deal.coBrokerName || '',
+      coBrokerSplitPct: deal.coBrokerSplitPct !== undefined ? String(deal.coBrokerSplitPct) : ''
     });
     setShowModal(true);
   }, []);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
-      handleOpenAdd();
-    }
-  }, [handleOpenAdd]);
 
   const handleConfirmDelete = useCallback(async () => {
     if (!deletingDeal) return;
@@ -393,12 +434,18 @@ export default function DealsPage() {
     setIsSubmitting(true);
     try {
       const primaryProperty = formData.properties[0] || formData.propertyName || '';
+      const matchedProp = propertiesList.find(p => p.title?.trim().toLowerCase() === primaryProperty.trim().toLowerCase());
+      const pctMatch = formData.commissionRate.match(/(\d+(?:\.\d+)?)\s*%/);
+      const computedCommission = pctMatch ? Math.round((amt * parseFloat(pctMatch[1])) / 100) : undefined;
       const payload = {
         ...(editingDeal ? { id: editingDeal.id } : {}),
         ...formData,
+        propertyId: matchedProp?.id || editingDeal?.propertyId || '',
         propertyName: primaryProperty,
         properties: formData.properties,
-        amount: parseFloat(formData.amount) || 0
+        amount: parseFloat(formData.amount) || 0,
+        commissionAmount: computedCommission,
+        coBrokerSplitPct: formData.coBrokerSplitPct !== '' ? Math.min(100, Math.max(0, Number(formData.coBrokerSplitPct) || 0)) : undefined
       };
       const method = editingDeal ? 'PUT' : 'POST';
       const res = await fetch('/api/deals', {
@@ -415,11 +462,16 @@ export default function DealsPage() {
         setFormData({ 
           title: '', 
           clientName: '', 
+          clientPhone: '',
           propertyName: '', 
           properties: [], 
           amount: '', 
           dealType: 'Outright Sale', 
-          stage: 'Negotiation' 
+          stage: 'Negotiation',
+          commissionRate: '2%',
+          expectedCloseDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+          coBrokerName: '',
+          coBrokerSplitPct: ''
         });
         showToast('success', editingDeal ? `Deal "${formData.title}" updated successfully!` : `Deal "${formData.title}" added to pipeline!`, editingDeal ? 'Deal Updated' : 'Deal Created');
         fetch('/api/deals').then(r => r.json()).then(j => { if (j.deals) setData(j.deals); });
@@ -563,6 +615,28 @@ export default function DealsPage() {
                 </div>
               </div>
 
+              <div className="responsive-grid-2">
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>Brokerage / Commission Rate</label>
+                  <input type="text" value={formData.commissionRate} onChange={e => setFormData({...formData, commissionRate: e.target.value})} style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }} placeholder="e.g. 2% or ₹1.5 Lakh" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>Expected Close Date</label>
+                  <input type="date" value={formData.expectedCloseDate} onChange={e => setFormData({...formData, expectedCloseDate: e.target.value})} style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }} />
+                </div>
+              </div>
+
+              <div className="responsive-grid-2">
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>Co-Broker / Channel Partner (Optional)</label>
+                  <input type="text" value={formData.coBrokerName} onChange={e => setFormData({...formData, coBrokerName: e.target.value})} style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }} placeholder="e.g. Sharma Estates (50/50)" />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>Co-Broker Split (%)</label>
+                  <input type="number" min={0} max={100} value={formData.coBrokerSplitPct} onChange={e => setFormData({...formData, coBrokerSplitPct: e.target.value})} style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }} placeholder="e.g. 50" />
+                </div>
+              </div>
+
               <div className="form-sticky-footer" style={{ position: 'sticky', bottom: 0, backgroundColor: '#fff', padding: '14px 20px max(20px, env(safe-area-inset-bottom, 20px))', borderTop: '1px solid var(--border)', zIndex: 40, boxShadow: '0 -4px 16px rgba(0,0,0,0.08)', margin: 'auto -24px -24px -24px' }}>
                 {editingDeal && (
                   <button
@@ -679,7 +753,7 @@ export default function DealsPage() {
           </div>
 
           <button 
-            onClick={handleOpenAdd}
+            onClick={() => handleOpenAdd()}
             style={{
               backgroundColor: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 9, padding: '10px 18px',
               fontSize: 13.5, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7,
@@ -815,7 +889,7 @@ export default function DealsPage() {
                 </div>
 
                 {/* Stage Body */}
-                <div style={{ padding: '12px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ padding: '12px', overflowY: 'auto', flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {stageDeals.map(deal => (
                     <div 
                       key={deal.id} 
@@ -833,6 +907,11 @@ export default function DealsPage() {
                         border: '1px solid var(--border)',
                         borderRadius: 10,
                         padding: '14px',
+                        width: '100%',
+                        maxWidth: '100%',
+                        minWidth: 0,
+                        boxSizing: 'border-box',
+                        overflow: 'hidden',
                         boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
                         cursor: 'pointer',
                         transition: 'transform 0.15s ease, box-shadow 0.15s ease',
@@ -842,8 +921,8 @@ export default function DealsPage() {
                       onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.03)'; }}
                     >
                       {/* Top Row: Deal Title & Type Tag */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.35, flex: 1, minWidth: 0, wordBreak: 'break-word' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, marginBottom: 8, minWidth: 0 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.35, flex: '1 1 140px', minWidth: 0, wordBreak: 'break-word' }}>
                           {deal.title}
                         </div>
                         <span style={{
@@ -871,31 +950,31 @@ export default function DealsPage() {
                       </div>
                       
                       {/* Client & Property Details */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12, minWidth: 0, width: '100%' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', fontWeight: 600, minWidth: 0, maxWidth: '100%' }}>
                           <UserIcon size={13} color="#94a3b8" />
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{deal.clientName || 'Unnamed Client'}</span>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{deal.clientName || 'Unnamed Client'}</span>
                         </div>
-                        {deal.properties && deal.properties.length > 1 ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        {Array.isArray(deal.properties) && deal.properties.length > 1 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, width: '100%' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', fontWeight: 700 }}>
                               <BuildingIcon size={13} color="var(--primary, #059669)" />
                               <span>{deal.properties.length} Properties in Deal:</span>
                             </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: 18 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: 18, minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
                               {deal.properties.map((prop, idx) => (
-                                <div key={idx} style={{ fontSize: 11.5, color: '#0f172a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
+                                <div key={idx} style={{ fontSize: 11.5, color: '#0f172a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, maxWidth: '100%' }}>
                                   <span style={{ width: 4, height: 4, borderRadius: '50%', backgroundColor: 'var(--primary, #059669)', flexShrink: 0 }} />
-                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{prop}</span>
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{prop}</span>
                                 </div>
                               ))}
                             </div>
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', fontWeight: 600 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', fontWeight: 600, minWidth: 0, maxWidth: '100%' }}>
                             <BuildingIcon size={13} color="#94a3b8" />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {deal.propertyName || (deal.properties && deal.properties[0]) || 'No Property Assigned'}
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>
+                              {deal.propertyName || (Array.isArray(deal.properties) && deal.properties[0]) || 'No Property Assigned'}
                             </span>
                           </div>
                         )}
@@ -919,7 +998,16 @@ export default function DealsPage() {
                             size="sm"
                           />
 
-                          <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
+                          <div style={{ display: 'flex', gap: 5, flexShrink: 0, flexWrap: 'wrap' }}>
+                            <Link
+                              href={`/dashboard/invoices?new=true&client=${encodeURIComponent(deal.clientName || '')}&phone=${encodeURIComponent(deal.clientPhone || '')}&amount=${encodeURIComponent(String(deal.commissionAmount || Math.round((deal.amount || 0) * 0.02)))}&dealRef=${encodeURIComponent(deal.title || '')}`}
+                              onClick={e => e.stopPropagation()}
+                              title="Generate GST Brokerage Invoice for this Deal"
+                              style={{ fontSize: 12, fontWeight: 600, padding: '5px 9px', borderRadius: 7, border: '1px solid #bbf7d0', backgroundColor: '#ecfdf5', color: '#15803d', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            >
+                              <ReceiptIcon size={12} color="#15803d" />
+                              <span>Invoice</span>
+                            </Link>
                             <button
                               type="button"
                               onClick={() => setHistoryDeal(deal)}
@@ -1050,7 +1138,16 @@ export default function DealsPage() {
                       size="sm"
                     />
 
-                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
+                      <Link
+                        href={`/dashboard/invoices?new=true&client=${encodeURIComponent(deal.clientName || '')}&phone=${encodeURIComponent(deal.clientPhone || '')}&amount=${encodeURIComponent(String(deal.commissionAmount || Math.round((deal.amount || 0) * 0.02)))}&dealRef=${encodeURIComponent(deal.title || '')}`}
+                        onClick={e => e.stopPropagation()}
+                        title="Generate GST Brokerage Invoice for this Deal"
+                        style={{ fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 7, border: '1px solid #bbf7d0', backgroundColor: '#ecfdf5', color: '#15803d', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        <ReceiptIcon size={12} color="#15803d" />
+                        <span>Invoice</span>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setHistoryDeal(deal)}

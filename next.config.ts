@@ -6,13 +6,9 @@ const resolvedAuthUrl = process.env.NEXTAUTH_URL && process.env.NEXTAUTH_URL.tri
   ? process.env.NEXTAUTH_URL
   : (vercelUrl ? (vercelUrl.startsWith('http') ? vercelUrl : `https://${vercelUrl}`) : 'https://agent-ladders.vercel.app');
 
-const FALLBACK_SECRET = 'agentladders-secret-production-key-998877665544332211';
-const resolvedSecret = process.env.NEXTAUTH_SECRET && process.env.NEXTAUTH_SECRET.trim() !== ''
-  ? process.env.NEXTAUTH_SECRET
-  : FALLBACK_SECRET;
-
 process.env.NEXTAUTH_URL = resolvedAuthUrl;
-process.env.NEXTAUTH_SECRET = resolvedSecret;
+
+const isProd = process.env.NODE_ENV === 'production';
 
 const nextConfig: NextConfig = {
   compress: true,
@@ -33,7 +29,6 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXTAUTH_URL: resolvedAuthUrl,
-    NEXTAUTH_SECRET: resolvedSecret,
   },
   async headers() {
     return [
@@ -76,7 +71,7 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              isProd ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob: https://images.unsplash.com https://*.unsplash.com https://avatar.vercel.sh https://api.qrserver.com https://via.placeholder.com",
@@ -87,6 +82,24 @@ const nextConfig: NextConfig = {
               "form-action 'self'",
               "frame-ancestors 'self'"
             ].join('; ')
+          }
+        ]
+      },
+      {
+        source: '/api/documents/raw',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'none'; script-src 'none'; frame-ancestors 'self'"
+          }
+        ]
+      },
+      {
+        source: '/api/public/document/:id/raw',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'none'; script-src 'none'; sandbox"
           }
         ]
       }

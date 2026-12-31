@@ -3,7 +3,6 @@ import { getDb } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 function createSamplePdfBuffer(title: string, category: string, description: string): Buffer {
-  // Generates a valid minimal binary PDF (PDF-1.4 standard)
   const safeTitle = title.replace(/[()\\]/g, '');
   const safeCategory = category.replace(/[()\\]/g, '');
   const safeDesc = description.replace(/[()\\]/g, '').substring(0, 200);
@@ -16,17 +15,12 @@ ET
 BT
 /F1 12 Tf
 50 680 Td
-(Category: ${safeCategory} | AgentLadders Agency Vault) Tj
+(Category: ${safeCategory} | AgentLadders) Tj
 ET
 BT
 /F1 10 Tf
 50 640 Td
 (${safeDesc}) Tj
-ET
-BT
-/F1 10 Tf
-50 600 Td
-(This document is officially archived in AgentLadders Real Estate CRM.) Tj
 ET`;
 
   const streamLength = Buffer.byteLength(streamContent);
@@ -80,7 +74,11 @@ export async function GET(
   const { id } = await params;
   const db = await getDb();
 
-  const doc = (db.documents || []).find(d => d.id === id);
+  // Strictly enforce explicit public sharing token
+  const doc = (db.documents || []).find(
+    (d: any) => d.isPublic === true && typeof d.publicToken === 'string' && d.publicToken === id
+  );
+
   if (!doc) {
     return new NextResponse('Document Not Found', { status: 404 });
   }
@@ -92,7 +90,6 @@ export async function GET(
     'Cache-Control': 'private, no-cache, no-store, must-revalidate',
   };
 
-  // 1. If document has real fileData (data URI e.g. data:application/pdf;base64,...)
   if (doc.fileData && doc.fileData.startsWith('data:')) {
     try {
       const [header, base64] = doc.fileData.split(',');
@@ -105,16 +102,15 @@ export async function GET(
         headers: {
           ...securityHeaders,
           'Content-Type': mime,
-          'Content-Disposition': `inline; filename="${encodeURIComponent(doc.name)}"`,
+          'Content-Disposition': `attachment; filename="${encodeURIComponent(doc.name)}"`,
           'Content-Length': buffer.length.toString(),
-        }
+        },
       });
     } catch {
-      // Fall through to fallback generator
+      // Fallback
     }
   }
 
-  // 2. Synthesize real valid PDF file for seed documents so Google Docs & PDF viewers render properly
   const isImage = (doc.type + ' ' + doc.name).toLowerCase().match(/(image|png|jpg|jpeg|webp)/);
   if (isImage) {
     const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -124,20 +120,19 @@ export async function GET(
       headers: {
         ...securityHeaders,
         'Content-Type': 'image/png',
-        'Content-Disposition': `inline; filename="${encodeURIComponent(doc.name)}"`,
-      }
+        'Content-Disposition': `attachment; filename="${encodeURIComponent(doc.name)}"`,
+      },
     });
   }
 
-  const pdfBuffer = createSamplePdfBuffer(doc.name, doc.category || 'General', doc.description || 'Verified Document');
+  const pdfBuffer = createSamplePdfBuffer(doc.name, doc.category || 'General', doc.description || 'Shared Document');
   return new Response(new Uint8Array(pdfBuffer), {
     status: 200,
     headers: {
       ...securityHeaders,
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="${encodeURIComponent(doc.name)}"`,
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(doc.name)}"`,
       'Content-Length': pdfBuffer.length.toString(),
-    }
+    },
   });
 }
-

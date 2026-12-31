@@ -44,6 +44,8 @@ import {
 import { isValid10DigitPhone, extract10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { validatePasswordComplexity } from '@/lib/password-rules';
+import { PasswordRequirements } from '@/components/ui/PasswordRequirements';
 import styles from './settings.module.css';
 
 const tabs = [
@@ -156,8 +158,8 @@ export default function SettingsPage() {
   const [showBackupCodesModal, setShowBackupCodesModal] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [isVerifying2FA, setIsVerifying2FA] = useState(false);
-  const [twoFactorSecret, setTwoFactorSecret] = useState('AGLD-7734-K821-X992');
-  const [backupCodes, setBackupCodes] = useState<string[]>(['4829-1029', '7361-9921', '8302-4410', '1928-3392', '5512-8801']);
+  const [twoFactorSecret, setTwoFactorSecret] = useState('');
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
 
   // Custom Modal States
   const [planToUpgrade, setPlanToUpgrade] = useState<string | null>(null);
@@ -692,12 +694,12 @@ export default function SettingsPage() {
     });
     if (res.ok) {
       const resData = await res.json();
-      const generatedPass = resData.temporaryPassword || '123456789012';
+      const generatedPass = resData.temporaryPassword || '';
       const invitedData = { name: inviteForm.name, email: inviteForm.email, role: inviteForm.role.toUpperCase(), password: generatedPass };
       setShowInviteModal(false);
       setInviteForm({ name: '', email: '', role: 'MANAGER' });
       setInvitedUserResult(invitedData);
-      showToast('success', `${invitedData.name} invited! Temporary password: ${generatedPass}`, 'Invitation Created');
+      showToast('success', `${invitedData.name} invited${generatedPass ? `! Temporary password: ${generatedPass}` : '!' }`, 'Invitation Created');
       // reload users
       fetch('/api/settings').then(res => res.json()).then(data => setUsers(data.users || []));
     } else {
@@ -823,19 +825,18 @@ export default function SettingsPage() {
       });
       const otpData = await otpRes.json().catch(() => ({}));
       if (otpRes.ok) {
-        await fetch('/api/settings', {
+        const enableRes = await fetch('/api/settings', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'enable2FA',
-            secret: twoFactorSecret,
-            backupCodes
-          })
+          body: JSON.stringify({ action: 'enable2FA' })
         });
+        const enableData = await enableRes.json().catch(() => ({}));
+        if (enableData.user?.twoFactorSecret) setTwoFactorSecret(enableData.user.twoFactorSecret);
+        if (Array.isArray(enableData.user?.twoFactorBackupCodes)) setBackupCodes(enableData.user.twoFactorBackupCodes);
         setCurrentUser((prev: any) => ({ ...prev, twoFactorEnabled: true }));
         setShowTwoFactorModal(false);
         setTwoFactorCode('');
-        showToast('success', 'Gmail 2FA has been successfully verified and activated on your account!', '2FA Protected');
+        showToast('success', 'Email 2FA has been verified and activated on your account.', '2FA Protected');
       } else {
         showToast('error', otpData.error || 'Invalid or expired OTP verification code.', 'Verification Failed');
       }
@@ -872,6 +873,11 @@ export default function SettingsPage() {
       showToast('error', 'Please fill in all password fields.', 'Validation Error');
       return;
     }
+    const passCheck = validatePasswordComplexity(passwordForm.newPassword);
+    if (!passCheck.valid) {
+      showToast('error', passCheck.reason || 'New password does not meet security requirements.', 'Weak Password');
+      return;
+    }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       showToast('error', 'New password and confirmation do not match.', 'Password Mismatch');
       return;
@@ -882,12 +888,13 @@ export default function SettingsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'changePassword', currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword })
     });
+    const resJson = await res.json().catch(() => ({}));
     if (res.ok) {
       setShowPasswordModal(false);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       showToast('success', 'Your password has been changed securely.', 'Password Updated');
     } else {
-      showToast('error', 'Failed to update password. Please check your current password.', 'Error');
+      showToast('error', resJson.error || 'Failed to update password. Please check your current password.', 'Error');
     }
     setSaving(false);
   };
@@ -1708,14 +1715,14 @@ export default function SettingsPage() {
                   <div className={styles.inputGroup}>
                     <label>
                       Agency / Legal Entity Name *
-                      <InfoTooltip text="Full legal brokerage name printed on invoice header (e.g. Vance Luxury Realty)" />
+                      <InfoTooltip text="Full legal brokerage name printed on invoice header (e.g. Horizon Realty Advisory)" />
                     </label>
                     <input
                       type="text"
                       required
                       value={invoiceSettings.agencyName}
                       onChange={e => setInvoiceSettings({ ...invoiceSettings, agencyName: e.target.value })}
-                      placeholder="e.g. Vance Luxury Realty"
+                      placeholder="e.g. Horizon Realty Advisory"
                       className={styles.input}
                     />
                   </div>
@@ -1780,13 +1787,13 @@ export default function SettingsPage() {
                   <div className={styles.inputGroup}>
                     <label>
                       Account Holder Name
-                      <InfoTooltip text="Bank account beneficiary name (e.g. Vance Luxury Realty Escrow Advisory)" />
+                      <InfoTooltip text="Bank account beneficiary name (e.g. Horizon Realty Advisory)" />
                     </label>
                     <input
                       type="text"
                       value={invoiceSettings.accountName}
                       onChange={e => setInvoiceSettings({ ...invoiceSettings, accountName: e.target.value })}
-                      placeholder="e.g. Vance Luxury Realty Escrow Advisory"
+                      placeholder="e.g. Horizon Realty Advisory"
                       className={styles.input}
                     />
                   </div>
@@ -3578,6 +3585,7 @@ export default function SettingsPage() {
                   onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', boxSizing: 'border-box' }}
                 />
+                <PasswordRequirements password={passwordForm.newPassword} confirmPassword={passwordForm.confirmPassword} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <Button variant="outline" type="button" onClick={() => setShowPasswordModal(false)}>Cancel</Button>

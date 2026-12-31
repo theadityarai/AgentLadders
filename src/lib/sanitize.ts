@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { validatePasswordComplexity } from './password-rules';
 
 /**
  * Security sanitization & validation utilities for AgentLadders.
@@ -43,27 +44,11 @@ export function isValidEmail(email: string): boolean {
 
 /**
  * Validates password complexity:
- * - At least 8 characters
- * - Contains at least one letter and one number
+ * - Minimum 8 characters
+ * - At least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character
  */
 export function isValidPassword(password: string): { valid: boolean; reason?: string } {
-  if (!password || typeof password !== 'string') {
-    return { valid: false, reason: 'Password is required' };
-  }
-  if (password.length < 8) {
-    return { valid: false, reason: 'Password must be at least 8 characters long' };
-  }
-  // Allow 12+ numeric digits (e.g. randomly generated 12-digit PIN/passwords) or letter+number passwords
-  if (/^\d{12,}$/.test(password)) {
-    return { valid: true };
-  }
-  if (!/[a-zA-Z]/.test(password)) {
-    return { valid: false, reason: 'Password must contain at least one letter' };
-  }
-  if (!/[0-9]/.test(password)) {
-    return { valid: false, reason: 'Password must contain at least one number' };
-  }
-  return { valid: true };
+  return validatePasswordComplexity(password);
 }
 
 /**

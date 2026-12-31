@@ -68,6 +68,11 @@ interface Property {
   vastuFacing?: string;
   parking?: string | number;
   bathrooms?: number | string;
+  floorInfo?: string;
+  securityDeposit?: number | string;
+  leaseExpiry?: string;
+  mapsUrl?: string;
+  keyHolderPhone?: string;
   media?: PropertyMedia[];
   images?: string[];
   image?: string;
@@ -770,6 +775,11 @@ export default function PropertiesPage() {
     vastuFacing: '',
     parking: '',
     bathrooms: '',
+    floorInfo: '',
+    securityDeposit: '',
+    leaseExpiry: '',
+    mapsUrl: '',
+    keyHolderPhone: '',
     description: '', privateNotes: ''
   });
   
@@ -855,6 +865,11 @@ export default function PropertiesPage() {
       vastuFacing: '',
       parking: '',
       bathrooms: '',
+      floorInfo: '',
+      securityDeposit: '',
+      leaseExpiry: '',
+      mapsUrl: '',
+      keyHolderPhone: '',
       description: '', privateNotes: ''
     });
     setMediaItems([]);
@@ -878,12 +893,17 @@ export default function PropertiesPage() {
       vastuFacing: prop.vastuFacing || vastuOptions[0] || 'East Facing (Vastu Compliant)',
       parking: (prop.parking !== undefined && prop.parking !== null) ? prop.parking.toString() : (parkingOptions[0] || '1 Covered Car Park'),
       bathrooms: (prop.bathrooms !== undefined && prop.bathrooms !== null) ? prop.bathrooms.toString() : '2',
+      floorInfo: prop.floorInfo || '',
+      securityDeposit: prop.securityDeposit !== undefined && prop.securityDeposit !== null ? String(prop.securityDeposit) : '',
+      leaseExpiry: prop.leaseExpiry || '',
+      mapsUrl: prop.mapsUrl || '',
+      keyHolderPhone: prop.keyHolderPhone || '',
       description: prop.description || '',
       privateNotes: prop.privateNotes || ''
     });
-    const existingMedia = (prop.media && prop.media.length > 0)
+    const existingMedia = (Array.isArray(prop.media) && prop.media.length > 0)
       ? prop.media
-      : (prop.images && prop.images.length > 0
+      : (Array.isArray(prop.images) && prop.images.length > 0
           ? prop.images.map((img: string, i: number) => ({
               id: 'm_' + i,
               url: img,
@@ -1090,6 +1110,11 @@ export default function PropertiesPage() {
           vastuFacing: '',
           parking: '',
           bathrooms: '',
+          floorInfo: '',
+          securityDeposit: '',
+          leaseExpiry: '',
+          mapsUrl: '',
+          keyHolderPhone: '',
           description: '', privateNotes: '' 
         });
         setMediaItems([]);
@@ -1457,6 +1482,63 @@ export default function PropertiesPage() {
                     />
                   </div>
                 </div>
+
+                {/* Indian Floor / Google Maps Pin & Rental Deposit/Renewal Fields */}
+                <div className="responsive-grid-2" style={{ marginTop: 14 }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                      Floor / Wing Details
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.floorInfo}
+                      onChange={e => setFormData({...formData, floorInfo: e.target.value})}
+                      style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                      placeholder="e.g. 14th Floor of 32 (Wing A)"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                      Google Maps Location Link
+                    </label>
+                    <input
+                      type="url"
+                      value={formData.mapsUrl}
+                      onChange={e => setFormData({...formData, mapsUrl: e.target.value})}
+                      style={{ width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                      placeholder="https://maps.google.com/?q=..."
+                    />
+                  </div>
+                </div>
+
+                {formData.purpose === 'For Rent' && (
+                  <div className="responsive-grid-2" style={{ marginTop: 14, padding: 12, borderRadius: 8, backgroundColor: '#faf5ff', border: '1px solid #e9d5ff' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#6b21a8', marginBottom: 6 }}>
+                        Security Deposit (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={formData.securityDeposit}
+                        onChange={e => setFormData({...formData, securityDeposit: e.target.value})}
+                        style={{ width: '100%', padding: '10px 12px', border: '1px solid #d8b4fe', backgroundColor: '#fff', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                        placeholder="e.g. 300000"
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#6b21a8', marginBottom: 6 }}>
+                        Current Lease Expiry / Renewal Date
+                      </label>
+                      <input
+                        type="date"
+                        value={formData.leaseExpiry}
+                        onChange={e => setFormData({...formData, leaseExpiry: e.target.value})}
+                        style={{ width: '100%', padding: '10px 12px', border: '1px solid #d8b4fe', backgroundColor: '#fff', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
               
               {/* Public Description */}
@@ -1471,16 +1553,28 @@ export default function PropertiesPage() {
                 />
               </div>
 
-              {/* Private Notes */}
-              <div style={{ backgroundColor: '#fff7ed', padding: '16px', borderRadius: 8, border: '1px dashed #fdba74' }}>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#c2410c', marginBottom: 6 }}>🔒 Private Broker Notes <span style={{color: '#fb923c', fontWeight: 500}}>(Only visible to you)</span></label>
-                <textarea 
-                  rows={3} 
-                  value={formData.privateNotes} 
-                  onChange={e => setFormData({...formData, privateNotes: e.target.value})} 
-                  style={{ width: '100%', padding: '10px 12px', border: '1px solid #fed7aa', backgroundColor: '#fff', borderRadius: 8, fontSize: 14, outline: 'none', resize: 'vertical' }} 
-                  placeholder="e.g. Owner Name: Mr. Sharma. Phone: +91 9876543210. Exact address: Flat 402, B-Wing, Lodha Complex. Key is with watchman."
-                />
+              {/* Private Notes & Key Holder */}
+              <div style={{ backgroundColor: '#fff7ed', padding: '16px', borderRadius: 8, border: '1px dashed #fdba74', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#c2410c', marginBottom: 6 }}>🔒 Private Key Holder / Watchman Phone <span style={{color: '#fb923c', fontWeight: 500}}>(Never shown on public /p/ links)</span></label>
+                  <input
+                    type="text"
+                    value={formData.keyHolderPhone}
+                    onChange={e => setFormData({...formData, keyHolderPhone: e.target.value})}
+                    style={{ width: '100%', padding: '9px 12px', border: '1px solid #fed7aa', backgroundColor: '#fff', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                    placeholder="e.g. Watchman Ramesh - +91 98200 11122"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#c2410c', marginBottom: 6 }}>🔒 Private Broker Notes <span style={{color: '#fb923c', fontWeight: 500}}>(Only visible to you)</span></label>
+                  <textarea 
+                    rows={3} 
+                    value={formData.privateNotes} 
+                    onChange={e => setFormData({...formData, privateNotes: e.target.value})} 
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #fed7aa', backgroundColor: '#fff', borderRadius: 8, fontSize: 14, outline: 'none', resize: 'vertical' }} 
+                    placeholder="e.g. Owner Name: Mr. Sharma. Phone: +91 9876543210. Exact address: Flat 402, B-Wing, Lodha Complex. Key is with watchman."
+                  />
+                </div>
               </div>
 
               {/* Media Section */}

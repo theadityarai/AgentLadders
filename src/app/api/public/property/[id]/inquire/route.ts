@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { generateSecureId } from '@/lib/sanitize';
 import { appendHistoryEvent } from '@/lib/history';
+import { cleanStr, safeJson } from '@/lib/api-auth';
 
 export async function POST(
   req: Request,
@@ -12,61 +13,60 @@ export async function POST(
     const ip = getClientIp(req);
     const limitCheck = checkRateLimit(`property_inquire_${ip}`, { limit: 12, windowMs: 10 * 60 * 1000 });
     if (!limitCheck.allowed) {
-      return NextResponse.json({
-        error: `Too many inquiries from this network. Please try again in ${limitCheck.resetSeconds}s.`
-      }, { status: 429 });
+      return NextResponse.json(
+        { error: `Too many inquiries from this network. Please try again in ${limitCheck.resetSeconds}s.` },
+        { status: 429 }
+      );
     }
 
     const { id } = await params;
-    let data: any;
-    try {
-      data = await req.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request payload' }, { status: 400 });
-    }
-
-    if (!data || typeof data !== 'object') {
-      return NextResponse.json({ error: 'Request body must be an object' }, { status: 400 });
-    }
+    const { data, errorResponse } = await safeJson(req);
+    if (errorResponse) return errorResponse;
 
     const db = await getDb();
 
-    // Find property
-    const prop = db.properties.find(p => p.id === id || p.publicToken === id);
+    const prop = db.properties.find(p => p.publicToken === id || (!p.publicToken && p.id === id));
     if (!prop) {
       return NextResponse.json({ error: 'Property not found' }, { status: 404 });
     }
 
-    data.name = sanitizeString(data.name || '', 100);
-    data.email = sanitizeString(data.email || '', 100);
-    data.phone = sanitizeString(data.phone || '', 30);
-    data.note = sanitizeString(data.note || '', 1000);
-    data.timeSlot = sanitizeString(data.timeSlot || '', 50);
-    data.date = sanitizeString(data.date || '', 50);
+    if (prop.privacyMode === 'Private' || (prop as any).isPublic === false) {
+      return NextResponse.json({ error: 'This property listing is currently private.' }, { status: 403 });
+    }
 
-    const isVisitBooking = !!(data.date && data.timeSlot);
+    const name = cleanStr(data.name, 100);
+    const email = cleanStr(data.email, 100);
+    const phone = cleanStr(data.phone, 30);
+    const note = cleanStr(data.note, 1000);
+    const timeSlot = cleanStr(data.timeSlot, 50);
+    const date = cleanStr(data.date, 50);
+
+    if (!name && !phone) {
+      return NextResponse.json({ error: 'Name or phone number is required.' }, { status: 400 });
+    }
+
+    const isVisitBooking = Boolean(date && timeSlot);
     const now = new Date().toISOString();
-    let newVisitId: string | undefined = undefined;
+    let newVisitId: string | undefined;
 
-    // 1. Create a Site Visit if appointment date was requested
     if (isVisitBooking) {
       const newVisit = {
         id: generateSecureId('vis_'),
         agencyId: prop.agencyId,
         property: prop.title,
-        client: data.name || 'Anonymous Client',
-        clientPhone: data.phone || '',
-        clientEmail: data.email || '',
-        date: data.date || now.split('T')[0],
-        timeSlot: data.timeSlot || 'Morning (10 AM - 1 PM)',
-        accompaniedBy: prop.agentName || 'Agency Agent',
+        client: name || 'Prospective Buyer',
+        clientPhone: phone || '',
+        clientEmail: email || '',
+        date: date || now.split('T')[0],
+        timeSlot: timeSlot || 'Morning (10 AM - 1 PM)',
+        accompaniedBy: prop.agentName || 'Agency Advisor',
         status: 'Scheduled',
         source: 'Self-Created (Public Listing)',
         isSelfCreated: true,
         selfCreatedTag: 'Created by User (Self-Interest)',
         priority: 'Urgent / Hot',
-        notes: data.note ? `Self-booked site visit via public listing. Note: ${data.note}` : 'Self-booked site visit via public listing page.',
-        createdAt: now
+        notes: note ? `Self-booked site visit via public listing. Note: ${note}` : 'Self-booked site visit via public listing page.',
+        createdAt: now,
       };
 
       if (!db.siteVisits) db.siteVisits = [];
@@ -85,18 +85,25 @@ export async function POST(
       });
     }
 
-    // 2. Create / Update Lead with explicit Self-Created tag
     if (!db.leads) db.leads = [];
-    const cleanPhone = (data.phone || '').replace(/\D/g, '');
-    const existingLead = cleanPhone ? db.leads.find(l => l.agencyId === prop.agencyId && l.phone && l.phone.replace(/\D/g, '') === cleanPhone) : null;
+    const digits = phone.replace(/\D/g, '');
+    const normalizedLast10 = digits.length >= 10 ? digits.slice(-10) : '';
+    const existingLead = normalizedLast10
+      ? db.leads.find(
+          l =>
+            l.agencyId === prop.agencyId &&
+            l.phone &&
+            l.phone.replace(/\D/g, '').slice(-10) === normalizedLast10
+        )
+      : null;
 
-    if (!existingLead && data.name) {
+    if (!existingLead && name) {
       const newLead = {
         id: generateSecureId('lead_'),
         agencyId: prop.agencyId,
-        name: data.name,
-        email: data.email || '',
-        phone: data.phone || '',
+        name,
+        email: email || '',
+        phone: phone || '',
         status: isVisitBooking ? 'Site Visit Scheduled' : 'New Inbound',
         source: 'Self-Created (Public Listing)',
         isSelfCreated: true,
@@ -106,13 +113,13 @@ export async function POST(
         propertyTypeNeeded: prop.type || 'Apartment',
         bhkNeeded: prop.bhk ? [prop.bhk] : ['2 BHK'],
         budgetMax: prop.price || undefined,
-        city: prop.city || 'Mumbai',
+        city: prop.city || '',
         preferredLocalities: prop.locality || '',
-        requirement: `Direct Interest in ${prop.title} (${prop.bhk || ''} ${prop.type || ''})`,
-        notes: data.note 
-          ? `Self-interested buyer from public listing. Note: ${data.note}` 
+        requirement: `Direct Interest in ${prop.title}`,
+        notes: note
+          ? `Self-interested buyer from public listing. Note: ${note}`
           : `Self-interested buyer from public listing for "${prop.title}".`,
-        createdAt: now
+        createdAt: now,
       };
       db.leads.unshift(newLead);
       appendHistoryEvent(db, {
@@ -122,15 +129,13 @@ export async function POST(
         entityTitle: newLead.name,
         action: 'CREATED',
         title: 'Self-registered from public showcase',
-        description: `Interested in "${prop.title}"${data.note ? ` — "${data.note}"` : ''}`,
+        description: `Interested in "${prop.title}"${note ? ` — "${note}"` : ''}`,
         actorName: newLead.name,
         source: 'Public Link',
       });
     } else if (existingLead) {
-      existingLead.isSelfCreated = true;
-      existingLead.selfCreatedTag = 'Created by User (Self-Interest)';
-      if (isVisitBooking) existingLead.status = 'Site Visit Scheduled';
-      existingLead.notes = `${existingLead.notes ? existingLead.notes + ' | ' : ''}Expressed direct interest in ${prop.title}${data.note ? `: ${data.note}` : ''}`;
+      // Do not overwrite existing CRM lead status; append note and history cleanly
+      existingLead.notes = `${existingLead.notes ? existingLead.notes + ' | ' : ''}Public listing interest in ${prop.title}${note ? `: ${note}` : ''}`;
       appendHistoryEvent(db, {
         agencyId: prop.agencyId,
         entityType: 'Lead',
@@ -138,8 +143,8 @@ export async function POST(
         entityTitle: existingLead.name,
         action: 'NOTE_ADDED',
         title: isVisitBooking ? 'Self-booked tour on public listing' : 'Expressed interest via public link',
-        description: `Property: "${prop.title}"${data.note ? ` — "${data.note}"` : ''}`,
-        actorName: existingLead.name,
+        description: `Property: "${prop.title}"${note ? ` — "${note}"` : ''}`,
+        actorName: name || existingLead.name,
         source: 'Public Link',
       });
     }
@@ -150,57 +155,63 @@ export async function POST(
       entityId: prop.id,
       entityTitle: prop.title,
       action: 'NOTE_ADDED',
-      title: isVisitBooking ? `Tour requested by ${data.name || 'Buyer'}` : `Buyer inquiry from ${data.name || 'Buyer'}`,
-      description: `Contact: ${data.phone || 'N/A'}${data.note ? ` • "${data.note}"` : ''}`,
-      actorName: data.name || 'Public Buyer',
+      title: isVisitBooking ? `Tour requested by ${name || 'Buyer'}` : `Buyer inquiry from ${name || 'Buyer'}`,
+      description: `Contact: ${phone || 'N/A'}${note ? ` • "${note}"` : ''}`,
+      actorName: name || 'Public Buyer',
       source: 'Public Link',
     });
 
-    // 3. Create / Update Client in db.clients
     if (!db.clients) db.clients = [];
-    const existingClient = cleanPhone ? db.clients.find(c => c.agencyId === prop.agencyId && c.phone && c.phone.replace(/\D/g, '') === cleanPhone) : null;
-    if (!existingClient && data.name) {
+    const existingClient = normalizedLast10
+      ? db.clients.find(
+          c =>
+            c.agencyId === prop.agencyId &&
+            c.phone &&
+            c.phone.replace(/\D/g, '').slice(-10) === normalizedLast10
+        )
+      : null;
+
+    if (!existingClient && name) {
       const newClient = {
         id: generateSecureId('cli_'),
         agencyId: prop.agencyId,
-        name: data.name,
-        email: data.email || '',
-        phone: data.phone || '',
+        name,
+        email: email || '',
+        phone: phone || '',
         type: 'Direct Buyer (Self-Created)',
         source: 'Self-Created (Public Listing)',
         isSelfCreated: true,
         selfCreatedTag: 'Created by User (Self-Interest)',
-        requirement: `Interested in ${prop.title} (${prop.bhk || ''} ${prop.type || ''})`,
+        requirement: `Interested in ${prop.title}`,
         budget: prop.price ? `₹${prop.price.toLocaleString('en-IN')}` : undefined,
         preferredLocation: prop.locality || prop.city,
-        notes: data.note ? `Marked direct interest via public listing: ${data.note}` : 'Marked direct interest via public listing showcase page.',
-        createdAt: now
+        notes: note ? `Marked direct interest via public listing: ${note}` : 'Marked direct interest via public listing showcase page.',
+        createdAt: now,
       };
       db.clients.unshift(newClient as any);
     }
 
-    // 4. Send In-App Notification to Agency
     db.notifications = db.notifications || [];
     db.notifications.unshift({
       id: generateSecureId('notif_'),
       agencyId: prop.agencyId,
       userId: '',
-      title: isVisitBooking ? 'New Self-Booked Site Visit! 📅' : 'New Direct Inquiry (Self-Interested) 🎯',
-      message: `${data.name || 'A buyer'} marked direct interest in "${prop.title}". Tag: [Created by user itself]. Phone: ${data.phone || 'N/A'}`,
+      title: isVisitBooking ? 'New Self-Booked Site Visit' : 'New Direct Inquiry',
+      message: `${name || 'A buyer'} expressed interest in "${prop.title}". Phone: ${phone || 'N/A'}`,
       type: 'info',
       read: false,
-      createdAt: now
+      createdAt: now,
     });
 
     await saveDb(db);
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       visitId: newVisitId,
-      message: isVisitBooking ? 'Site visit request registered!' : 'Property marked as interested!' 
+      message: isVisitBooking ? 'Site visit request registered!' : 'Property marked as interested!',
     });
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-    return NextResponse.json({ error: 'Failed to process inquiry: ' + errorMsg }, { status: 500 });
+  } catch (err) {
+    console.error('Error in public property inquire API:', err);
+    return NextResponse.json({ error: 'Failed to process inquiry.' }, { status: 500 });
   }
 }

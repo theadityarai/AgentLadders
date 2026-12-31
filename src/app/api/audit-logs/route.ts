@@ -1,43 +1,35 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { saveDb } from '@/lib/db';
 import { generateSecureId } from '@/lib/sanitize';
 import { appendHistoryEvent, HistoryEntityType } from '@/lib/history';
+import { requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  const auditLogs = (db.auditLogs || []).filter(a => a.agencyId === user.agencyId);
-  const recycleBin = (db.recycleBin || []).filter(r => r.agencyId === user.agencyId);
+  const auditLogs = (ctx.db.auditLogs || []).filter(a => a.agencyId === ctx.agencyId);
+  const recycleBin = (ctx.db.recycleBin || []).filter(r => r.agencyId === ctx.agencyId);
 
   return NextResponse.json({ auditLogs, recycleBin });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  const data = await req.json();
   const { action, recycleId } = data;
-
-  if (action === 'restore' && recycleId) {
-    const itemIndex = (db.recycleBin || []).findIndex(r => r.id === recycleId && r.agencyId === user.agencyId);
+  if (action === 'restore' && typeof recycleId === 'string' && recycleId) {
+    const db = ctx.db;
+    const itemIndex = (db.recycleBin || []).findIndex(r => r.id === recycleId && r.agencyId === ctx.agencyId);
     if (itemIndex === -1) {
       return NextResponse.json({ error: 'Item not found in recycle bin' }, { status: 404 });
     }
 
     const item = db.recycleBin[itemIndex];
-    // Restore entity to its corresponding collection without duplicating if already present
     if (item.entityType === 'Lead' && db.leads) {
       if (!db.leads.some(l => l.id === item.originalId)) db.leads.unshift(item.data as any);
     } else if (item.entityType === 'Property' && db.properties) {
@@ -50,34 +42,32 @@ export async function POST(req: Request) {
       if (!db.documents.some(doc => doc.id === item.originalId)) db.documents.unshift(item.data as any);
     }
 
-    // Remove from recycle bin
     db.recycleBin.splice(itemIndex, 1);
 
-    // Audit the restore
     db.auditLogs = db.auditLogs || [];
     db.auditLogs.unshift({
       id: generateSecureId('aud_'),
-      agencyId: user.agencyId,
-      userId: user.id,
-      userName: user.name || 'Agent',
+      agencyId: ctx.agencyId,
+      userId: ctx.user.id,
+      userName: ctx.user.name || 'Agent',
       action: 'RESTORE',
       entity: item.entityType,
       entityId: item.originalId,
       details: `Restored ${item.entityType} "${item.name}" from recycle bin`,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     });
 
     if (['Lead', 'Property', 'Deal', 'Document'].includes(item.entityType)) {
       appendHistoryEvent(db, {
-        agencyId: user.agencyId,
+        agencyId: ctx.agencyId,
         entityType: item.entityType as HistoryEntityType,
         entityId: item.originalId,
         entityTitle: item.name,
         action: 'RESTORED',
         title: `${item.entityType} restored from Recycle Bin`,
-        description: `Restored to active CRM records by ${user.name || 'Agent'}.`,
-        actorName: user.name || 'Agent',
-        actorId: user.id,
+        description: `Restored to active CRM records by ${ctx.user.name || 'Agent'}.`,
+        actorName: ctx.user.name || 'Agent',
+        actorId: ctx.user.id,
         source: 'Audit & Recovery',
         syncAuditLog: false,
       });

@@ -20,7 +20,6 @@ export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [resetLink, setResetLink] = useState('');
   const [isUnregistered, setIsUnregistered] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,26 +44,17 @@ export default function ForgotPasswordPage() {
       const data = await res.json();
 
       if (!res.ok) {
+        setIsUnregistered(Boolean(data.unregistered || res.status === 404));
         setError(data.error || 'Failed to process password reset request.');
-        if (res.status === 404 || (data.error && data.error.toLowerCase().includes('not registered'))) {
-          setIsUnregistered(true);
-        }
         return;
       }
 
-      setResetLink(data.resetLink || '');
       setSubmitted(true);
     } catch {
       setError('Network communication error. Please check your internet connection and try again.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleFillDemo = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setError('');
-    setIsUnregistered(false);
   };
 
   return (
@@ -181,57 +171,8 @@ export default function ForgotPasswordPage() {
                 </div>
                 <h1 className={styles.formTitle}>Reset your password</h1>
                 <p className={styles.formSubtitle}>
-                  Enter your registered work email and we&apos;ll verify your account and dispatch an encrypted password recovery link.
+                  Enter your registered work email and we&apos;ll send password recovery instructions to your inbox.
                 </p>
-              </div>
-
-              {/* Demo Quick-Fill Pill Bar */}
-              <div style={{
-                marginBottom: 20,
-                padding: '10px 14px',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: 10,
-                fontSize: 12,
-                color: '#64748b'
-              }}>
-                <div style={{ fontWeight: 700, color: '#334155', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <SparklesIcon size={13} color="var(--primary, #059669)" /> Registered Demo Accounts:
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleFillDemo('marcus@vancerealty.com')}
-                    style={{
-                      padding: '4px 8px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: 6,
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      color: '#0f172a',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    marcus@vancerealty.com
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleFillDemo('aditya@agentladders.com')}
-                    style={{
-                      padding: '4px 8px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: 6,
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      color: '#0f172a',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    aditya@agentladders.com
-                  </button>
-                </div>
               </div>
 
               {/* Error Alert Card */}
@@ -381,23 +322,6 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {resetLink && (
-                  <Link
-                    href={resetLink}
-                    className={styles.submitBtn}
-                    style={{ 
-                      textDecoration: 'none', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: 8,
-                      background: 'linear-gradient(135deg, #059669 0%, #047857 100%)'
-                    }}
-                  >
-                    Open Password Reset Form →
-                  </Link>
-                )}
-
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}

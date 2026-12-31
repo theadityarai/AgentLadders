@@ -1,45 +1,34 @@
 import { NextResponse } from 'next/server';
-import { isCloudDbActive, getDb } from '@/lib/db';
+import { getDb } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const startTime = Date.now();
-  let dbStatus = 'ok';
-  let totalProperties = 0;
-  let totalLeads = 0;
+  let dbStatus: 'healthy' | 'degraded' = 'healthy';
 
   try {
-    const db = await getDb();
-    totalProperties = db.properties?.length || 0;
-    totalLeads = db.leads?.length || 0;
+    await getDb();
   } catch (err) {
     dbStatus = 'degraded';
     console.error('[Health Check] DB Read error:', err);
   }
 
   const latencyMs = Date.now() - startTime;
-  const cloudDb = isCloudDbActive();
+  const httpStatus = dbStatus === 'healthy' ? 200 : 503;
 
   return NextResponse.json(
     {
-      status: dbStatus === 'ok' ? 'healthy' : 'degraded',
+      status: dbStatus,
       timestamp: new Date().toISOString(),
-      uptimeSeconds: Math.floor(process.uptime()),
       latencyMs,
-      environment: process.env.NODE_ENV || 'production',
-      cloudDatabase: cloudDb ? 'connected (upstash/redis)' : 'ephemeral (/tmp/json)',
-      stats: {
-        properties: totalProperties,
-        inquiries: totalLeads
-      }
     },
     {
-      status: 200,
+      status: httpStatus,
       headers: {
         'Cache-Control': 'no-store, max-age=0',
-        'X-Health-Status': 'healthy'
-      }
+        'X-Health-Status': dbStatus,
+      },
     }
   );
 }

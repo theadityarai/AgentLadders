@@ -56,7 +56,7 @@ export function Sidebar() {
   const { data: session } = useSession();
   const { isCollapsed, toggleSidebar } = useSidebar();
   const user = session?.user as { role?: string; email?: string; name?: string; image?: string } | undefined;
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.email === 'aditya@agentladders.com' || user?.email === 'admin@agentladders.com';
+  const isSuperAdmin = String(user?.role || '').toUpperCase() === 'SUPER_ADMIN';
 
   const [agencyLogo, setAgencyLogo] = useState<string>('');
   const [agencyName, setAgencyName] = useState<string>('');
@@ -107,7 +107,7 @@ export function Sidebar() {
         left: 0,
         top: 0,
         zIndex: 40,
-        overflowY: isCollapsed ? 'visible' : 'auto',
+        overflowY: 'auto',
         overflowX: 'hidden',
         borderRight: '1px solid rgba(255,255,255,0.06)',
         transition: 'width 0.22s cubic-bezier(0.4, 0, 0.2, 1)'

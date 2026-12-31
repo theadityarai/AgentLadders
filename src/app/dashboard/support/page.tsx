@@ -580,139 +580,64 @@ ATTACHED KYC CHECKLIST:
 
 const FAQS = [
   {
-    category: 'RERA & Legal Compliance',
-    question: 'How does AgentLadders assist with Indian RERA compliance?',
-    answer: 'AgentLadders includes built-in RERA ID tracking on every property listing, marketing flyer, and deal transaction. Public showcase links display verified RERA registration numbers and certified Carpet Area measurements (as mandated by Section 4(2) of RERA), ensuring full statutory compliance and protecting your agency against regulatory penalties.'
+    category: 'Getting Started (First-Timer Guide)',
+    question: 'What is the easiest 1-2-3 daily routine to use AgentLadders?',
+    answer: 'Think of AgentLadders in 5 tiny steps: 1) Open "Today" every morning to check follow-ups. 2) Click "+ Add Inquiry" when any buyer/tenant calls. 3) Click the green WhatsApp icon on their row to pick matched flats and send links. 4) Click "+ Book Visit" when they want to see a flat—check "Today / Upcoming / Past" in Site Visits. 5) Click "Convert to Deal" after a great tour, and click "Invoice" on the Deal card to create your bill!'
+  },
+  {
+    category: 'Getting Started (First-Timer Guide)',
+    question: 'What do the different button colors mean (Green, Blue, Orange, Red)?',
+    answer: 'Every color has one simple job: Solid Green (+ Add Inquiry, + Book Visit, Send on WhatsApp, Save) means create or send. Blue (Share, Convert to Deal, Google Maps) means share with someone or move forward. Orange dashed boxes (Private Notes & Key Holder Phone) mean STRICTLY PRIVATE—your buyers will never see it! Red (Delete or Overdue) means watch out or confirm before removing.'
+  },
+  {
+    category: 'Inquiries & Duplicate Protection',
+    question: 'What happens if I accidentally type a phone number that is already saved?',
+    answer: 'AgentLadders checks the last 10 digits automatically! A yellow alert pops up right under the phone box showing the existing client’s name and status with an "Open Existing" button so you never create messy duplicate copies. If you truly want a second separate entry for the same number, tick "Save as separate entry".'
+  },
+  {
+    category: 'Inquiries & WhatsApp Sharing',
+    question: 'How does "Send Properties on WhatsApp" and "Share with Anyone" work?',
+    answer: 'Click the green WhatsApp icon on any buyer row. You immediately see "Best Match" flats sorted by budget, BHK, and locality, plus a "Linked ✓" tag on flats you already shared earlier. Keep "Share with [Client]" to message the buyer, OR click the "Share with Anyone" tab to send the shortlist to their spouse, friend, or another broker without changing your lead record!'
+  },
+  {
+    category: 'Properties & Client Privacy (/p/)',
+    question: 'Can buyers see the owner phone number or watchman key number on public /p/ links?',
+    answer: 'NEVER! Our server strips Owner Name, Owner Phone, Private Broker Notes, and Private Key Holder / Watchman Phone before the public `/p/...` link ever loads. Clients only see safe details: price (unless Restricted mode hides it as "Price on Request"), BHK, RERA Carpet Area, Floor/Wing, Security Deposit (for rent), photos, and the Google Maps location link.'
+  },
+  {
+    category: 'Properties & Rental Listings',
+    question: 'Where do I enter Security Deposit, Lease Expiry Date, Floor, and Google Maps link?',
+    answer: 'Open Properties -> click "+ Add Property" (or Edit Pencil). Floor / Wing Details and Google Maps Location Link are right under Specifications. When you pick Purpose = "For Rent", two purple boxes appear automatically for Security Deposit (₹) and Current Lease Expiry / Renewal Date so you never miss next year’s renewal commission!'
+  },
+  {
+    category: 'Site Visits (Today, Upcoming & Past)',
+    question: 'How do Today, Upcoming, and Past filters work in Site Visits?',
+    answer: 'Site Visits uses 3 crystal-clear date tabs with zero overlap: "Today" shows visits scheduled for today, "Upcoming" shows future dates after today, and "Past" shows earlier dates. Right below that row you can also filter by Status (Scheduled, Confirmed, Completed, Rescheduled, Cancelled, No Show) or switch to Calendar View.'
+  },
+  {
+    category: 'Site Visits -> Deals -> Invoices Flow',
+    question: 'How do I turn a Site Visit into a Deal and then generate a GST Invoice?',
+    answer: 'On any Site Visit card, click the blue "Convert to Deal" button—Deals opens with the Client, Phone, Property, and Buy/Rent already pre-filled! Later, moving that Deal to "Token Paid" automatically marks the flat "Under Offer", moving to "Closed Won" marks it "Sold Out" or "Leased / Rented", and clicking the green "Invoice" button on the Deal opens a pre-filled SAC 997221 brokerage bill!'
+  },
+  {
+    category: 'Deals & Co-Broker Splits',
+    question: 'Where do I enter Commission %, Expected Close Date, and Co-Broker 50:50 Splits?',
+    answer: 'Click "+ Create Deal" (or click any existing Deal card). Inside the drawer you will see Brokerage / Commission Rate (like 2% or 1 Month Rent), Expected Close Date, Co-Broker / Channel Partner Name, and Co-Broker Split (%).'
+  },
+  {
+    category: 'Documents Vault & Sharing',
+    question: 'How do I preview a PDF/Image and share a Document without leaving the viewer?',
+    answer: 'Click "Preview" on any document inside Documents—the PDF or zoomable image loads directly inside your screen. On the bottom bar you have 3 clean buttons: "History" (who touched it), blue "Share" (opens Share & Distribute right ON TOP of Preview so you can send to a Client, Share with Anyone, or Copy `/d/...` link), and dark "Download". Private KYC files stay hidden from public links until you explicitly click Share!'
+  },
+  {
+    category: 'Invoices & GST Compliance',
+    question: 'How do 18% GST (CGST + SGST / IGST), SAC 997221, and NEFT bank details work on bills?',
+    answer: 'Set your GSTIN, PAN, and Bank IFSC once inside Settings -> Invoice Settings. Inside Invoices, pick "None" if you are non-GST, or choose Intra-State (9% CGST + 9% SGST) / Inter-State (18% IGST). Use the Print icon anytime to export an A4 PDF with your bank details and total written in Indian words.'
   },
   {
     category: 'RERA & Legal Compliance',
-    question: 'How are Carpet Area, Built-up, and Super Built-up Area measured and displayed?',
-    answer: 'Under RERA, developers and brokers are legally prohibited from advertising exclusively in Super Built-up Area. AgentLadders enforces dedicated Carpet Area and Built-up Area fields, while allowing configuration of commercial super area loading percentages so brokers remain 100% compliant during client pitches.'
-  },
-  {
-    category: 'RERA & Legal Compliance',
-    question: 'What legal obligations exist for real estate broker commission agreements in India?',
-    answer: 'Under the Indian Contract Act and state real estate regulations, an oral brokerage agreement can be contested. Using AgentLadders\' downloadable Commission Mandates and Site Inspection slips creates an irrevocable written record of client introduction, entitling the agency to lawful 1%–2% commission upon deal execution.'
-  },
-  {
-    category: 'Property Inventory & Specs',
-    question: 'How do Construction Stage, Possession Status, and Facing Orientation work?',
-    answer: 'AgentLadders enables granular filtering across Construction Stages (Pre-Launch, Foundation, Under Construction, Ready to Move), Possession Timelines, and Vastu Orientation (North, North-East, East, etc.). This allows field agents to match client spiritual preferences and possession urgency in seconds.'
-  },
-  {
-    category: 'Property Inventory & Specs',
-    question: 'How do Parking Allocations and Property Configurations (BHK) display on client brochures?',
-    answer: 'Properties can be configured with specific parking types (Covered Basement, Stilt, Open, Mechanical Stack) and custom BHK layouts (1 RK to 6+ BHK Penthouse / Duplex). These specs are cleanly displayed in the metrics grid on all public preview microsites.'
-  },
-  {
-    category: 'Property Inventory & Specs',
-    question: 'What is the difference between Public, Restricted, and Private listing visibility modes?',
-    answer: 'Public mode displays full listing specs, gallery, and pricing on client links. Restricted mode hides the price (showing "Price on Request") for luxury or trophy properties where owners prefer financial discretion. Private / Off-Market mode keeps the listing strictly hidden from all public links, accessible only internally by authorized agency brokers.'
-  },
-  {
-    category: 'Property Inventory & Specs',
-    question: 'Can I upload photo galleries, floor plans, and video tour links for listings?',
-    answer: 'Yes. Every listing supports unlimited high-resolution photos with categorized room tags (Exterior, Living Hall, Master Bedroom, Balcony, Floor Plan), cover photo selection, and virtual tour video links (YouTube/Vimeo) that playback directly in the client preview modal.'
-  },
-  {
-    category: 'Leads & Inbound Sources',
-    question: 'How does Lead & Inbound Source channel attribution work?',
-    answer: 'AgentLadders allows tagging inquiries with their exact source channel (WhatsApp Inbound, 99acres, MagicBricks, Housing.com, Meta Ads, Google Ads, Broker Referral, Direct Walk-in, or Website Form). The CRM tracks conversion rates per channel so agency owners know where marketing ROI is highest.'
-  },
-  {
-    category: 'Leads & Inbound Sources',
-    question: 'How does the Magic-Match engine pair clients with inventory?',
-    answer: 'The Magic-Match engine cross-references client budget range, desired BHK configuration, preferred localities, and purpose (Buy/Rent) against active property inventory. It generates a ranked compatibility match score so agents can pitch suitable options within seconds of receiving an inquiry.'
-  },
-  {
-    category: 'Leads & Inbound Sources',
-    question: 'Can multiple agents follow up on the same lead without stepping on each other?',
-    answer: 'Every lead is assigned to an Agent Owner. The Activity Timeline logs all notes, calls, WhatsApp pitches, and status updates chronologically, preventing duplicate client outreach and maintaining team accountability.'
-  },
-  {
-    category: 'Deals & Commissions',
-    question: 'How does the Deal Stage Kanban pipeline manage transactions?',
-    answer: 'The Deals pipeline follows standard Indian transaction stages: Token / Bayana Advance → Legal Title Due Diligence → Agreement to Sell / BBA → Home Loan Sanction → Stamp Duty & Registration → Possession Handover → Closed Won. You can drag and drop deals to update revenue forecasts in real time.'
-  },
-  {
-    category: 'Deals & Commissions',
-    question: 'How are Co-Broker (50:50) and Internal Agent Commission splits calculated?',
-    answer: 'In any deal card, you can enter Buyer Commission %, Seller Commission %, and toggle "Co-Broker Split". The engine automatically calculates the gross commission pool, deducts external channel partner shares (e.g. 50:50), and allocates net agency earnings to the handling agent and agency owner.'
-  },
-  {
-    category: 'Deals & Commissions',
-    question: 'Can we generate professional GST Tax Invoices for brokerage fees?',
-    answer: 'Yes. In the Invoices section, you can issue branded GST-compliant tax invoices detailing 18% GST (CGST + SGST or IGST), TDS deductions under Section 194H (5% professional brokerage TDS), PAN, and RERA agent registration numbers.'
-  },
-  {
-    category: 'Site Visits & Field Mobility',
-    question: 'How do site visit appointments sync with agent calendars?',
-    answer: 'When a site visit is scheduled, it automatically populates the agency Calendar, sets date/time alerts, and tags the designated property and client. Agents can mark outcomes as Completed, Re-Scheduled, or Follow-up Needed directly from their mobile cockpit.'
-  },
-  {
-    category: 'Site Visits & Field Mobility',
-    question: 'Can prospective buyers book site visits directly from the public property preview link?',
-    answer: 'Yes! Every public property microsite has a "Book Visit" button. Clients can submit their preferred date, time slot, and contact details without needing to log in. The request instantly appears in your CRM Site Visits queue with a "Created by Buyer" badge.'
-  },
-  {
-    category: 'WhatsApp Pitching & Marketing',
-    question: 'How does 1-Click WhatsApp Pitching work without third-party API costs or ban risks?',
-    answer: 'AgentLadders formats property headlines, pricing in Indian units (₹ Lakhs / Crores), key highlights, and a secure privacy link into an encoded wa.me URL. When clicked, it opens WhatsApp Web or your native WhatsApp mobile app with the message pre-filled. Because the message is sent directly from your own WhatsApp, there are zero third-party subscription costs and zero risk of automated API bans.'
-  },
-  {
-    category: 'WhatsApp Pitching & Marketing',
-    question: 'Can we customize the WhatsApp pitch message with our agency branding?',
-    answer: 'Yes. The pitch message automatically pulls your agency branding, agent contact phone number, and a clean tokenized showcase link, so clients receive an impressive, luxury presentation every time.'
-  },
-  {
-    category: 'Security, Privacy & Data Isolation',
-    question: 'Can other broker agencies see our listings, owner contact numbers, or clients?',
-    answer: 'No, absolutely never. AgentLadders uses strict multi-tenant database isolation. Each agency operates in a siloed cryptographic workspace. Your landlord numbers, private commission notes, client negotiations, and transaction margins are strictly inaccessible to other brokers or external users.'
-  },
-  {
-    category: 'Security, Privacy & Data Isolation',
-    question: 'How does Two-Factor Authentication (2FA) with Google Authenticator safeguard our agency?',
-    answer: 'You can enable TOTP 2FA in Settings > Security. Once configured with any standard authenticator app (Google Authenticator, Microsoft Authenticator, or Authy), login requires both the password and a dynamic 6-digit rolling code, plus 5 emergency offline recovery codes.'
-  },
-  {
-    category: 'Security, Privacy & Data Isolation',
-    question: 'Can we export our database to Excel / CSV at any time?',
-    answer: 'Yes. Agency owners can export their entire portfolio of properties, leads, clients, deals, and expense ledgers into CSV format at any time with zero vendor lock-in.'
-  },
-  {
-    category: 'Agency Branding & Customization',
-    question: 'How do custom typography and color schemes apply across our workspace?',
-    answer: 'In Settings > Agency Branding, you can select from 6 luxury font pairings (Roboto [Default], Plus Jakarta Sans, Inter, Outfit, Poppins, Montserrat) and 5 curated real estate color palettes (Emerald Prosperity [Default], Royal Sapphire, Tuscan Rose Gold, Warm Amber Bronze, Cyber Violet). The theme propagates instantly across all navigation, badges, and public pitch links.'
-  },
-  {
-    category: 'Agency Branding & Customization',
-    question: 'How do Agency Logo and Agent Profile Photos reflect on client links?',
-    answer: 'Uploading your agency logo and user profile photo in Settings displays your branding on all public property preview pages, WhatsApp pitch headers, and downloadable legal agreements.'
-  },
-  {
-    category: 'Agency Branding & Customization',
-    question: 'How do the System Configuration settings in Settings allow adding custom options?',
-    answer: 'In Settings > System Configuration, agency owners can add custom options for Property Types, BHK Configurations, Lead & Inbound Sources, Amenities, Construction Stages, Vastu Orientations, and Deal Stages with 1 click.'
-  },
-  {
-    category: 'Legal, DPDP Act & Statutory Compliance',
-    question: 'How does AgentLadders comply with the Digital Personal Data Protection Act, 2023 (DPDP Act, India)?',
-    answer: 'AgentLadders adheres strictly to DPDP Act 2023 standards. Your agency serves as the primary Data Fiduciary for client information, while AgentLadders operates as an encrypted Data Processor. Client phone numbers, Aadhaar/PAN identity documents, and private financial notes are stored under AES-256 cryptographic encryption with multi-tenant row-level access control. We never resell, monetize, cross-target, or inspect your private broker data.'
-  },
-  {
-    category: 'Legal, DPDP Act & Statutory Compliance',
-    question: 'Who legally owns the client leads, property inventory, and deal records created on AgentLadders?',
-    answer: 'You and your agency hold 100% unconditional proprietary ownership of all leads, client databases, property inventory, transaction records, and uploaded contracts. AgentLadders claims zero intellectual property or commercial rights over your brokerage data. You can export your full portfolio to CSV / Excel or request permanent cryptographically verified erasure at any time.'
-  },
-  {
-    category: 'Legal, DPDP Act & Statutory Compliance',
-    question: 'How do State RERA carpet area mandates and broker disclosures apply to listings?',
-    answer: 'Under Section 4(2) of the Real Estate (Regulation and Development) Act, 2016 (RERA), all properties pitched or advertised must explicitly state the RERA Carpet Area in square feet/meters and the official Project/Agent RERA Registration Number. AgentLadders enforces dedicated fields for RERA Carpet Area, Super Built-up Area, and RERA IDs on every property profile and automatically includes required regulatory disclosures on public share links.'
-  },
-  {
-    category: 'Legal, DPDP Act & Statutory Compliance',
-    question: 'Where can I read and download the full Terms of Service and Privacy Policy for our records?',
-    answer: 'You can review, search, copy, and print the complete Terms of Service (governed by Indian Contract Act 1872 & IT Act 2000) and statutory Privacy Policy (DPDP Act 2023) directly from the "Terms & Privacy Policy" tab above, or visit the public links at /terms and /privacy.'
+    question: 'How does AgentLadders help with Indian RERA and DPDP Act (2023) rules?',
+    answer: 'Every property tracks certified Carpet Area (Section 4(2) of RERA) and RERA Registration IDs, and displays them cleanly on client brochures. Under India’s DPDP Act 2023, your agency owns 100% of your leads, owner numbers, and KYC files—each agency is isolated per tenant, passwords are hashed, and you can enable Google Authenticator 2FA inside Settings -> Profile & Security.'
   }
 ];
 
@@ -1075,7 +1000,7 @@ export default function SupportPage() {
               onChange={setFaqSearch}
               placeholder="Search FAQs (e.g. WhatsApp, RERA, commission splits, tokens)..."
               maxWidth={420}
-              minWidth={280}
+              minWidth={0}
             />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {faqCategories.map(cat => (
@@ -1225,7 +1150,7 @@ export default function SupportPage() {
               onChange={setContractSearch}
               placeholder="Search contracts (e.g. rent, bayana, exclusive mandate, commercial lease)..."
               maxWidth={420}
-              minWidth={280}
+              minWidth={0}
             />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {contractCategories.map(cat => (
@@ -1601,7 +1526,7 @@ export default function SupportPage() {
                       num: '10',
                       title: 'Governing Law, Jurisdiction & Statutory Grievance Redressal',
                       badge: 'Bengaluru, India',
-                      text: 'These Terms are governed by and construed in accordance with the laws of the Republic of India. Any disputes arising out of these Terms shall be subject to the exclusive jurisdiction of the civil courts located in Bengaluru, Karnataka, India. Grievance Officer: Adv. R. S. Venkatesh, Email: grievance@agentladders.com, Address: Level 4, UB City Tech Tower, Vittal Mallya Road, Bengaluru 560001, Karnataka.'
+                      text: 'These Terms are governed by and construed in accordance with the laws of the Republic of India. Any disputes arising out of these Terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India. Grievance Officer: Aditya Rai, Email: legal@agentladders.com | grievance@agentladders.com, Address: Level 14, Tower B, Peninsula Business Park, Lower Parel West, Mumbai 400013, Maharashtra.'
                     }
                   ]
                     .filter(sec => !legalSearch || sec.title.toLowerCase().includes(legalSearch.toLowerCase()) || sec.text.toLowerCase().includes(legalSearch.toLowerCase()) || sec.badge.toLowerCase().includes(legalSearch.toLowerCase()))
@@ -1669,7 +1594,7 @@ export default function SupportPage() {
                       num: '8',
                       title: 'Statutory Grievance Redressal Officer',
                       badge: 'DPDP Mandate',
-                      text: 'Pursuant to Section 13 of the DPDP Act 2023, AgentLadders has designated a Grievance Officer to resolve privacy, data processing, and security inquiries within the statutory SLA of 7 business days. Grievance Officer: Adv. R. S. Venkatesh, Email: grievance@agentladders.com, Physical Office: Level 4, UB City Tech Tower, Vittal Mallya Road, Bengaluru 560001, Karnataka, India.'
+                      text: 'Pursuant to Section 13 of the DPDP Act 2023, AgentLadders has designated a Grievance Officer to resolve privacy, data processing, and security inquiries within 15 working days (written acknowledgment within 24 hours). Grievance Officer: Aditya Rai, Email: privacy@agentladders.com | grievance@agentladders.com, Office: Level 14, Tower B, Peninsula Business Park, Lower Parel West, Mumbai 400013, Maharashtra, India.'
                     }
                   ]
                     .filter(sec => !legalSearch || sec.title.toLowerCase().includes(legalSearch.toLowerCase()) || sec.text.toLowerCase().includes(legalSearch.toLowerCase()) || sec.badge.toLowerCase().includes(legalSearch.toLowerCase()))

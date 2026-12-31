@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getDb, saveDb, UserSession } from '@/lib/db';
 import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr } from '@/lib/api-auth';
 
 function parseUserAgent(ua: string) {
   let browser = 'Google Chrome';
@@ -108,7 +109,8 @@ export async function GET(req: NextRequest) {
     return !isNaN(t) && t > twoHoursAgo;
   });
 
-  const deviceId = req.nextUrl.searchParams.get('deviceId') || req.headers.get('x-device-id') || 'sess_current';
+  const rawDeviceId = req.nextUrl.searchParams.get('deviceId') || req.headers.get('x-device-id') || 'sess_current';
+  const deviceId = cleanStr(rawDeviceId, 80) || 'sess_current';
   const isCheck = req.nextUrl.searchParams.get('check') === 'true';
 
   // Check if this device has been explicitly revoked/terminated
@@ -160,8 +162,8 @@ export async function GET(req: NextRequest) {
   const parsedUa = parseUserAgent(ua);
   const { ipAddress, location } = resolveIpAndLocation(req);
 
-  const screen = req.nextUrl.searchParams.get('screen') || '1920 × 1080';
-  const timezone = req.nextUrl.searchParams.get('timezone') || 'Asia/Kolkata';
+  const screen = cleanStr(req.nextUrl.searchParams.get('screen'), 40) || '1920 × 1080';
+  const timezone = cleanStr(req.nextUrl.searchParams.get('timezone'), 60) || 'Asia/Kolkata';
 
   // Find or create current device session
   let currentSessionIndex = db.activeSessions.findIndex(s => s.id === deviceId && s.userId === user.id);
@@ -249,14 +251,14 @@ export async function POST(req: NextRequest) {
   db.activeSessions = db.activeSessions || [];
   const body = await req.json().catch(() => ({}));
 
-  const {
-    deviceId,
-    browser,
-    os,
-    deviceType,
-    screen,
-    timezone
-  } = body;
+  const deviceId = cleanStr(body.deviceId, 80);
+  const browser = cleanStr(body.browser, 60);
+  const os = cleanStr(body.os, 60);
+  const rawDeviceType = cleanStr(body.deviceType, 20);
+  const deviceType: 'desktop' | 'mobile' | 'tablet' =
+    rawDeviceType === 'mobile' || rawDeviceType === 'tablet' ? rawDeviceType : 'desktop';
+  const screen = cleanStr(body.screen, 40);
+  const timezone = cleanStr(body.timezone, 60);
 
   if (deviceId) {
     const existingIndex = db.activeSessions.findIndex(s => s.id === deviceId && s.userId === user.id);
@@ -266,7 +268,7 @@ export async function POST(req: NextRequest) {
       db.activeSessions[existingIndex].lastActive = new Date().toISOString();
       if (browser) db.activeSessions[existingIndex].browser = browser;
       if (os) db.activeSessions[existingIndex].os = os;
-      if (deviceType) db.activeSessions[existingIndex].deviceType = deviceType;
+      if (rawDeviceType) db.activeSessions[existingIndex].deviceType = deviceType;
       if (screen) db.activeSessions[existingIndex].screen = screen;
       if (timezone) db.activeSessions[existingIndex].timezone = timezone;
       db.activeSessions[existingIndex].ipAddress = ipAddress;
@@ -279,7 +281,7 @@ export async function POST(req: NextRequest) {
         userEmail: user.email,
         browser: browser || 'Modern Browser',
         os: os || 'Computer',
-        deviceType: deviceType || 'desktop',
+        deviceType,
         ipAddress,
         location,
         screen: screen || '1920 × 1080',

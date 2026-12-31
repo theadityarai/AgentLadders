@@ -15,7 +15,7 @@ import { MODULE_TUTORIALS, Hotspot, StepItem, ModuleTutorial, ModalShowcaseItem 
 export default function PlaybookAndTutorialPage() {
   const [selectedModuleId, setSelectedModuleId] = useState<string>('today');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'steps' | 'visual' | 'modals' | 'scripts' | 'tactics'>('steps');
+  const [activeTab, setActiveTab] = useState<'steps' | 'icons' | 'visual' | 'modals' | 'scripts' | 'tactics'>('steps');
   const [activeHotspotId, setActiveHotspotId] = useState<number | null>(null);
   const [activeStepNumber, setActiveStepNumber] = useState<number>(1);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -531,7 +531,7 @@ export default function PlaybookAndTutorialPage() {
             </h1>
 
             <p style={{ fontSize: 15.5, color: '#cbd5e1', margin: 0, lineHeight: 1.6 }}>
-              In-depth operational guide for all 12 modules in AgentLadders. Explore high-resolution live application screenshots, interactive visual hotspot pins, step-by-step checklists with exact data inputs, modal blueprints, ready WhatsApp closing scripts, and legal closing secrets.
+              Zero-confusion beginner guide for every screen in AgentLadders. Pick any page on the left to see fresh live screenshots, clickable number pins, every single icon and button explained like you are seeing it for the first time, popup blueprints, and copy-paste WhatsApp scripts.
             </p>
           </div>
 
@@ -855,11 +855,12 @@ export default function PlaybookAndTutorialPage() {
           {/* Tab Navigation Switcher */}
           <div className="tutorial-tab-nav touch-scroll-container">
             {[
-              { id: 'steps', label: '⚡ Step-by-Step Operator Guide' },
-              { id: 'visual', label: '📸 Live Screenshot & Hotspots' },
-              { id: 'modals', label: '🛠️ Create & Edit Modals (Blueprints)' },
-              { id: 'scripts', label: '💬 WhatsApp Closing Scripts' },
-              { id: 'tactics', label: '💡 Top 1% Broker Tactics & Legal' }
+              { id: 'steps', label: '⚡ Easy Step-by-Step Guide' },
+              { id: 'icons', label: '🔤 Buttons & Icons Explained' },
+              { id: 'visual', label: '📸 Screenshot & Number Pins' },
+              { id: 'modals', label: '🛠️ Popup Forms Guide' },
+              { id: 'scripts', label: '💬 WhatsApp Messages' },
+              { id: 'tactics', label: '💡 Tips & Legal Rules' }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -1056,10 +1057,10 @@ export default function PlaybookAndTutorialPage() {
               {/* Detailed Step Cards Container */}
               <div className="tutorial-card">
                 <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>
-                  Detailed Operational SOP: {activeModule.shortName}
+                  Simple Steps for {activeModule.shortName}
                 </div>
                 <div style={{ fontSize: 13.5, color: '#64748b', marginBottom: 24 }}>
-                  Follow this exact sequential checklist to execute operations, input data, and trigger closing events with 100% precision.
+                  Follow these easy numbered steps one by one. Click any step card to light up the matching red/green circle on the screenshot above!
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -1144,7 +1145,7 @@ export default function PlaybookAndTutorialPage() {
 
                             <div>
                               <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>
-                                📝 Sample Data / Realistic Input:
+                                📝 Example to Type:
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span style={{ fontSize: 12.5, color: '#334155', fontFamily: 'monospace', fontWeight: 600 }}>
@@ -1173,7 +1174,7 @@ export default function PlaybookAndTutorialPage() {
                           {/* Expected Outcome */}
                           <div style={{ fontSize: 13, color: '#059669', fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span>✓</span>
-                            <span><strong>Expected System Result:</strong> {st.result}</span>
+                            <span><strong>What Happens Next:</strong> {st.result}</span>
                           </div>
 
                           {/* Pro Tip */}
@@ -1186,13 +1187,60 @@ export default function PlaybookAndTutorialPage() {
                             border: '1px solid #a7f3d0',
                             lineHeight: 1.4
                           }}>
-                            💡 <strong>Top Broker Secret:</strong> {st.proTip}
+                            💡 <strong>Helpful Hint:</strong> {st.proTip}
                           </div>
                         </div>
                       </div>
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─────────────────────────────────────────────────────────────────
+              TAB: EVERY ICON & BUTTON EXPLAINED (FIRST-TIMER DICTIONARY)
+          ───────────────────────────────────────────────────────────────── */}
+          {activeTab === 'icons' && (
+            <div className="tutorial-card">
+              <div style={{ fontSize: 19, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
+                Every Button & Icon on {activeModule.shortName}
+              </div>
+              <p style={{ fontSize: 14, color: '#64748b', margin: '0 0 22px', lineHeight: 1.5 }}>
+                Not sure what a button or colored icon does? Look here before clicking—nothing surprises you!
+              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 16 }}>
+                {(activeModule.iconLegend || []).map((item, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 14,
+                      padding: '18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>{item.symbol}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0' }}>
+                        {item.colorNote}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#334155' }}>
+                      {item.name}
+                    </div>
+                    <div style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.5 }}>
+                      <strong>What it is:</strong> {item.whatItMeans}
+                    </div>
+                    <div style={{ fontSize: 13, color: '#047857', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '8px 10px', lineHeight: 1.45 }}>
+                      <strong>When you click it:</strong> {item.whatHappensWhenClicked}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

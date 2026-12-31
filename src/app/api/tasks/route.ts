@@ -1,145 +1,120 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
 import { appendHistoryEvent, trackEntityCreate, trackEntityUpdate } from '@/lib/history';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if ((db.tasks || []).filter(t => t.agencyId === user.agencyId).length === 0) {
-    generateDummyDataForAgency(user.agencyId, db);
+  if ((ctx.db.tasks || []).filter(t => t.agencyId === ctx.agencyId).length === 0) {
+    generateDummyDataForAgency(ctx.agencyId, ctx.db);
   }
 
-  const agencyTasks = (db.tasks || []).filter(t => t.agencyId === user.agencyId);
+  const agencyTasks = (ctx.db.tasks || []).filter(t => t.agencyId === ctx.agencyId);
   return NextResponse.json({ tasks: agencyTasks });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to create tasks.' }, { status: 403 });
-  }
-
-  const data = await req.json();
-
-  if (!data.title || !data.title.trim()) {
+  const cleanTitle = cleanStr(data.title, 200);
+  if (!cleanTitle) {
     return NextResponse.json({ error: 'Task title is required.' }, { status: 400 });
   }
-  if (!data.dueDate || !data.dueDate.trim()) {
-    return NextResponse.json({ error: 'Task due date is required.' }, { status: 400 });
-  }
-  if (!data.status || !data.status.trim()) {
-    return NextResponse.json({ error: 'Task status is required.' }, { status: 400 });
-  }
+
+  const cleanDueDate = cleanStr(data.dueDate, 50) || new Date().toISOString().split('T')[0];
+  const cleanStatus = cleanStr(data.status, 50) || 'Pending';
 
   const newTask = {
-    ...data,
     id: generateSecureId('task_'),
-    agencyId: user.agencyId,
-    title: sanitizeString(data.title.trim(), 200),
-    assignedTo: sanitizeString(data.assignedTo || user.name || 'Agent', 100),
-    dueDate: sanitizeString(data.dueDate || new Date().toISOString().split('T')[0], 50),
-    category: sanitizeString(data.category || 'Follow-up Call', 50),
-    priority: sanitizeString(data.priority || 'Medium', 50),
-    relatedTo: sanitizeString(data.relatedTo || '', 200),
-    description: sanitizeString(data.description || '', 1000),
-    status: sanitizeString(data.status || 'Pending', 50),
-    createdAt: new Date().toISOString()
+    agencyId: ctx.agencyId,
+    title: cleanTitle,
+    assignedTo: cleanStr(data.assignedTo, 100) || ctx.user.name || 'Advisor',
+    dueDate: cleanDueDate,
+    category: cleanStr(data.category, 80) || 'Follow-up Call',
+    priority: cleanStr(data.priority, 50) || 'Medium',
+    relatedTo: cleanStr(data.relatedTo, 200),
+    phone: cleanStr(data.phone, 30),
+    description: cleanStr(data.description, 1000),
+    status: cleanStatus,
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.tasks) db.tasks = [];
-  db.tasks.push(newTask);
+  if (!ctx.db.tasks) ctx.db.tasks = [];
+  ctx.db.tasks.push(newTask as any);
   trackEntityCreate(
-    db,
-    user,
+    ctx.db,
+    ctx.user,
     'Task',
     newTask.id,
     newTask.title,
     `Assigned to ${newTask.assignedTo} • Priority: ${newTask.priority} • Due ${newTask.dueDate}`
   );
-  await saveDb(db);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, task: newTask });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to modify tasks.' }, { status: 403 });
+  if (typeof data.id !== 'string' || !data.id) {
+    return NextResponse.json({ error: 'Missing task id' }, { status: 400 });
   }
 
-  const data = await req.json();
-  const task = (db.tasks || []).find(t => t.id === data.id && t.agencyId === user.agencyId);
+  const task = (ctx.db.tasks || []).find(t => t.id === data.id && t.agencyId === ctx.agencyId);
   if (!task) return NextResponse.json({ error: 'Task not found' }, { status: 404 });
 
   const beforeTask = { ...task };
-  if (data.status) task.status = sanitizeString(data.status, 50);
-  if (data.title) task.title = sanitizeString(data.title, 200);
-  if (data.assignedTo) task.assignedTo = sanitizeString(data.assignedTo, 100);
-  if (data.dueDate) task.dueDate = sanitizeString(data.dueDate, 50);
-  if (data.category) task.category = sanitizeString(data.category, 50);
-  if (data.priority) task.priority = sanitizeString(data.priority, 50);
-  if (data.relatedTo !== undefined) task.relatedTo = sanitizeString(data.relatedTo, 200);
-  if (data.description !== undefined) task.description = sanitizeString(data.description, 1000);
+  if (data.status !== undefined) task.status = cleanStr(data.status, 50) || task.status;
+  if (data.title !== undefined) task.title = cleanStr(data.title, 200) || task.title;
+  if (data.assignedTo !== undefined) task.assignedTo = cleanStr(data.assignedTo, 100);
+  if (data.dueDate !== undefined) task.dueDate = cleanStr(data.dueDate, 50);
+  if (data.category !== undefined) task.category = cleanStr(data.category, 80);
+  if (data.priority !== undefined) task.priority = cleanStr(data.priority, 50);
+  if (data.relatedTo !== undefined) task.relatedTo = cleanStr(data.relatedTo, 200);
+  if (data.phone !== undefined) (task as any).phone = cleanStr(data.phone, 30);
+  if (data.description !== undefined) task.description = cleanStr(data.description, 1000);
 
-  trackEntityUpdate(db, user, 'Task', task.id, task.title, beforeTask, task);
-  await saveDb(db);
+  trackEntityUpdate(ctx.db, ctx.user, 'Task', task.id, task.title, beforeTask, task);
+  await saveDb(ctx.db);
   return NextResponse.json({ success: true, task });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete tasks.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing task id' }, { status: 400 });
 
-  if (db.tasks) {
-    const deleted = db.tasks.find(t => t.id === id && t.agencyId === user.agencyId);
+  if (ctx.db.tasks) {
+    const deleted = ctx.db.tasks.find(t => t.id === id && t.agencyId === ctx.agencyId);
     if (deleted) {
-      db.tasks = db.tasks.filter(t => !(t.id === id && t.agencyId === user.agencyId));
-      appendHistoryEvent(db, {
-        agencyId: user.agencyId,
+      ctx.db.tasks = ctx.db.tasks.filter(t => !(t.id === id && t.agencyId === ctx.agencyId));
+      appendHistoryEvent(ctx.db, {
+        agencyId: ctx.agencyId,
         entityType: 'Task',
         entityId: deleted.id,
         entityTitle: deleted.title,
         action: 'DELETED',
         title: 'Task deleted',
-        description: `Task "${deleted.title}" removed by ${user.name || 'Agent'}.`,
-        actorName: user.name || 'Agent',
-        actorId: user.id,
+        description: `Task "${deleted.title}" removed by ${ctx.user.name || 'Agent'}.`,
+        actorName: ctx.user.name || 'Agent',
+        actorId: ctx.user.id,
       });
-      await saveDb(db);
+      await saveDb(ctx.db);
     }
   }
 

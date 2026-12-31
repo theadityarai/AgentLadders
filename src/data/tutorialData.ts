@@ -5,13 +5,12 @@ import {
   BuildingIcon,
   MapPinIcon,
   BriefcaseIcon,
-  TrendingUpIcon,
   FileTextIcon,
   ReceiptIcon,
   CheckSquareIcon,
-  BarChartIcon,
   MessageCircleIcon,
-  SettingsIcon
+  SettingsIcon,
+  ShareIcon
 } from '@/components/icons/NavIcons';
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
@@ -34,6 +33,14 @@ export interface StepItem {
   sampleInput: string;
   proTip: string;
   hotspotIndex: number;
+}
+
+export interface IconLegendItem {
+  symbol: string;
+  name: string;
+  colorNote: string;
+  whatItMeans: string;
+  whatHappensWhenClicked: string;
 }
 
 export interface ModalShowcaseItem {
@@ -65,6 +72,7 @@ export interface ModuleTutorial {
   tagline: string;
   overview: string;
   whenToUse: string[];
+  iconLegend: IconLegendItem[];
   steps: StepItem[];
   keyControls: {
     name: string;
@@ -92,2115 +100,1742 @@ export interface ModuleTutorial {
   };
 }
 
-// ─── Complete 12-Module Tutorial Dataset (Easy Words & Full Create/Edit) ──────
+// ─── Complete Beginner-Friendly Guide (Every Screen, Icon, Button & Modal) ──
 
 export const MODULE_TUTORIALS: ModuleTutorial[] = [
   // ── 1. TODAY DASHBOARD ──────────────────────────────────────────────────────
   {
     id: 'today',
-    name: 'Today Dashboard (Your Daily Home Screen)',
-    shortName: 'Today Dashboard',
+    name: 'Today Screen (Your Morning Home Page)',
+    shortName: 'Today (Home)',
     category: 'core',
     icon: HomeIcon,
     url: '/dashboard',
     screenshotUrl: '/images/tutorials/today.png',
     badge: 'START HERE EVERY MORNING',
     badgeColor: '#059669',
-    reraComplianceTag: 'Daily Habit: Check by 9:30 AM',
-    primaryGoal: 'See your day at a glance: who to call first, which site visits are planned, and total deal pipeline.',
-    frequency: 'Open once at 9:00 AM and once before logging off at 6:00 PM',
-    targetRole: 'Brokers, Team Members & Agency Owners',
-    closingImpact: 'Calling new buyers within 15 minutes makes them 8x more likely to book a visit with you.',
-    tagline: 'Your morning home screen with urgent calls, scheduled visits, and total deal value.',
-    overview: 'Think of the Today Dashboard as your morning checklist. Instead of hunting through messy WhatsApp chats or notebooks, everything you need is on one clean screen: fresh buyer inquiries from the last 24 hours, your property visit schedule with exact times (like 10:00 AM - 11:00 AM), and total deal value in Crores (₹).',
+    reraComplianceTag: 'Open Every Morning First',
+    primaryGoal: 'See today’s calls, visits, pending tasks, and open deals in one clear picture.',
+    frequency: 'Every morning at 9:30 AM and evening at 6:30 PM',
+    targetRole: 'Every Broker, Junior Agent & Agency Owner',
+    closingImpact: 'Calling a buyer within 15 minutes makes them 8x more likely to visit.',
+    tagline: 'One simple home page showing what to do right now.',
+    overview:
+      'Think of "Today" like your morning diary. When you open AgentLadders, you do not have to search ten folders. At the top you see 3 quick green/white buttons (+ Add Inquiry, Add Property, Book Site Visit), 4 big count boxes, and below that your "Today’s Work Queue" listing who to call, what visits are coming up, and which flats are ready to share.',
     whenToUse: [
-      'First thing in the morning (9:00 AM) to see who to call and plan your route.',
-      'Before heading out for site visits to check property keys and send WhatsApp location pins to clients.',
-      'At the end of the day (6:00 PM) to update how visits went and note down offers.'
+      'First thing in the morning to see who you need to call back.',
+      'In the middle of the day when a client rings — click "+ Add Inquiry" right at the top.',
+      'At night to tick "Done" on completed tasks so tomorrow starts clean.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + Add Inquiry',
+        name: 'Green Button (Top Right)',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Creates a new buyer or tenant entry.',
+        whatHappensWhenClicked: 'Opens the "Inquiries" page with the Add Inquiry form ready to fill.'
+      },
+      {
+        symbol: '🏢 Add Property',
+        name: 'White Button (Top Right)',
+        colorNote: 'White with Slate Border',
+        whatItMeans: 'Saves a new flat, villa, shop, or plot.',
+        whatHappensWhenClicked: 'Opens the "Properties" screen with the Add Property form open.'
+      },
+      {
+        symbol: '📅 Book Site Visit',
+        name: 'White Button with Calendar Icon',
+        colorNote: 'White with Amber Calendar Icon',
+        whatItMeans: 'Fixes a client flat-showing date and time.',
+        whatHappensWhenClicked: 'Opens "Site Visits" directly with the Book Visit drawer open.'
+      },
+      {
+        symbol: '✓ Done',
+        name: 'Dark Button on Task Row',
+        colorNote: 'Dark Navy / Green Check',
+        whatItMeans: 'Marks a pending reminder as finished.',
+        whatHappensWhenClicked: 'Completes the task immediately and moves it out of overdue.'
+      },
+      {
+        symbol: '🔗 Share',
+        name: 'Small Button on Right Card',
+        colorNote: 'Light Gray Pill',
+        whatItMeans: 'Sends a flat brochure link to any client.',
+        whatHappensWhenClicked: 'Opens the Share popup to send via WhatsApp, Email, or Copy Link.'
+      },
+      {
+        symbol: '🔔 Bell Icon (Top Bar)',
+        name: 'Notification Bell',
+        colorNote: 'Red Number Badge',
+        whatItMeans: 'Shows new alerts, team updates, or public buyer inquiries.',
+        whatHappensWhenClicked: 'Drops down your recent alerts list.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Use Quick Action Buttons at the Top',
-        action: 'Look at the top-right corner. You will see two handy buttons: "Book Site Visit" and "+ Add New Buyer". Click either to open a simple popup without leaving this page.',
-        exactFieldOrButton: 'Top-Right Buttons ("🏎️ Book Site Visit" & "➕ Add New Buyer")',
-        sampleInput: 'Click "+ Add New Buyer" • Type: Rahul Sharma, Budget: ₹7 Cr, 4 BHK Worli',
-        result: 'Opens a fast popup where you can type details and save them in 30 seconds.',
-        proTip: 'Whenever a client calls you, immediately hit "+ Add New Buyer" so you never lose a phone number.',
+        title: 'Use the 3 Quick Buttons in the Top-Right Corner',
+        action: 'Click "+ Add Inquiry" when someone calls looking for a flat, "Add Property" when an owner lists with you, or "Book Site Visit" when a tour time is fixed.',
+        exactFieldOrButton: 'Top Right Buttons (+ Add Inquiry / Add Property / Book Site Visit)',
+        sampleInput: 'Click "+ Add Inquiry" -> Name: Rahul Sharma, Mobile: 9820045678',
+        result: 'Takes you directly into the matching popup form so you never waste time clicking menus.',
+        proTip: 'Always save a caller’s phone number within 30 seconds of hanging up.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Check Your 4 Morning Numbers',
-        action: 'Look at the 4 big cards across the top: Site Visits Today, Active Buyers, Listed Properties, and Total Pipeline Value in Crores (₹24.0 Cr).',
-        exactFieldOrButton: 'Top 4 Summary Cards (Visits, Buyers, Inventory, Pipeline)',
-        sampleInput: 'Visits: 1 Scheduled | Active Buyers: 10 (3 Hot) | Pipeline: ₹24.0 Cr',
-        result: 'Gives you instant clarity on how many deals you can close this month.',
-        proTip: 'Always make sure you have at least 3 buyers tagged as "Hot" every single week.',
+        title: 'Read Your 4 Morning Number Cards',
+        action: 'Look across the 4 big white boxes: Active Inquiries, Upcoming Site Visits, Follow-up Tasks (red count = overdue), and Active Pipeline.',
+        exactFieldOrButton: '4 Big KPI Cards Below the Greeting',
+        sampleInput: 'Active Inquiries: 10 • Follow-up Tasks: 3 overdue • Active Pipeline: 5 deals',
+        result: 'Click any of these 4 boxes to jump straight to that full page.',
+        proTip: 'Clear red "Overdue" follow-ups first before lunch.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Call or WhatsApp Hot Inquiries First',
-        action: 'Check the left side under "Client Enquiries". Click the green WhatsApp button or Call button next to any buyer to reach out directly.',
-        exactFieldOrButton: 'Client Cards in Left Column & Green WhatsApp / Call Icons',
-        sampleInput: 'Buyer: Vikram Malhotra • Budget: ₹7.0 - ₹9.5 Cr • Looking for: 4 BHK Worli',
-        result: 'Opens WhatsApp with a pre-written message ready to send with one click.',
-        proTip: 'Calling between 9:30 AM and 11:30 AM gets the highest pick-up rate from busy clients.',
+        title: 'Filter & Clear "Today’s Work Queue"',
+        action: 'Click pills "All", "Buyers", "Site Visits", "Tasks", or "Overdue" inside the Work Queue. Or type a quick note in "+ Add Task" bar and press Enter.',
+        exactFieldOrButton: 'Today’s Work Queue Filter Pills & Quick Reminder Box',
+        sampleInput: 'Type "Call Vikram ji for 1% TDS challan at 5 PM" -> Click + Add Task',
+        result: 'Creates a real saved task without opening any extra popup.',
+        proTip: 'Use the small search box inside Work Queue to find one client quickly.',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Check Today\'s Site Visits Timeline',
-        action: 'Look at the right column under "Today\'s Schedule". See who is visiting which property and at what time (e.g., 10:00 AM - 11:00 AM).',
-        exactFieldOrButton: 'Right Column ("Today\'s Schedule" & Time Slot Cards)',
-        sampleInput: '10:00 AM - 11:00 AM • 3 BHK Luxury Flat at Prestige • Client: Dr. Singhania',
-        result: 'Shows you the property address, gate number, and client phone number.',
-        proTip: 'Always send the Google Maps pin to the buyer 2 hours before the visit so they arrive on time.',
+        title: 'Share Ready Properties from the Right Column',
+        action: 'Under "Ready Inventory to Share" on the right, click the "Share" button on any listed flat.',
+        exactFieldOrButton: 'Right Side Card ("Ready Inventory to Share" -> Share Button)',
+        sampleInput: 'Click Share on "4 BHK Sea-Facing Flat, Lodha Park"',
+        result: 'Opens the Share window where you pick a buyer or type any new WhatsApp number.',
+        proTip: 'Your owner phone number stays 100% hidden when you share from here.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Quick Action Buttons',
+        name: 'Quick Action Header Buttons',
         type: 'button',
-        description: 'Two top-right buttons that let you add a buyer or book a visit in seconds.',
-        bestPractice: 'Use them as soon as you hang up the phone with a client.'
+        description: 'Fast 1-click shortcuts to create an Inquiry, Property, or Site Visit.',
+        bestPractice: 'Use these 3 buttons whenever a new call comes in.'
       },
       {
-        name: 'Urgent Inquiries List',
+        name: 'Quick Reminder Input (+ Add Task)',
         type: 'button',
-        description: 'Shows fresh buyer inquiries sorted with "Hot" buyers at the top.',
-        bestPractice: 'Call hot buyers before lunch to stay ahead of other brokers.'
+        description: 'A single-line typing box to save a follow-up in 3 seconds.',
+        bestPractice: 'Use it right after every phone call so you never forget a callback.'
       },
       {
-        name: 'Time Slot Badges',
-        type: 'button',
-        description: 'Clean time badges (10:00 AM - 11:00 AM) that tell you when each visit happens.',
-        bestPractice: 'Keep at least 30-45 minutes between visits to avoid traffic delays.'
+        name: 'Deal Stages Strip',
+        type: 'filter',
+        description: 'Shows how many deals are in Offer, Token Received, Agreement, and Registration.',
+        bestPractice: 'Click "Open Board →" to update stages as payments clear.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Book Site Visit (Quick Scheduler)',
-        screenshotUrl: '/images/tutorials/modals/site-visits-create.png',
-        triggerButton: '🏎️ Book Site Visit Button (Top Right Header)',
-        purpose: 'Create a property visit appointment directly from your home screen in 30 seconds.',
+        modalTitle: 'Add Inquiry Popup (Opened from + Add Inquiry)',
+        triggerButton: '+ Add Inquiry (Green Top-Right Button)',
+        purpose: 'Save a new buyer or tenant requirement in under 30 seconds.',
         actionType: 'create',
-        stepByStep: [
-          'Click the "🏎️ Book Site Visit" button in the top right header.',
-          'Select the buyer name from your registered leads list.',
-          'Pick the matching luxury property from your available inventory.',
-          'Choose the date and set a 1-hour time window (e.g. 10:00 AM - 11:00 AM).',
-          'Hit "Schedule Visit" — it sends an instant WhatsApp invitation with the Google Maps pin.'
-        ],
-        keyFields: [
-          { fieldName: 'Client Name', inputType: 'Dropdown Picker', guidance: 'Select qualified buyer from your active list' },
-          { fieldName: 'Property', inputType: 'Dropdown Picker', guidance: 'Select the apartment or villa to visit' },
-          { fieldName: 'Visit Type', inputType: 'Pill Toggle', guidance: 'Pick "Buy Showing" or "Rent Showing"' },
-          { fieldName: 'Date & Time Slot', inputType: 'Date/Time Picker', guidance: 'Pick an unhurried 1-hour slot (e.g. 10:00 AM)' },
-          { fieldName: 'Gate / Meeting Point', inputType: 'Text', guidance: 'Meeting spot (e.g. Gate 1 Security Lobby)' }
-        ],
-        operatorTip: 'Keep the "Send WhatsApp Invitation" switch ON so both buyer and caretaker get the address pin immediately.'
-      },
-      {
-        modalTitle: 'Add New Buyer (Quick Lead Form)',
         screenshotUrl: '/images/tutorials/modals/today-create.png',
-        triggerButton: '➕ Add New Buyer Button (Top Right Header)',
-        purpose: 'Capture incoming client criteria, budget range in Crores, and immediate area preferences.',
-        actionType: 'create',
         stepByStep: [
-          'Click "+ Add New Buyer" as soon as a prospective buyer calls or WhatsApps you.',
-          'Type their full name and 10-digit phone number with WhatsApp.',
-          'Enter their minimum and maximum budget in Crores (e.g. ₹5.0 Cr to ₹8.0 Cr).',
-          'Pick their preferred BHK size (3 BHK, 4 BHK) and locality (Worli, Bandra, Gurgaon).',
-          'Click "Save Buyer" to store them in your CRM and auto-match them against active inventory.'
+          'Click the green "+ Add Inquiry" button at the top right.',
+          'Type Full Name and 10-digit Mobile Number (we automatically warn you if that number already exists!).',
+          'Pick Buy or Rent, BHK needed, and Maximum Budget in Rupees.',
+          'Click green "Save Inquiry" at the bottom.'
         ],
         keyFields: [
-          { fieldName: 'Full Name & Mobile', inputType: 'Text & Tel (+91)', guidance: 'Client full name and 10-digit mobile number' },
-          { fieldName: 'Budget (Min & Max)', inputType: 'Rupee Currency Input', guidance: 'Budget in Crores (e.g. ₹6.0 Cr to ₹9.0 Cr)' },
-          { fieldName: 'Preferred Area & BHK', inputType: 'Multi-select Dropdown', guidance: 'Target micro-markets and bedroom configurations' },
-          { fieldName: 'Lead Temperature', inputType: 'Dropdown Picker', guidance: 'Choose Hot (buying now), Warm (60 days), or Cold' }
+          { fieldName: 'Full Name *', inputType: 'Text Box', guidance: 'Example: Vikram Malhotra' },
+          { fieldName: 'Phone (10 Digits) *', inputType: 'Number Box (+91)', guidance: 'Type 10 digits — alerts if duplicate lead exists' },
+          { fieldName: 'Budget Max (₹)', inputType: 'Number Box', guidance: 'Example: 95000000 for ₹9.5 Cr' },
+          { fieldName: 'Pipeline Status *', inputType: 'Dropdown', guidance: 'Pick "New Inbound" for fresh calls' }
         ],
-        operatorTip: 'Always mark lead temperature as "Hot" if the buyer has cash ready or an approved bank loan.'
-      },
-      {
-        modalTitle: 'Quick Follow-up & Status Update',
-        screenshotUrl: '/images/tutorials/modals/today-edit.png',
-        triggerButton: 'Quick Note / Checkmark Icon on Inquiry Card',
-        purpose: 'Edit a buyer\'s follow-up status, log call remarks, or mark an urgent inquiry resolved.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click the edit or note icon on any buyer card in the left column.',
-          'Change status from "New Inbound" to "Contacted", "Call Back Later", or "Showing Booked".',
-          'Write a quick 1-line note (e.g. "Spoke with client, prefers higher floor above 20th").',
-          'Click "Update Status" to refresh the card and move it out of the urgent morning queue.'
-        ],
-        keyFields: [
-          { fieldName: 'Inquiry Status', inputType: 'Dropdown Picker', guidance: 'Switch to Contacted, Follow-Up Scheduled, or Closed' },
-          { fieldName: 'Call Notes', inputType: 'Textarea', guidance: 'Write down specific client preferences or objections' },
-          { fieldName: 'Next Follow-up Date', inputType: 'Date Picker', guidance: 'Set date for next scheduled outreach' }
-        ],
-        operatorTip: 'Log notes immediately after ending a call so you never forget specific buyer comments.'
+        operatorTip: 'Never type "+91" manually — the Phone Box already includes +91!'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Morning Visit Reminder with Google Maps Pin',
-        useCase: 'Send to client 2 hours before the scheduled showing',
-        hinglishScript: 'Namaste {BuyerName} ji! Aaj {TimeSlot} par hamara {PropertyName} ka site visit scheduled hai. Location pin: {MapsLink}. Main 10 minute pehle gate par milunga!',
-        englishScript: 'Good morning {BuyerName}! Confirming our site visit for {PropertyName} today at {TimeSlot}. Here is the Google Maps location: {MapsLink}. I will wait for you at the main gate.'
-      },
-      {
-        title: 'Quick Call Follow-up Message',
-        useCase: 'Send when a client misses your morning phone call',
-        hinglishScript: 'Namaste {BuyerName} ji! Maine aapko call kiya tha regarding your search for {BHK} in {Locality}. Mere paas 2 verified ready options hain. Kya main WhatsApp par details share karoon?',
-        englishScript: 'Hello {BuyerName}, I just tried calling regarding your inquiry for a {BHK} in {Locality}. I have 2 verified ready options. Can I share the photos and pricing with you here on WhatsApp?'
+        title: 'Good Morning Buyer Check-In',
+        useCase: 'When checking Today’s Work Queue in the morning',
+        hinglishScript: 'Namaste {BuyerName} ji, good morning! Aaj {Locality} mein 2 fresh {BHK} options aaye hain aapke budget ke andar. Kya aaj shaam ya weekend site visit plan karein?',
+        englishScript: 'Good morning {BuyerName}! We received 2 fresh {BHK} listings in {Locality} within your budget today. Would you like to see the details or plan a quick visit?'
       }
     ],
     closingTactics: {
-      proTip: 'Spend the first hour of your workday (9:00 AM - 10:00 AM) calling buyers before checking social media or emails.',
-      legalTrapToAvoid: 'Never bring a buyer to a site without confirming that the owner or caretaker is available and has the keys.',
-      statOrMetric: 'Brokers who clear their morning queue close 3x more property deals every quarter.'
+      proTip: 'Zero out the red "Overdue" tab before 1:00 PM every day so no buyer goes cold.',
+      legalTrapToAvoid: 'Never share raw owner mobile numbers in WhatsApp forwards — always use the Share link.',
+      statOrMetric: 'Brokers who follow the Today Work Queue daily close deals 38% faster.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Today Home Screen (/dashboard)',
-      subtitle: 'Daily Briefing: 1 Visit Scheduled • 10 Active Buyers • ₹24.0 Cr Pipeline',
+      windowTitle: 'Today Screen (/dashboard)',
+      subtitle: 'Quick Buttons • 4 Number Boxes • Work Queue • Ready Flats',
       stats: [
-        { label: 'Site Visits Today', value: '1 Scheduled', color: '#059669' },
-        { label: 'Active Buyers', value: '10 (3 Hot)', color: '#2563eb' },
-        { label: 'Listed Properties', value: '12 Units', color: '#7c3aed' },
-        { label: 'Total Pipeline', value: '₹24.0 Cr', color: '#059669' }
+        { label: 'Active Inquiries', value: '10 Buyers', color: '#059669' },
+        { label: 'Work Queue', value: 'All / Overdue', color: '#2563eb' }
       ],
       hotspots: [
-        { id: 1, x: 80, y: 15, title: 'Quick Action Buttons', description: 'Click to book a visit or add a new buyer in seconds without leaving this page.', actionHint: 'Click to open quick popup' },
-        { id: 2, x: 50, y: 30, title: '4 Key Numbers', description: 'See today\'s visits, hot buyers, listed inventory, and total ₹24.0 Cr pipeline value.', actionHint: 'Check your daily targets' },
-        { id: 3, x: 35, y: 58, title: 'Client Inquiries List', description: 'List of buyers who need attention with 1-click WhatsApp and Call buttons.', actionHint: 'Click WhatsApp to send brochure' },
-        { id: 4, x: 86, y: 58, title: 'Today\'s Visit Timeline', description: 'Your schedule for today showing time slots, client names, and property addresses.', actionHint: 'Check property address & time' }
+        { id: 1, x: 86, y: 16, title: 'Quick Action Buttons', description: 'Add a Buyer, Add a Property, or Book a Visit in 1 click.', actionHint: 'Click green + Add Inquiry button' },
+        { id: 2, x: 35, y: 27, title: 'Morning Summary Boxes', description: 'Shows live counts of Inquiries, Visits, Overdue Tasks, and Pipeline.', actionHint: 'Click any card to open that section' },
+        { id: 3, x: 32, y: 56, title: 'Today’s Work Queue', description: 'Filter by Buyers, Site Visits, Tasks, or Overdue, or add a quick reminder.', actionHint: 'Click Done when a task finishes' },
+        { id: 4, x: 92, y: 74, title: '1-Click Property Share', description: 'Send any ready flat directly on WhatsApp without revealing owner contact.', actionHint: 'Click Share next to a flat' }
       ]
     }
   },
 
-  // ── 2. INQUIRIES & BUYER LEADS ──────────────────────────────────────────────
+  // ── 2. INQUIRIES (LEADS) ───────────────────────────────────────────────────
   {
     id: 'leads',
-    name: 'Inquiries & Buyer Leads (Your Client Directory)',
-    shortName: 'Inquiries (Leads)',
+    name: 'Inquiries (Buyers & Tenants Book)',
+    shortName: 'Inquiries',
     category: 'core',
     icon: UsersIcon,
     url: '/dashboard/leads',
     screenshotUrl: '/images/tutorials/leads.png',
-    badge: 'LEADS & BUYERS',
+    badge: 'MOST USED PAGE',
     badgeColor: '#2563eb',
-    reraComplianceTag: 'Best Practice: Reply Within 15 Mins',
-    primaryGoal: 'Store buyer requirements, sort by budget in Crores, and follow up fast to book visits.',
-    frequency: 'Check every time a new inquiry comes in from WhatsApp, MagicBricks, or Ads',
-    targetRole: 'Sales Executives & Primary Consultants',
-    closingImpact: 'Responding to a new buyer inquiry within 15 minutes makes them 4x more likely to visit.',
-    tagline: 'Track every buyer inquiry, their budget, preferred area, and follow-up status.',
-    overview: 'This is your complete buyer address book. Every person who calls or messages you about buying or renting property is stored here. You can filter them by budget (e.g. ₹5 Cr - ₹10 Cr), area (Worli, Bandra, Gurgaon), or lead temperature (Hot, Warm, Cold) so you always know who to call first.',
+    reraComplianceTag: 'Duplicate Number Guard Active',
+    primaryGoal: 'Save every buyer or tenant call, see matched properties, and send shortlists on WhatsApp.',
+    frequency: 'Use on every incoming phone call or portal lead',
+    targetRole: 'All Agents & Tele-Callers',
+    closingImpact: 'Sending a curated 3-flat WhatsApp shortlist right after the call doubles visit bookings.',
+    tagline: 'Save client requirements, block duplicate phone numbers, and pitch matching flats in 2 clicks.',
+    overview:
+      'Think of "Inquiries" as your digital client notebook. Every row is one buyer or tenant. It shows their Name, Phone, Buy or Rent tag, BHK, Budget in ₹ Lakhs/Crores, Preferred Localities, and Pipeline Stage. You also get a smart "Send Properties on WhatsApp" button that automatically finds matching flats AND lets you share with the client OR any outside contact.',
     whenToUse: [
-      'When a new inquiry arrives from an Instagram ad, website form, or referral.',
-      'Before pitching a new luxury listing to see which buyers have matching budgets.',
-      'During weekly reviews to make sure no prospective client has been forgotten.'
+      'When a buyer calls from 99acres, MagicBricks, Housing, or WhatsApp.',
+      'To check if a phone number already exists before saving a duplicate entry.',
+      'To send 2–5 matched flat links on WhatsApp in one clean message.'
+    ],
+    iconLegend: [
+      {
+        symbol: '🟢 WhatsApp Icon',
+        name: 'Green Chat Bubble Button',
+        colorNote: 'Bright WhatsApp Green',
+        whatItMeans: 'Opens the Smart Property Picker for this client.',
+        whatHappensWhenClicked: 'Shows best matching flats to tick, lets you choose "Share with Client" or "Share with Anyone", edit text, and send on WhatsApp.'
+      },
+      {
+        symbol: '📞 Phone Icon',
+        name: 'Call Client Icon',
+        colorNote: 'Slate / Blue Outline',
+        whatItMeans: 'Dials the buyer directly.',
+        whatHappensWhenClicked: 'Starts a phone call on mobile or opens your desktop dialer.'
+      },
+      {
+        symbol: '🕒 Clock Icon',
+        name: 'Activity History Button',
+        colorNote: 'Gray Outline',
+        whatItMeans: 'Shows every change, share, and update on this buyer.',
+        whatHappensWhenClicked: 'Slides open the Activity Drawer from the right side.'
+      },
+      {
+        symbol: '✏️ Pencil Icon',
+        name: 'Edit Inquiry Button',
+        colorNote: 'White with Border',
+        whatItMeans: 'Changes budget, preferred areas, notes, or status.',
+        whatHappensWhenClicked: 'Opens the Edit Inquiry popup.'
+      },
+      {
+        symbol: '🗑️ Trash Icon',
+        name: 'Delete Button',
+        colorNote: 'Light Red Box',
+        whatItMeans: 'Deletes a fake or mistake entry.',
+        whatHappensWhenClicked: 'Asks "Are you sure?" before deleting so you never lose data by accident.'
+      },
+      {
+        symbol: '⚠️ Yellow Duplicate Box',
+        name: 'Duplicate Mobile Alert',
+        colorNote: 'Amber Box Inside Popup',
+        whatItMeans: 'Someone in your team already saved this exact 10-digit number.',
+        whatHappensWhenClicked: 'Click "Open Existing" to update the original buyer instead of making two copies.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Add Lead" to Register a Buyer',
-        action: 'Click the blue "+ Add Lead" button in the top-right corner to open the lead creation popup.',
-        exactFieldOrButton: 'Top-Right Button ("+ Add Lead")',
-        sampleInput: 'Name: Priya Sharma • Phone: +91 98201 12345 • Budget: ₹6.5 Cr • 3 BHK Bandra',
-        result: 'Saves the buyer and instantly ranks them against your property listings.',
-        proTip: 'Always write down the client\'s family size or reason for moving in the notes box.',
+        title: 'Click "+ Add Inquiry" When a Buyer Calls',
+        action: 'Click the green "+ Add Inquiry" button at the top right. Type their Name and 10-digit Mobile Number.',
+        exactFieldOrButton: '+ Add Inquiry (Top Right Green Button)',
+        sampleInput: 'Name: Vikram Malhotra • Mobile: 9820045678',
+        result: 'If that number is already in your CRM, a yellow warning immediately appears with an "Open Existing" button.',
+        proTip: 'Check Buy vs Rent carefully so Rental clients only match For Rent properties.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Search by Client Name or Phone Number',
-        action: 'Use the search box in the top bar. Type a client name, mobile number, or locality to find them in 1 second.',
-        exactFieldOrButton: 'Search Input Box ("Search leads by name, phone...")',
-        sampleInput: 'Type "Sharma" or "98201" or "Worli"',
-        result: 'Filters your client list in real-time as you type.',
-        proTip: 'You can also search by building name to see all buyers who want that specific tower.',
+        title: 'Filter by Buy / Rent or Pipeline Stage',
+        action: 'Use the top segmented pills (All Inquiries, Buy, Rent) and Status pills below (New Inbound, Contacted, Qualified, Site Visit Scheduled, Negotiation, Won).',
+        exactFieldOrButton: 'Filter Bar Pills & Status Badges',
+        sampleInput: 'Click "Buy" + "Qualified" to see ready buyers',
+        result: 'Instantly shrinks the table to show only the buyers you want to call.',
+        proTip: 'Sort by Priority or search any locality like "Worli" in the search box.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Filter by Source and Temperature (Hot / Warm)',
-        action: 'Click the filter pills like "All Leads", "Hot Leads", "Instagram Ads", or "Referral" to group your buyers.',
-        exactFieldOrButton: 'Filter Pills Row (All, Hot, Warm, Inbound Source)',
-        sampleInput: 'Click "Hot Leads" pill to see buyers ready to purchase within 30 days',
-        result: 'Displays only high-priority buyers ready to make immediate offers.',
-        proTip: 'Call your Hot Leads at least twice a week with freshly available inventory.',
+        title: 'Send Matched Properties on WhatsApp (Client OR Anyone)',
+        action: 'Click the green WhatsApp icon on a client row. Tick 1 to 5 flats under "Best Match". Notice the two tabs at the top: "Share with [Client]" or "Share with Anyone".',
+        exactFieldOrButton: 'Green WhatsApp Button -> "Send Properties" Popup',
+        sampleInput: 'Tick 2 flats -> Switch to "Share with Anyone" if sending to client’s spouse or co-broker -> Click "Send on WhatsApp"',
+        result: 'Opens WhatsApp with a neat formatted list AND remembers which flats you already sent to this client!',
+        proTip: 'Use "Preview or Edit WhatsApp Message" at the bottom of the popup to customize text before sending.',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Send Property Brochures on WhatsApp with 1 Click',
-        action: 'On any buyer card, click the green WhatsApp icon. It opens WhatsApp with a personalized message and PDF brochure link ready.',
-        exactFieldOrButton: 'Green WhatsApp Action Icon on Buyer Card',
-        sampleInput: 'Click WhatsApp icon next to Vikram Malhotra',
-        result: 'Opens WhatsApp chat with pre-filled message mentioning their exact budget and criteria.',
-        proTip: 'Send no more than 2-3 handpicked options so the client does not get confused.',
+        title: 'Update Status Using the Row Pill Dropdown',
+        action: 'Right inside any table row, click the colored Status pill (for example "Qualified") and switch it to "Site Visit Scheduled" or "Negotiation".',
+        exactFieldOrButton: 'Colored Status Pill Dropdown on Each Row',
+        sampleInput: 'Change "New Inbound" -> "Site Visit Scheduled"',
+        result: 'Saves automatically in 1 tap without even opening Edit.',
+        proTip: 'After saving, book the tour in Site Visits so it shows on your schedule.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Add Lead Button',
+        name: 'Smart WhatsApp Property Picker',
         type: 'button',
-        description: 'Opens the popup to record a new buyer in under 30 seconds.',
-        bestPractice: 'Always ask if they have a loan pre-approved while entering their details.'
+        description: 'Shows Best Match properties, Saved with Client history, and "Share with Anyone" phone/email delivery.',
+        bestPractice: 'Never send 10 links at once — send 3 best matches so the buyer replies fast.'
       },
       {
-        name: 'Lead Temperature Tag',
-        type: 'filter',
-        description: 'Marks clients as Hot (buying in 30 days), Warm (60 days), or Cold (just browsing).',
-        bestPractice: 'Review and update temperature tags after every phone call or site visit.'
-      },
-      {
-        name: 'Source Dropdown',
-        type: 'filter',
-        description: 'Shows where the lead came from: Instagram, MagicBricks, Housing, or Personal Referral.',
-        bestPractice: 'Track which sources bring you the most qualified luxury buyers.'
+        name: 'Duplicate 10-Digit Mobile Shield',
+        type: 'toggle',
+        description: 'Automatically blocks duplicate buyer phone entries across your agency unless you explicitly tick "Save as separate entry".',
+        bestPractice: 'Click "Open Existing" so all notes stay on one client record.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Create New Lead (Buyer Registration Form)',
-        screenshotUrl: '/images/tutorials/modals/leads-create.png',
-        triggerButton: '+ Add Lead Button (Top Right Header)',
-        purpose: 'Create a permanent client record with contact info, budget range in Crores, and BHK preferences.',
+        modalTitle: 'Send Properties on WhatsApp (Client Picker & Share with Anyone)',
+        triggerButton: 'Green WhatsApp Icon on Any Inquiry Row',
+        purpose: 'Pick matched flats and send them via WhatsApp, Email, or Copy to the buyer OR any custom number.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/leads-whatsapp.png',
         stepByStep: [
-          'Click the blue "+ Add Lead" button in the top right.',
-          'Enter client full name, 10-digit WhatsApp phone, and email address.',
-          'Set minimum and maximum budget in Crores (e.g. ₹5.0 Cr to ₹8.5 Cr).',
-          'Select configuration (2 BHK, 3 BHK, 4 BHK, Penthouse) and preferred neighborhoods.',
-          'Select lead source (Instagram Ad, MagicBricks, Referral, Walk-in) and lead temperature.',
-          'Click "Create Lead" — the client is immediately added to your active database.'
+          'Click the green WhatsApp icon next to any client.',
+          'Keep "Share with [Client Name]" selected, OR click "Share with Anyone" tab to type a different mobile number.',
+          'Tick the properties you want to pitch (green "Linked ✓" means already shared before!).',
+          'Click "Send on WhatsApp" (or "Copy" / "Email").'
         ],
         keyFields: [
-          { fieldName: 'Full Name', inputType: 'Text', guidance: 'Client full name (e.g. Vikram Malhotra)' },
-          { fieldName: 'WhatsApp Phone', inputType: 'Tel (+91)', guidance: '10-digit mobile number for WhatsApp brochures' },
-          { fieldName: 'Budget Min & Max', inputType: 'Rupee Currency Input', guidance: 'Budget in Crores (e.g. ₹7.0 Cr - ₹9.5 Cr)' },
-          { fieldName: 'Preferred Localities', inputType: 'Multi-select Dropdown', guidance: 'Target areas like Worli, Bandra West, Lower Parel' },
-          { fieldName: 'Lead Temperature', inputType: 'Dropdown Picker', guidance: 'Select Hot, Warm, or Cold' }
+          { fieldName: 'Share with Client / Anyone Tab', inputType: '2-Tab Switch', guidance: 'Send to saved lead OR any spouse/partner/broker number' },
+          { fieldName: 'Best Match / Saved Filter Pills', inputType: 'Filter Pills', guidance: 'Shows properties fitting client budget, BHK & locality' },
+          { fieldName: 'Preview or Edit Message', inputType: 'Expandable Editor', guidance: 'Edit the WhatsApp greeting or prices before opening WhatsApp' }
         ],
-        operatorTip: 'Check the "Pre-Approved Loan" toggle if the client has cash in hand or bank sanction letter ready.'
+        operatorTip: 'Flats marked "Linked ✓" remember your past shares so you never embarrassingly send the same flat twice!'
       },
       {
-        modalTitle: 'Edit Buyer Profile & Update Preferences',
-        screenshotUrl: '/images/tutorials/modals/leads-edit.png',
-        triggerButton: 'Edit Pencil Icon on any Buyer Card / Row',
-        purpose: 'Edit a buyer\'s budget, change their stage, update locality criteria, or add visit feedback.',
+        modalTitle: 'Add / Edit Buyer Inquiry Form',
+        triggerButton: '+ Add Inquiry (Top Right) or Edit Pencil',
+        purpose: 'Capture client name, 10-digit phone, budget, BHK, localities, and status.',
         actionType: 'edit',
+        screenshotUrl: '/images/tutorials/modals/leads-create.png',
         stepByStep: [
-          'Click the Edit pencil icon on the buyer\'s card.',
-          'Update their budget if they decided to stretch for a better tower.',
-          'Change status from "New Inbound" to "Showing Scheduled", "Under Negotiation", or "Closed".',
-          'Add detailed client feedback in the private notes box (e.g., "Loved the balcony, wants sea view only").',
-          'Click "Save Changes" to update the client profile across your entire system.'
+          'Type Full Name and 10-digit Mobile Number (watch for any yellow duplicate alert).',
+          'Choose Buy or Rent, Property Type, BHK, and Max Budget.',
+          'Add Preferred Localities (example: Worli, Bandra West) and Status.',
+          'Click "Save Inquiry" at the bottom.'
         ],
         keyFields: [
-          { fieldName: 'Revised Budget', inputType: 'Rupee Currency Input', guidance: 'Updated budget in Crores if client modified range' },
-          { fieldName: 'Lead Status', inputType: 'Dropdown Picker', guidance: 'Move between New, Contacted, Visit Done, Negotiating, Won, Lost' },
-          { fieldName: 'Lead Temperature', inputType: 'Dropdown Picker', guidance: 'Upgrade to Hot if they made an offer or downgrade to Cold' },
-          { fieldName: 'Notes / Remarks', inputType: 'Textarea', guidance: 'Private advisor notes on client requirements and objections' }
+          { fieldName: 'Full Name & Mobile *', inputType: 'Text & +91 Input', guidance: 'Compulsory fields marked with *' },
+          { fieldName: 'Source', inputType: 'Dropdown', guidance: 'WhatsApp, 99acres, MagicBricks, Referral, etc.' },
+          { fieldName: 'Budget Max (₹)', inputType: 'Number', guidance: 'Automatically formats into Lakhs / Crores on cards' }
         ],
-        operatorTip: 'Update buyer notes immediately after every site visit so you never forget their feedback.'
+        operatorTip: 'Even if you only know Name + Phone + Budget right now, save it immediately and fill Vastu/notes later.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'New Lead First Contact Message',
-        useCase: 'Send immediately after a buyer submits a form online',
-        hinglishScript: 'Namaste {BuyerName} ji! AgentLadders se baat kar raha hoon. Aapne {Locality} mein {BHK} ke liye enquiry submit ki thi. Mere paas 3 verified inventory options hain within your budget. Kya hum 5 minute baat kar sakte hain?',
-        englishScript: 'Hello {BuyerName}! Thank you for your inquiry regarding {BHK} luxury apartments in {Locality}. I have 3 verified ready options within your budget. Are you free for a quick 5-minute call today?'
-      },
-      {
-        title: 'Sharing Property Brochure Link',
-        useCase: 'Send curated property PDF after phone qualification',
-        hinglishScript: 'Hi {BuyerName} ji, jaisa humne phone par discuss kiya, yeh lijiye {PropertyName} ka digital brochure aur video tour: {BrochureLink}. Floor plan aur carpet area verified hai. Batayiye kab visit karein?',
-        englishScript: 'Hi {BuyerName}, as discussed on our call, here is the verified brochure and walkthrough tour for {PropertyName}: {BrochureLink}. Please let me know what day works best for your private walkthrough.'
+        title: 'First Reply to a New Buyer Inquiry',
+        useCase: 'Within 5 minutes of saving a new buyer',
+        hinglishScript: 'Namaste {BuyerName} ji! Thank you for contacting us regarding a {BHK} in {Locality}. Main abhi aapko top 3 verified options WhatsApp kar raha hoon — please dekhiye aur bataiye kaunsa pasand aaya!',
+        englishScript: 'Hello {BuyerName}, thank you for reaching out about a {BHK} in {Locality}! I am sharing 3 handpicked verified options for you right now—let me know which ones you would like to tour.'
       }
     ],
     closingTactics: {
-      proTip: 'Ask buyers early: "If you love the apartment during the visit, how soon are you looking to sign the token?" This separates real buyers from window shoppers.',
-      legalTrapToAvoid: 'Never share personal client phone numbers with builders or other brokers without the client\'s explicit permission.',
-      statOrMetric: 'Brokers who contact inquiries within 15 minutes convert 4x more visits than those who wait until the next day.'
+      proTip: 'Always ask buyers: "When are you planning to finalize?" and put that in Urgency so you prioritize real buyers over window-shoppers.',
+      legalTrapToAvoid: 'Never promise exact loan approval — always clarify bank sanction depends on client income documents.',
+      statOrMetric: 'Leads replied to within 15 minutes convert 4.2x better.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Buyer Inquiries (/dashboard/leads)',
-      subtitle: '10 Active Buyers • 3 Hot Leads • Search, Filter & 1-Click WhatsApp',
+      windowTitle: 'Inquiries Screen (/dashboard/leads)',
+      subtitle: 'Buy/Rent Filters • Duplicate Phone Shield • WhatsApp Property Picker',
       stats: [
         { label: 'Total Inquiries', value: '10 Active', color: '#2563eb' },
-        { label: 'Hot Buyers', value: '3 Ready', color: '#dc2626' },
-        { label: 'Average Budget', value: '₹7.8 Cr', color: '#059669' },
-        { label: 'Conversion Rate', value: '38%', color: '#7c3aed' }
+        { label: 'WhatsApp Shortlists', value: '1-Click Match', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Add Lead Button', description: 'Click to open the popup and save a new buyer inquiry in 30 seconds.', actionHint: 'Click to add a buyer' },
-        { id: 2, x: 26, y: 14, title: 'Instant Search Box', description: 'Type client name, phone number, or area to instantly find their record.', actionHint: 'Type to find client' },
-        { id: 3, x: 50, y: 22, title: 'Filter Pills Row', description: 'Filter by Hot, Warm, Cold, or source (Instagram, MagicBricks, Referral).', actionHint: 'Click pill to filter list' },
-        { id: 4, x: 88, y: 45, title: 'WhatsApp & Call Actions', description: 'One-click icons to message or dial the client directly from your computer or phone.', actionHint: 'Click to start WhatsApp chat' }
+        { id: 1, x: 89, y: 14, title: '+ Add Inquiry Button', description: 'Opens the buyer/tenant form with built-in duplicate phone detection.', actionHint: 'Click to add a new buyer or tenant' },
+        { id: 2, x: 35, y: 27, title: 'Buy/Rent & Status Filters', description: 'Quickly view only Buyers, Tenants, Hot leads, or Site Visit Scheduled.', actionHint: 'Click any pill to filter the table' },
+        { id: 3, x: 84, y: 49, title: 'WhatsApp Match Picker', description: 'Click the green WhatsApp icon to pick matching flats and send to Client or Anyone.', actionHint: 'Click green WhatsApp icon on a row' },
+        { id: 4, x: 64, y: 49, title: '1-Tap Status Changer', description: 'Update buyer stage directly from the table without opening Edit.', actionHint: 'Click the colored status badge' }
       ]
     }
   },
 
-  // ── 3. PROPERTIES & INVENTORY ───────────────────────────────────────────────
+  // ── 3. PROPERTIES ──────────────────────────────────────────────────────────
   {
     id: 'properties',
-    name: 'Properties & Inventory (Your Luxury Listings)',
+    name: 'Properties (Your Private & Public Inventory)',
     shortName: 'Properties',
     category: 'core',
     icon: BuildingIcon,
     url: '/dashboard/properties',
     screenshotUrl: '/images/tutorials/properties.png',
-    badge: 'EXCLUSIVE LISTINGS',
-    badgeColor: '#7c3aed',
-    reraComplianceTag: 'RERA Carpet Area & Verified Pricing',
-    primaryGoal: 'Manage your property inventory, check verified prices in Crores, and share brochures with clients.',
-    frequency: 'Update whenever you get a new listing or price changes',
-    targetRole: 'Listing Specialists & Mandate Managers',
-    closingImpact: 'Sharing verified floor plans and clean photos builds instant trust and stops price bargaining.',
-    tagline: 'Your complete inventory catalog with verified carpet area, pricing in Crores, and photo galleries.',
-    overview: 'This is your digital property showroom. Every flat, penthouse, plot, or villa you have available is listed here. You can see high-quality photos, exact RERA carpet area in sq.ft., prices in Crores (₹), key location highlights, and caretaker contact numbers.',
+    badge: 'PRIVATE VAULT + CLIENT LINKS',
+    badgeColor: '#0f766e',
+    reraComplianceTag: 'Hides Owner Phone on Client Links',
+    primaryGoal: 'Keep every flat, villa, or rental unit organized and share crisp buyer links safely.',
+    frequency: 'Use whenever you add a listing, check price/floor/maps, or pitch a client',
+    targetRole: 'Listing Agents, Owners & Field Staff',
+    closingImpact: 'Clean photo links with carpet area & Google Maps build instant buyer trust without risking owner leakage.',
+    tagline: 'Save flat details, rental deposits, maps links, and private key-holder notes safely.',
+    overview:
+      '"Properties" is your agency’s master flat & plot book. Each property has two halves: Client Information (price, BHK, carpet area, floor/wing, Google Maps link, photos) and Private Broker Vault (owner notes, watchman/key-holder phone). When you share a public `/p/...` link, clients ONLY see the safe details—your private notes and key holder phone NEVER show to outsiders!',
     whenToUse: [
-      'When an owner gives you a new apartment or villa to sell or rent.',
-      'When on the phone with a buyer who asks: "What do you have available in Bandra or Worli?"',
-      'Before a showing to double-check caretaker phone numbers and key availability.'
+      'When an owner gives you a new flat for Sale or Rent.',
+      'To record Floor/Wing, Security Deposit & Lease Expiry (on rentals), or Google Maps link.',
+      'To copy a clean public brochure link (`/p/...`) to send to a buyer or co-broker.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + Add Property',
+        name: 'Green Button (Top Right)',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Adds a new residential or commercial property.',
+        whatHappensWhenClicked: 'Opens the Add Property form with Sale/Rent fields, Floor, Maps link & Private Key Notes.'
+      },
+      {
+        symbol: '🔗 Share',
+        name: 'Share Button on Card/Row',
+        colorNote: 'Blue/Slate Pill',
+        whatItMeans: 'Shares this property’s public page link.',
+        whatHappensWhenClicked: 'Opens the Share popup to send via WhatsApp, Email, or Share with Anyone.'
+      },
+      {
+        symbol: '📄 Copy Link',
+        name: 'Copy Public Link Icon',
+        colorNote: 'Outline Button',
+        whatItMeans: 'Copies the safe client link (/p/...) to your clipboard.',
+        whatHappensWhenClicked: 'Copies the link instantly—paste anywhere in WhatsApp or SMS.'
+      },
+      {
+        symbol: '🌐 Open Link',
+        name: 'External Link Arrow',
+        colorNote: 'Small Square Arrow Icon',
+        whatItMeans: 'Lets you preview what the buyer will see.',
+        whatHappensWhenClicked: 'Opens the public property page (/p/...) in a new browser tab.'
+      },
+      {
+        symbol: '🔒 Orange Box (Inside Form)',
+        name: 'Private Key Holder & Notes',
+        colorNote: 'Soft Orange Dashed Box',
+        whatItMeans: 'Only your agency team can read this.',
+        whatHappensWhenClicked: 'Type watchman phone, owner instructions, or flat number—hidden from all client links.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Add Property" to List a Home',
-        action: 'Click the purple "+ Add Property" button at the top-right to enter a new apartment or commercial unit.',
-        exactFieldOrButton: 'Top-Right Button ("+ Add Property")',
-        sampleInput: 'Project: Lodha Park • 3 BHK • Carpet Area: 1,450 sq.ft. • Price: ₹6.8 Cr • Worli',
-        result: 'Creates a verified listing card ready to share with prospective buyers.',
-        proTip: 'Always input the RERA Carpet Area rather than super built-up area so buyers trust your numbers.',
+        title: 'Click "+ Add Property" and Pick Sale or Rent',
+        action: 'Click green "+ Add Property". Choose "For Sale" or "For Rent". If you choose "For Rent", purple Security Deposit and Lease Expiry boxes appear automatically!',
+        exactFieldOrButton: '+ Add Property -> Purpose Selector (For Sale / For Rent)',
+        sampleInput: 'Title: 3 BHK Sea View, Lodha Park • Carpet Area: 1650 sq.ft. • Floor: 14th Floor Wing A',
+        result: 'Organizes Sale and Rental properties with exact Indian measurements.',
+        proTip: 'Paste the Google Maps link so buyers and junior agents reach the gate without calling for directions.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Filter by Locality and Listing Status',
-        action: 'Use the filter pills along the top: "All", "Available", "Under Offer", or "Sold" to quickly find active homes.',
-        exactFieldOrButton: 'Status Filter Pills (All, Available, Under Offer, Sold)',
-        sampleInput: 'Click "Available" to see only properties you can show today',
-        result: 'Hides properties that already have tokens so you don\'t show an unavailable unit.',
-        proTip: 'Mark properties as "Under Offer" immediately when a token check is handed over.',
+        title: 'Enter Floor, RERA Carpet Area & Private Key Holder Phone',
+        action: 'Scroll down inside the form to fill Floor/Wing, Google Maps Link, and inside the orange dashed box add the Watchman/Key-Holder Phone and Owner Notes.',
+        exactFieldOrButton: 'Floor/Maps Fields & Orange 🔒 Private Broker Notes Box',
+        sampleInput: 'Key Holder: Ramesh Watchman - +91 98200 11122',
+        result: 'Keeps keys & owner details inside your office while showing clean specs to buyers.',
+        proTip: 'Never type owner phone inside the Public Description box—always put it in the Orange Private box.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Inspect Price in Crores and Area Details',
-        action: 'Look at each property card. Check the price in Crores (e.g. ₹7.5 Cr), configuration (3 BHK / 4 BHK), and carpet area in sq.ft.',
-        exactFieldOrButton: 'Property Cards Grid (Pricing Badge & Unit Specs)',
-        sampleInput: 'Lodha Park • 4 BHK Luxury Sky Villa • 2,800 sq.ft. • ₹12.5 Cr',
-        result: 'Gives you all key numbers to quote accurately on the phone.',
-        proTip: 'Calculate the per-sq.ft. rate in your head before calling the buyer so you can answer pricing questions instantly.',
+        title: 'Filter Inventory by Purpose, Status, or Card/List View',
+        action: 'Use All / For Sale / For Rent tabs, search by society or locality, or switch between Photo Cards and Compact Table View.',
+        exactFieldOrButton: 'Filter Tabs & View Switcher',
+        sampleInput: 'Click "For Rent" + "Available" to see vacant rental flats',
+        result: 'Shows instant counts for Available, Under Offer, Sold Out, and Leased units.',
+        proTip: 'Deals moving to Token Paid or Closed Won automatically update property status for you.',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Share WhatsApp Brochure with 1 Click',
-        action: 'Click the "Share" or WhatsApp icon on any property card to generate a clean, branded link to send to clients.',
-        exactFieldOrButton: 'Share / WhatsApp Button on Property Card',
-        sampleInput: 'Click "Share" on DLF The Camellias card',
-        result: 'Copies a beautiful link with photos, video walkthrough, and key specs to your clipboard or WhatsApp.',
-        proTip: 'Never share the exact flat number or owner contact publicly; share the building name and floor level only.',
+        title: 'Send or Preview Public Client Link (/p/...)',
+        action: 'Click "Share" on any flat to send on WhatsApp, or click the external arrow icon to preview the exact public brochure page.',
+        exactFieldOrButton: 'Share & Public Link Buttons on Each Flat',
+        sampleInput: 'Click Share -> Enter buyer mobile -> Click Send on WhatsApp',
+        result: 'Client gets a branded page with photos, Carpet Area, and Google Maps link.',
+        proTip: 'Use "Restricted" privacy mode in Edit Property to show "Price on Request" for ultra-luxury owners.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Add Property Button',
-        type: 'button',
-        description: 'Launches the form to upload photos, specs, pricing, and owner details.',
-        bestPractice: 'Upload at least 4 clear photos: living room, master bedroom, kitchen, and balcony view.'
+        name: 'Privacy Modes (Public / Restricted / Private)',
+        type: 'toggle',
+        description: 'Public shows price & details; Restricted shows "Price on Request"; Private hides public links completely.',
+        bestPractice: 'Use "Restricted" for HNW villas and "Private" for off-market pockets.'
       },
       {
-        name: 'Price & Locality Search',
-        type: 'filter',
-        description: 'Quickly search properties by builder, tower name, or micro-market.',
-        bestPractice: 'Type the building name to quickly check if you already have inventory there.'
-      },
-      {
-        name: 'Share Brochure Button',
+        name: 'Rental Security Deposit & Lease Expiry',
         type: 'button',
-        description: 'Generates a customer-facing link that hides owner details and shows only verified property info.',
-        bestPractice: 'Send this to the buyer right after booking a site visit.'
+        description: 'Appears automatically when Purpose is "For Rent" so you never forget renewal commissions.',
+        bestPractice: 'Record the 11-month lease expiry date on every closed rental.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Add New Property (Listing Creation Form)',
-        screenshotUrl: '/images/tutorials/modals/properties-create.png',
-        triggerButton: '+ Add Property Button (Top Right Header)',
-        purpose: 'Create a new property listing with photos, carpet area in sq.ft., price in Crores, and owner info.',
+        modalTitle: 'Add / Edit Property Form (With Floor, Maps, Rental & Key Box)',
+        triggerButton: '+ Add Property (Top Right Green Button) or Edit Pencil',
+        purpose: 'Save flat details, rental deposit/expiry, Google Maps link, photos, and private key-holder info.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/properties-create.png',
         stepByStep: [
-          'Click the purple "+ Add Property" button at the top right.',
-          'Enter the building or project name (e.g. Oberoi 360, Lodha Park).',
-          'Select configuration (3 BHK, 4 BHK, Villa) and input verified RERA carpet area in sq.ft.',
-          'Enter the total asking price in Crores (e.g. ₹8.5 Cr) and maintenance charges.',
-          'Enter owner or caretaker name and phone number for key access.',
-          'Upload 3-6 clear photos (living room, view, bedrooms) and hit "Publish Listing".'
+          'Pick Purpose ("For Sale" or "For Rent"), Asset Type, BHK, and Status.',
+          'Fill City, Locality, Asking Price (₹), and RERA Carpet Area.',
+          'Add Floor/Wing, Google Maps Link (and Deposit/Lease Expiry if For Rent).',
+          'Put Watchman/Owner phone strictly inside the Orange Private box and click Save.'
         ],
         keyFields: [
-          { fieldName: 'Project & Tower Name', inputType: 'Text', guidance: 'Building name (e.g. Lodha World Towers)' },
-          { fieldName: 'Configuration & Floor', inputType: 'Dropdown Picker', guidance: 'Select 2 BHK, 3 BHK, 4 BHK, or Penthouse' },
-          { fieldName: 'RERA Carpet Area', inputType: 'Number (sq.ft.)', guidance: 'Exact usable carpet area in square feet' },
-          { fieldName: 'Asking Price', inputType: 'Rupee Currency Input', guidance: 'Total asking price in Crores (e.g. ₹8.5 Cr)' },
-          { fieldName: 'Owner / Caretaker Contact', inputType: 'Tel (+91)', guidance: 'Phone number for keys and site inspection' }
+          { fieldName: 'Property Title & Price *', inputType: 'Text & Rupee Number', guidance: 'Example: 4 BHK Lodha Park • ₹85000000 (shows ₹8.5 Cr)' },
+          { fieldName: 'Floor & Google Maps Link', inputType: 'Text & URL', guidance: 'Appears neatly on the client brochure page' },
+          { fieldName: 'Security Deposit & Lease Expiry', inputType: 'For Rent Only', guidance: 'Shown automatically when For Rent is selected' },
+          { fieldName: '🔒 Private Key Holder & Notes', inputType: 'Orange Vault Box', guidance: 'Strictly private—never appears on public /p/ pages' }
         ],
-        operatorTip: 'Add key handover notes (e.g. "Keys with caretaker at Gate 1 lobby") so showing advisors know how to get in.'
-      },
-      {
-        modalTitle: 'Edit Listing & Price Revision Form',
-        screenshotUrl: '/images/tutorials/modals/properties-edit.png',
-        triggerButton: 'Edit Button on Property Card',
-        purpose: 'Edit a property\'s asking price, update availability status, or update caretaker contact.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click the Edit button on the property card.',
-          'Change the asking price if the seller agrees to lower expectations for a quick closing.',
-          'Change status from "Available" to "Under Offer" as soon as a token is paid.',
-          'Update photos if professional photoshoot images are now available.',
-          'Click "Update Listing" to save changes and notify all matching active buyers.'
-        ],
-        keyFields: [
-          { fieldName: 'Revised Price', inputType: 'Rupee Currency Input', guidance: 'Enter revised asking price in Crores' },
-          { fieldName: 'Listing Status', inputType: 'Dropdown Picker', guidance: 'Switch between Available, Under Offer, Sold, or Rented' },
-          { fieldName: 'Caretaker Phone', inputType: 'Tel (+91)', guidance: 'Update phone number if security staff changes' },
-          { fieldName: 'Internal Remarks', inputType: 'Textarea', guidance: 'Seller negotiation room and payment term requirements' }
-        ],
-        operatorTip: 'Whenever an owner drops their price, immediately message all buyers who visited the property in the last 30 days.'
+        operatorTip: 'Upload at least 3 clear photos (Exterior, Living Hall, Balcony) so buyers reply faster!'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Sharing Property Pitch with Buyer',
-        useCase: 'Send to a qualified buyer matching the budget',
-        hinglishScript: 'Namaste {BuyerName} ji! Aapke criteria ke according ek exclusive {BHK} unit available hua hai in {PropertyName}, {Locality}. Carpet area: {CarpetArea} sq.ft., Asking price: ₹{Price} Cr. Pictures aur floor plan yahan dekhiye: {ListingLink}. Kab visit arrange karein?',
-        englishScript: 'Hello {BuyerName}! A prime {BHK} apartment has just become available in {PropertyName}, {Locality}. Carpet area: {CarpetArea} sq.ft., Asking: ₹{Price} Cr. View verified pictures & layout here: {ListingLink}. Would tomorrow morning work for a quick tour?'
-      },
-      {
-        title: 'Price Drop Alert to Interested Buyers',
-        useCase: 'Send to past visitors when seller reduces price',
-        hinglishScript: 'Hi {BuyerName} ji, good news! {PropertyName} ke owner ne asking price revise karke ₹{NewPrice} Cr kar diya hai for immediate closing. Yeh market se kaafi attractive deal hai. Kya hum final offer discuss karein?',
-        englishScript: 'Hi {BuyerName}, great news! The owner of {PropertyName} has just revised the asking price to ₹{NewPrice} Cr for an immediate deal. This is now the best-priced unit in the building. Would you like to put in an offer?'
+        title: 'Pitching a Single Property with Safe Link',
+        useCase: 'Sharing one specific flat after talking to an owner',
+        hinglishScript: 'Namaste {BuyerName} ji, {Locality} mein ek verified {BHK} available hai:\n💰 Price: {Price}\n📐 Carpet Area: {CarpetArea} Sq.Ft.\n📍 Photos aur Google Maps location yahan dekhein: {PublicLink}',
+        englishScript: 'Hello {BuyerName}, here is a verified {BHK} in {Locality}:\n💰 Price: {Price}\n📐 Carpet Area: {CarpetArea} Sq.Ft.\n📍 View full photos & Google Maps location here: {PublicLink}'
       }
     ],
     closingTactics: {
-      proTip: 'Always walk the property in person before showing it to a high-net-worth client. Check for any paint dampness, elevator repairs, or parking space issues.',
-      legalTrapToAvoid: 'Never advertise a property without checking that the project has a valid RERA registration number and no stay orders.',
-      statOrMetric: 'Listings with verified carpet area and clean photos receive 3.5x more showing requests than unverified listings.'
+      proTip: 'Always fill RERA Carpet Area (not just super built-up) so serious buyers trust your listing immediately.',
+      legalTrapToAvoid: 'Always ask owners if keys are with watchman or tenant before driving a client to the gate.',
+      statOrMetric: 'Listings with 3+ photos and a Google Maps link get 2.7x more site visit requests.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Property Inventory (/dashboard/properties)',
-      subtitle: '12 Luxury Listings • Worli, Bandra, Gurgaon • Verified Prices in Crores',
+      windowTitle: 'Properties Screen (/dashboard/properties)',
+      subtitle: 'Private Owner Vault • Public /p/ Showcase • Rental & Floor Specs',
       stats: [
-        { label: 'Available Units', value: '12 Active', color: '#7c3aed' },
-        { label: 'Under Negotiation', value: '4 Units', color: '#f59e0b' },
-        { label: 'Avg Ticket Size', value: '₹8.5 Cr', color: '#059669' },
-        { label: 'Exclusive Mandates', value: '8 Signed', color: '#2563eb' }
+        { label: 'Active Inventory', value: '12 Units', color: '#0f766e' },
+        { label: 'Privacy Shield', value: 'Owner Hidden', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Add Property Button', description: 'Click to upload a new flat, penthouse, or villa with specs and photos.', actionHint: 'Click to list a property' },
-        { id: 2, x: 45, y: 22, title: 'Status Filter Pills', description: 'Filter between Available, Under Offer, and Sold properties in 1 click.', actionHint: 'Filter by availability' },
-        { id: 3, x: 30, y: 55, title: 'Property Card & Price Badge', description: 'Shows asking price in Crores, RERA carpet area, BHK, and photo gallery.', actionHint: 'Click to inspect specs' },
-        { id: 4, x: 88, y: 55, title: '1-Click Share Button', description: 'Generates a clean WhatsApp link with photos and layout to send to buyers.', actionHint: 'Click to copy brochure link' }
+        { id: 1, x: 89, y: 14, title: '+ Add Property', description: 'Open the full form including Floor, Maps, Rental Deposit, and Private Key Box.', actionHint: 'Click to list a new Sale or Rent unit' },
+        { id: 2, x: 35, y: 27, title: 'For Sale / For Rent Switch', description: 'Filter inventory between Resale/Builder and Rental units.', actionHint: 'Click a tab to filter' },
+        { id: 3, x: 45, y: 66, title: 'Property Photo Cards', description: 'Shows photo carousel, ₹ price, BHK, Carpet Area, and status.', actionHint: 'Click card or Edit to update specs' },
+        { id: 4, x: 75, y: 80, title: 'Safe Share & Copy Link', description: 'Share /p/... link safely with zero owner contact leaked.', actionHint: 'Click Share or Copy Link' }
       ]
     }
   },
 
-  // ── 4. SITE VISITS & SHOWINGS ───────────────────────────────────────────────
+  // ── 4. SITE VISITS ──────────────────────────────────────────────────────────
   {
     id: 'site-visits',
-    name: 'Site Visits & Showings (Client Appointments)',
+    name: 'Site Visits (Today, Upcoming & Past Tours)',
     shortName: 'Site Visits',
     category: 'core',
     icon: MapPinIcon,
     url: '/dashboard/site-visits',
     screenshotUrl: '/images/tutorials/site-visits.png',
-    badge: 'UNIFIED SCHEDULE BAR',
+    badge: 'KEY DAILY WORKFLOW',
     badgeColor: '#059669',
-    reraComplianceTag: 'Showing SOP & Google Maps Pins',
-    primaryGoal: 'Book client visits, manage your daily tour route, and follow up immediately after every showing.',
-    frequency: 'Manage every morning and update after every walkthrough',
-    targetRole: 'Field Consultants & Showing Specialists',
-    closingImpact: 'Clients who receive a Google Maps pin 2 hours before the visit show up on time 94% of the time.',
-    tagline: 'All your property showings organized in one clean line with schedule filters, search, and sorting.',
-    overview: 'This is where you schedule and run property showings. Everything is organized on a single clean row: click Schedule pills (Upcoming, Past, Cancelled, All Dates), search by client or property name, and sort by earliest time first. Every visit card shows the client\'s name, property address, fixed 1-hour time window (10:00 AM - 11:00 AM), and a 1-click WhatsApp button.',
+    reraComplianceTag: 'Clean 3-Tab Schedule: Today, Upcoming, Past',
+    primaryGoal: 'Never double-book a showing, track Today / Upcoming / Past visits clearly, and convert hot tours into Deals in 1 click.',
+    frequency: 'Check every morning and right after finishing each showing',
+    targetRole: 'Field Agents & Showing Coordinators',
+    closingImpact: 'Converting a happy visit straight into a Deal with 1 click cuts follow-up drop-off.',
+    tagline: 'Simple Today / Upcoming / Past schedule tabs, Calendar View, WhatsApp invites & 1-click Convert to Deal.',
+    overview:
+      'Site Visits tracks every appointment where you take a buyer or tenant to inspect a flat. Row 2 has ONLY three super-clear schedule pills: **Today** (visits happening today), **Upcoming** (future dates after today), and **Past** (completed or earlier dates). Inside each visit card you can update status, send a WhatsApp schedule/reminder, or click **"Convert to Deal"** right away!',
     whenToUse: [
-      'When an interested buyer agrees over the phone to see an apartment in person.',
-      'Every morning to check your inspection route and make sure keys are ready.',
-      'Right after a visit finishes to mark it "Completed" and write down buyer feedback.'
+      'Every morning on the "Today" tab to confirm today’s inspection times and key passes.',
+      'In the "Upcoming" tab to prepare tomorrow’s and weekend’s gate passes.',
+      'Right after a client likes a flat—click "Convert to Deal" on that visit card.'
+    ],
+    iconLegend: [
+      {
+        symbol: '🟢 Today / Upcoming / Past',
+        name: '3 Schedule Pills (Row 2)',
+        colorNote: 'Emerald Active Pill',
+        whatItMeans: 'Separates Today’s tours, future tours (Upcoming), and older tours (Past) with zero overlap.',
+        whatHappensWhenClicked: 'Instantly filters the timeline and Calendar View to show only that time group.'
+      },
+      {
+        symbol: '💼 Convert to Deal',
+        name: 'Blue Deal Button on Visit Card',
+        colorNote: 'Soft Blue Outline Box',
+        whatItMeans: 'Turns a successful site visit into an active transaction in Deals.',
+        whatHappensWhenClicked: 'Opens "Deals" with the Create Deal popup ALREADY pre-filled with the Client Name, Phone, Property, and Buy/Rent type!'
+      },
+      {
+        symbol: '🟢 Share / WhatsApp',
+        name: 'Green WhatsApp Button',
+        colorNote: 'Solid WhatsApp Green',
+        whatItMeans: 'Shares tour time and flat details with the client or anyone else.',
+        whatHappensWhenClicked: 'Opens the Share popup so you can send the visit invite on WhatsApp or Email.'
+      },
+      {
+        symbol: '📆 List / Calendar View',
+        name: 'Top View Switcher',
+        colorNote: 'Toggle Next to + Book Visit',
+        whatItMeans: 'Lets you view tours as a timeline list OR a full month calendar grid.',
+        whatHappensWhenClicked: 'Switches between scrolling cards and the 7-day month grid (with + buttons on any date).'
+      },
+      {
+        symbol: '🟢 Status Dropdown',
+        name: 'Visit Status Pill (Right Side of Card)',
+        colorNote: 'Colored Status Pill',
+        whatItMeans: 'Scheduled, Confirmed, Completed, Rescheduled, Cancelled, or No Show.',
+        whatHappensWhenClicked: 'Lets you mark "Completed" or "Cancelled" in 1 tap.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Filter Visits by Date on the Unified Bar',
-        action: 'Look at Row 2. Click the schedule pills: "Upcoming", "Past", "Cancelled", or "All Dates" to group your appointments.',
-        exactFieldOrButton: 'Unified Filter Row 2 (Schedule Pills: Upcoming, Past, Cancelled)',
-        sampleInput: 'Click "Upcoming" to see only future visits scheduled for this week',
-        result: 'Instantly filters the list so you only focus on upcoming tours.',
-        proTip: 'Check "Upcoming" every morning at 9:00 AM to plan your driving route.',
+        title: 'Switch Between Today, Upcoming, and Past Visits',
+        action: 'Look at the "Schedule:" row. Click "Today" for today’s tours, "Upcoming" for future dates, or "Past" for previous visits. You can also filter by Status (Scheduled, Confirmed, Completed, Cancelled) in the row below.',
+        exactFieldOrButton: 'Schedule Pills: Today | Upcoming | Past',
+        sampleInput: 'Click "Today" in the morning -> Click "Upcoming" for weekend planning',
+        result: 'Shows exact counts for Today, Upcoming, and Past with zero confusion.',
+        proTip: 'If Today shows 0 visits and you have older/future ones, click the quick "View Upcoming" or "View Past" buttons in the empty box.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Search by Client Name or Property in the Same Line',
-        action: 'Use the search box in the middle of Row 2. Type the buyer\'s name or apartment name to find their visit in 1 second.',
-        exactFieldOrButton: 'Search Bar in Row 2 ("Search visits by client, property...")',
-        sampleInput: 'Type "Sharma" or "Lodha" or "Worli"',
-        result: 'Instantly highlights the matching visit card.',
-        proTip: 'You can search by phone number if a client calls you while you are on the road.',
+        title: 'Book a Single Flat Tour or Multi-Stop Tour',
+        action: 'Click green "+ Book Visit" at the top right. Pick the Client, select 1 or multiple flats (great for Saturday showing routes!), pick the Date, and choose a 1-hour Time Slot.',
+        exactFieldOrButton: '+ Book Visit Button (Top Right)',
+        sampleInput: 'Client: Vikram Malhotra • Date: Tomorrow • Time: 11:00 AM - 12:00 PM',
+        result: 'Automatically switches to the matching tab (Today, Upcoming, or Past) so you see your saved visit immediately!',
+        proTip: 'Use "Multi-Property Selector" when showing 3 flats in the same neighborhood on one trip.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Sort by Date: Earliest First or Latest First',
-        action: 'Click the Sort dropdown on the right side of Row 2. Pick "Date: Earliest First" to see your morning visits at the top.',
-        exactFieldOrButton: 'Sort Dropdown in Row 2 ("Date: Earliest First" / "Date: Latest First")',
-        sampleInput: 'Select "Date: Earliest First"',
-        result: 'Orders your visit cards chronologically from morning to evening.',
-        proTip: 'Sorting earliest first prevents you from accidentally missing morning appointments.',
+        title: 'Send Visit Reminder on WhatsApp',
+        action: 'Click the green "Share / WhatsApp" button at the bottom right of any visit card.',
+        exactFieldOrButton: 'Share / WhatsApp Button on Visit Card',
+        sampleInput: 'Send visit confirmation 2 hours before appointment',
+        result: 'Opens Share & Distribute popup with pre-written date, time, and tour stops.',
+        proTip: 'Use "Share with Anyone" inside that popup if you need to forward the schedule to a society watchman or co-broker.',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Click "+ Book Visit" to Schedule a Tour',
-        action: 'Click the green "+ Book Visit" button in the top-right corner to open the quick booking popup.',
-        exactFieldOrButton: 'Top-Right Button ("+ Book Visit")',
-        sampleInput: 'Buyer: Rahul Sharma • Flat: 3 BHK Lodha Park • Date: Tomorrow • Time: 11:00 AM',
-        result: 'Saves the visit and sends a WhatsApp calendar invite to the buyer and owner.',
-        proTip: 'Always choose an unhurried 45-60 minute slot so the buyer has time to inspect the amenities and view.',
+        title: 'Click "Convert to Deal" When the Buyer Makes an Offer',
+        action: 'Once a visit goes well, click the blue "Convert to Deal" button next to Share / WhatsApp.',
+        exactFieldOrButton: 'Blue "Convert to Deal" Button on Visit Card',
+        sampleInput: 'Click Convert to Deal -> Confirm ₹ Deal Value -> Click Save Deal',
+        result: 'Jumps directly to Deals with Client Name, Phone, Property, and Buy/Rent already filled in!',
+        proTip: 'Mark the visit "Completed" right before converting to a Deal so your history stays clean.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: 'Row 2 Single-Line Filter Bar',
+        name: 'Today / Upcoming / Past Partition',
         type: 'filter',
-        description: 'Combines schedule pills, search box, and sorting dropdown all in one neat line.',
-        bestPractice: 'Use "Upcoming" + "Earliest First" for your standard daily operating view.'
+        description: 'Clean date-based schedule tabs without mixing today’s tours with future dates.',
+        bestPractice: 'Use "Today" during field hours and "Upcoming" at 6 PM to plan tomorrow.'
       },
       {
-        name: '+ Book Visit Button',
+        name: '1-Click Convert to Deal',
         type: 'button',
-        description: 'Opens the visit scheduler with dropdowns for client, property, date, and time.',
-        bestPractice: 'Book showings at least 24 hours in advance so caretakers have time to clean the flat.'
-      },
-      {
-        name: 'WhatsApp Showing Invitation',
-        type: 'button',
-        description: 'Sends the exact Google Maps location pin, gate instructions, and your phone number in 1 click.',
-        bestPractice: 'Send this the evening before and again 2 hours before the visit.'
+        description: 'Transfers client, phone, flat, and purpose straight into a new Deal form.',
+        bestPractice: 'Trigger right after a verbal token/offer discussion at the flat.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Book Site Visit (Appointment Scheduler)',
-        screenshotUrl: '/images/tutorials/modals/site-visits-create.png',
-        triggerButton: '+ Book Visit Button (Top Right Header)',
-        purpose: 'Create a property tour appointment linking a registered buyer, listing, and time slot.',
+        modalTitle: 'Book / Edit Site Visit Drawer',
+        triggerButton: '+ Book Visit (Top Right) or Edit Button on Card',
+        purpose: 'Schedule a single-flat showing or multi-stop tour, assign time slot, priority, and notes.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/site-visits-create.png',
         stepByStep: [
-          'Click "+ Book Visit" in the top right corner.',
-          'Choose the buyer from the dropdown list.',
-          'Select the property to be shown.',
-          'Pick the date and set a fixed 1-hour interval (e.g. 10:00 AM - 11:00 AM).',
-          'Specify the meeting gate (e.g. Gate 1 Main Visitor Lobby).',
-          'Click "Confirm Booking" to schedule and dispatch WhatsApp invitations.'
+          'Click "+ Book Visit" (or "+" inside any date square in Calendar View).',
+          'Choose Client and pick 1 or more Properties.',
+          'Set Date and Time Slot, plus Buy/Rent and Priority.',
+          'Click "Book Visit" — the list automatically lands on Today, Upcoming, or Past!'
         ],
         keyFields: [
-          { fieldName: 'Select Buyer', inputType: 'Dropdown Picker', guidance: 'Choose buyer from your active leads list' },
-          { fieldName: 'Select Property', inputType: 'Dropdown Picker', guidance: 'Pick the verified apartment or villa' },
-          { fieldName: 'Showing Date & Time Slot', inputType: 'Date/Time Picker', guidance: 'Set date and fixed 1-hour interval (e.g. 10:00 AM - 11:00 AM)' },
-          { fieldName: 'Meeting Point / Gate', inputType: 'Text', guidance: 'Specify entrance (e.g. Gate 1, Visitor Lobby)' }
+          { fieldName: 'Client Name & Phone', inputType: 'Searchable Dropdown', guidance: 'Auto-fills phone from existing Inquiries' },
+          { fieldName: 'Property / Multi-Stop Tour', inputType: 'Multi-Property Picker', guidance: 'Pick 1 flat or Stop 1, Stop 2, Stop 3' },
+          { fieldName: 'Date & Time Slot', inputType: 'Date + Slot Dropdown', guidance: 'Clear 1-hour blocks so agents never clash' }
         ],
-        operatorTip: 'Add special notes like "Client is bringing family and interior designer" so the caretaker is ready.'
-      },
-      {
-        modalTitle: 'Reschedule Visit & Log Tour Outcome',
-        screenshotUrl: '/images/tutorials/modals/site-visits-edit.png',
-        triggerButton: 'Edit / Feedback Icon on Visit Card',
-        purpose: 'Edit visit date/time, reschedule for delayed clients, mark Completed, and log buyer counter-offers.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click the edit or feedback button on the scheduled visit card.',
-          'If the client is stuck in traffic, select a new time slot or change date.',
-          'When the visit finishes, change status from "Scheduled" to "Completed" or "Cancelled".',
-          'Pick the visit outcome: "Loved it & making offer", "Needs other options", or "Price too high".',
-          'If buyer made an offer, type the counter-offer amount in Crores and hit "Save Outcome".'
-        ],
-        keyFields: [
-          { fieldName: 'Reschedule Date/Time', inputType: 'Date/Time Picker', guidance: 'New time slot if visit is postponed' },
-          { fieldName: 'Visit Status', inputType: 'Dropdown Picker', guidance: 'Switch to Scheduled, Completed, No-Show, or Cancelled' },
-          { fieldName: 'Visit Outcome', inputType: 'Dropdown Picker', guidance: 'Select client reaction: Making Offer, Loved Layout, Rejected' },
-          { fieldName: 'Client Counter-Offer', inputType: 'Rupee Currency Input', guidance: 'Amount in Crores if client made a verbal offer on-site' }
-        ],
-        operatorTip: 'Log visit feedback within 30 minutes of the walkthrough while the conversation is still fresh.'
+        operatorTip: 'Put gate pass instructions or "Meet at Gate 1 Lobby" inside Notes so the client reads them cleanly.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'WhatsApp Showing Invitation with Gate Directions',
-        useCase: 'Send right after booking a visit appointment',
-        hinglishScript: 'Namaste {BuyerName} ji! Aapka site visit confirm ho gaya hai:\n📍 Property: {PropertyName}, {Locality}\n⏰ Time: {Date} ko {TimeSlot}\n🗺️ Google Maps Location: {MapsLink}\nGate 1 par visitor entry par mera reference de sakte hain. Looking forward to meeting you!',
-        englishScript: 'Hello {BuyerName}, your private property tour is confirmed:\n📍 Property: {PropertyName}, {Locality}\n⏰ Time: {Date} at {TimeSlot}\n🗺️ Google Maps Pin: {MapsLink}\nPlease mention my name at Gate 1 visitor security. Looking forward to showing you the home!'
-      },
-      {
-        title: 'Post-Visit Feedback Follow-up',
-        useCase: 'Send 2-3 hours after the physical walkthrough',
-        hinglishScript: 'Namaste {BuyerName} ji, thank you for your time today at {PropertyName}! Flat ka layout aur view kaisa laga? Agar aapko unit pasand aayi hai toh hum owner ke saath baithkar best pricing negotiate kar sakte hain.',
-        englishScript: 'Hi {BuyerName}, thank you for your time visiting {PropertyName} today! How did you and your family like the layout and views? If you\'re interested, I can arrange a meeting with the owner to discuss closing terms.'
+        title: 'Site Visit Confirmation (Evening Before)',
+        useCase: 'Confirming tomorrow’s tour so the client doesn’t cancel',
+        hinglishScript: 'Namaste {BuyerName} ji! Kal {Date} ko {TimeSlot} par {PropertyName} ka site visit confirm hai. Main gate par milunga—location pin abhi bhej raha hoon.',
+        englishScript: 'Hello {BuyerName}! Confirming our site visit tomorrow ({Date}) at {TimeSlot} for {PropertyName}. I will meet you at the main visitor gate.'
       }
     ],
     closingTactics: {
-      proTip: 'Arrive 15 minutes before the buyer. Turn on the lights, open the curtains, make sure the balcony view is clear, and ensure the apartment smells fresh.',
-      legalTrapToAvoid: 'Never allow a buyer to visit an occupied apartment without the owner or tenant\'s prior written consent.',
-      statOrMetric: 'Advisors who send a Google Maps pin 2 hours before the visit reduce client no-shows by 88%.'
+      proTip: 'Arrive 15 minutes early to switch on lights, open balcony curtains, and clear lobby entry with security.',
+      legalTrapToAvoid: 'Never let a buyer inspect an occupied flat without the owner or tenant confirming beforehand.',
+      statOrMetric: 'Sending a reminder 2 hours before visit cuts client No-Shows by 88%.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Site Visits Schedule (/dashboard/site-visits)',
-      subtitle: 'Schedule Pills • Search • Date Sorting • Fixed 1-Hour Time Slots',
+      windowTitle: 'Site Visits Screen (/dashboard/site-visits)',
+      subtitle: 'Today / Upcoming / Past • Calendar View • Convert to Deal',
       stats: [
-        { label: 'Total Scheduled', value: '6 Visits', color: '#059669' },
-        { label: 'Today\'s Tours', value: '2 Visits', color: '#2563eb' },
-        { label: 'Completed This Week', value: '14 Tours', color: '#7c3aed' },
-        { label: 'Offer Conversion', value: '32%', color: '#f59e0b' }
+        { label: 'Schedule Tabs', value: 'Today • Upcoming • Past', color: '#059669' },
+        { label: 'Next Step', value: 'Convert to Deal', color: '#2563eb' }
       ],
       hotspots: [
-        { id: 1, x: 20, y: 22, title: 'Schedule Filter Pills (Row 2)', description: 'Click Upcoming, Past, Cancelled, or All Dates to filter your appointments.', actionHint: 'Click to filter visits' },
-        { id: 2, x: 50, y: 22, title: 'In-Line Search Bar', description: 'Search visits by buyer name, flat address, or phone number in real-time.', actionHint: 'Type to search appointments' },
-        { id: 3, x: 75, y: 22, title: 'Date Sorting Dropdown', description: 'Sort by Earliest First to keep morning visits at the top of your list.', actionHint: 'Pick sorting order' },
-        { id: 4, x: 86, y: 14, title: '+ Book Visit Button', description: 'Click to open the popup and schedule a new property tour in 30 seconds.', actionHint: 'Click to schedule a visit' }
+        { id: 1, x: 25, y: 31, title: 'Today / Upcoming / Past Pills', description: 'Clean 3-tab schedule filter—no overlapping or missing visits.', actionHint: 'Click Today, Upcoming, or Past' },
+        { id: 2, x: 92, y: 15, title: '+ Book Visit & Calendar View', description: 'Switch between List & Calendar View or click + Book Visit.', actionHint: 'Click + Book Visit to schedule' },
+        { id: 3, x: 90, y: 66, title: 'Share / WhatsApp', description: 'Send tour itinerary to the buyer or anyone on WhatsApp.', actionHint: 'Click Share / WhatsApp button' },
+        { id: 4, x: 80, y: 66, title: 'Convert to Deal Button', description: 'Turns a hot site visit into a tracked Deal in 1 click.', actionHint: 'Click Convert to Deal after a great tour' }
       ]
     }
   },
 
-  // ── 5. DEALS PIPELINE ───────────────────────────────────────────────────────
+  // ── 5. DEALS ────────────────────────────────────────────────────────────────
   {
     id: 'deals',
-    name: 'Deals Pipeline (Your Closing Board)',
-    shortName: 'Deals Pipeline',
+    name: 'Deals (Offer to Token, Registry & Commission)',
+    shortName: 'Deals',
     category: 'core',
     icon: BriefcaseIcon,
     url: '/dashboard/deals',
     screenshotUrl: '/images/tutorials/deals.png',
-    badge: 'KANBAN CLOSING BOARD',
-    badgeColor: '#059669',
-    reraComplianceTag: 'Token Advances & Brokerage Invoicing',
-    primaryGoal: 'Move deals step-by-step from Token Received to Registration and collect your brokerage commission.',
-    frequency: 'Update whenever a token is paid, agreement is signed, or registration is scheduled',
-    targetRole: 'Managing Brokers, Partners & Deal Closers',
-    closingImpact: 'Tracking milestones on a visual board speeds up deal closing by 14 days and prevents token dropouts.',
-    tagline: 'Track every active transaction across 5 clear stages and watch your brokerage commission grow.',
-    overview: 'This is your deal closing board. When a buyer says "Yes" and pays an advance token, you track the deal here. The board has 5 clear columns: 1. Token Received, 2. Document Verification, 3. Agreement Signed, 4. Registration & Handover, and 5. Commission Disbursed. Drag or move cards forward as milestones are completed.',
+    badge: 'CLOSING & COMMISSION',
+    badgeColor: '#d97706',
+    reraComplianceTag: 'Tracks Co-Broker Splits & Auto-Locks Properties',
+    primaryGoal: 'Move every accepted offer cleanly through Token, Agreement, Registration, and generate a GST brokerage bill in 1 click.',
+    frequency: 'Update whenever an offer, token, agreement, or co-broker split changes',
+    targetRole: 'Deal Closers, Senior Brokers & Agency Owners',
+    closingImpact: 'Auto-locking sold flats prevents double-pitching, and 1-click invoicing ensures you collect fees on time.',
+    tagline: 'Visual Kanban deal board with Expected Close Date, Co-Broker Split, Auto-Sold Lock & 1-Click Invoice.',
+    overview:
+      'Once a buyer says "Let’s finalize!", track it here in Deals. You can drag cards between columns (or use the pill dropdown on mobile/list view). Every deal stores the Deal Value (₹), Commission Rate (like 2% or 1 Month Rent), Expected Close Date, and Co-Broker Split %. Best of all: moving a deal to **Token Paid** or **Closed Won** automatically updates the linked property status, and clicking **Invoice** opens a pre-filled GST bill!',
     whenToUse: [
-      'As soon as a buyer transfers token advance money (earnest deposit) to book an apartment.',
-      'When your legal team is verifying property title deeds and tax receipts.',
-      'On registration day at the Sub-Registrar\'s office to complete handover and generate your commission bill.'
+      'When a buyer makes a verbal offer or pays Token/Bayana advance.',
+      'To track whether another co-broker is splitting 50/50 commission.',
+      'To generate the brokerage GST invoice immediately when a deal closes.'
+    ],
+    iconLegend: [
+      {
+        symbol: '🧾 Invoice',
+        name: 'Green Invoice Button on Card',
+        colorNote: 'Soft Green Pill',
+        whatItMeans: 'Creates a GST Brokerage Invoice straight from this deal.',
+        whatHappensWhenClicked: 'Opens Invoices with the form ALREADY pre-filled with Client Name, Phone, Deal Title, SAC 997221, and calculated ₹ commission!'
+      },
+      {
+        symbol: '📊 Board / List View',
+        name: 'View Toggle (Top Right)',
+        colorNote: 'Segmented Pill Control',
+        whatItMeans: 'Board shows vertical columns by stage; List shows easy scrolling cards.',
+        whatHappensWhenClicked: 'Switches instantly between Kanban columns and cards.'
+      },
+      {
+        symbol: '🏷️ Stage Pill Dropdown',
+        name: 'Stage Switcher on Card',
+        colorNote: 'Colored Stage Pill',
+        whatItMeans: 'Changes deal stage (Offer, Token Paid, Agreement, Closed Won, Lost).',
+        whatHappensWhenClicked: 'Updates deal stage AND automatically sets the linked property to "Under Offer" (on Token Paid) or "Sold Out / Leased / Rented" (on Closed Won).'
+      },
+      {
+        symbol: '🕒 History',
+        name: 'Audit History Button',
+        colorNote: 'Gray Button',
+        whatItMeans: 'Shows when the deal was created and every stage move.',
+        whatHappensWhenClicked: 'Opens the right-side timeline drawer.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Create Deal" to Record a Transaction',
-        action: 'Click the green "+ Create Deal" button in the top-right corner when an offer is accepted and token is paid.',
-        exactFieldOrButton: 'Top-Right Button ("+ Create Deal")',
-        sampleInput: 'Deal: Oberoi 360 4 BHK • Buyer: Dr. Arvind • Total: ₹8.5 Cr • Brokerage: 2% (₹17 Lakhs)',
-        result: 'Creates a deal card placed directly in the "Token Received" column.',
-        proTip: 'Always enter the bank RTGS / UTR reference number so there is clear proof of token payment.',
+        title: 'Click "+ Create Deal" (or Come from Site Visits)',
+        action: 'Click "+ Create Deal" at the top right (or click "Convert to Deal" from a Site Visit). Pick Stage, Client, Property, Deal Type, and Deal Value (₹).',
+        exactFieldOrButton: '+ Create Deal -> Transaction Form',
+        sampleInput: 'Client: Vikram Malhotra • Property: Lodha Park • Value: ₹8,50,00,000 • Commission: 2%',
+        result: 'Calculates brokerage value and adds the card to the matching pipeline stage column.',
+        proTip: 'Always enter Expected Close Date so you can plan your monthly cashflow.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Check Total Deal Value and Commission Across the Top',
-        action: 'Look at the top metric bar: Total Volume in Crores (₹48.05 Cr), Active Transactions, Closed Deals, and Expected Commission.',
-        exactFieldOrButton: 'Top Summary Bar (Deal Volume in Crores & Expected Brokerage)',
-        sampleInput: 'Total Volume: ₹48.05 Cr • Active: 8 Deals • Expected Commission: ₹96.1 Lakhs',
-        result: 'Shows your exact expected earnings for the month.',
-        proTip: 'Keep at least 4 deals in stages 2 and 3 so you always have closings lined up every month.',
+        title: 'Fill Commission Rate & Co-Broker Split (If Shared)',
+        action: 'Inside the Deal form, enter Brokerage Rate (e.g. "2%" or "1 Month Rent"). If closing jointly with another agent, enter Co-Broker Name and Split % (e.g. "50").',
+        exactFieldOrButton: 'Commission Rate, Expected Close & Co-Broker Split Fields',
+        sampleInput: 'Co-Broker: Sharma Estates • Split: 50%',
+        result: 'Keeps clear transparency on what part of the brokerage belongs to your partner.',
+        proTip: 'Always sign the Co-Broker 50:50 MoU from Help & Support -> Legal Forms before key handover.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Move Deals Through the 5 Columns',
-        action: 'As tasks finish, click on a deal card and move it to the next column: Token → Document Check → Agreement → Registration → Closed.',
-        exactFieldOrButton: 'Kanban Columns (5 Stages from Token to Handover)',
-        sampleInput: 'Move "Prestige Kingfisher 3 BHK" from Agreement Signed to Registration',
-        result: 'Updates the transaction stage and triggers necessary handover reminders.',
-        proTip: 'Never move a deal to "Agreement Signed" until the stamp duty challan is verified.',
+        title: 'Move Stage & Auto-Lock the Property',
+        action: 'Drag the card to the next column OR click the Stage pill on the card and choose "Token Paid" or "Closed Won".',
+        exactFieldOrButton: 'Stage Pill Dropdown or Drag-and-Drop Card',
+        sampleInput: 'Switch Stage -> "Token Paid" or "Closed Won"',
+        result: 'Automatically marks the linked flat "Under Offer" or "Sold Out / Leased" so teammates stop pitching it!',
+        proTip: 'Works seamlessly on mobile using the Stage pill dropdown without needing drag-and-drop.',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Click "Issue Token Receipt" for Instant Proof',
-        action: 'Inside any deal card in Stage 1, click "Issue Token Receipt" to generate a formal PDF receipt with bank RTGS reference.',
-        exactFieldOrButton: 'Token Advance Receipt Button inside Deal Card',
-        sampleInput: 'Token Amount: ₹10 Lakhs • Bank: HDFC Bank RTGS • Dated: Today',
-        result: 'Generates a branded token receipt you can send to both buyer and seller over WhatsApp.',
-        proTip: 'Sending a formal receipt within 2 hours of payment reassures the buyer and prevents buyer\'s remorse.',
+        title: 'Click "Invoice" to Bill Your Brokerage Fee',
+        action: 'On any Deal card, click the green "Invoice" button.',
+        exactFieldOrButton: 'Green "Invoice" Button on Deal Card',
+        sampleInput: 'Click Invoice on Vikram Malhotra deal -> Verify ₹17,00,000 + GST -> Save',
+        result: 'Opens Invoices with Client, Phone, Deal Reference, SAC 997221, and 2% Fee pre-loaded!',
+        proTip: 'Double-check GST toggle in Settings -> Invoice Settings if you bill with 18% GST.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Create Deal Button',
+        name: '1-Click Deal to Invoice',
         type: 'button',
-        description: 'Opens the transaction creation form with buyer, property, price in Crores, and brokerage percentage.',
-        bestPractice: 'Log deals immediately when the token advance is transferred.'
+        description: 'Passes Client, Phone, Deal Title, and computed Commission ₹ straight to New Invoice.',
+        bestPractice: 'Raise the invoice right when Token/Agreement signs so clients clear it smoothly.'
       },
       {
-        name: '5 Kanban Columns',
-        type: 'filter',
-        description: 'Visual stages showing where each deal is stuck and what needs to happen next.',
-        bestPractice: 'Review every deal in column 2 (Document Check) daily to avoid registration delays.'
-      },
-      {
-        name: 'Commission Calculator',
-        type: 'export',
-        description: 'Automatically calculates your 1% or 2% advisory fee from the total deal value in Crores.',
-        bestPractice: 'Specify whether commission is payable 50% at Agreement and 50% at Registration.'
+        name: 'Auto-Property Status Sync',
+        type: 'toggle',
+        description: 'Moving a deal to Token Paid or Closed Won updates the linked property status automatically.',
+        bestPractice: 'Select the exact linked property from the dropdown so auto-sync matches cleanly.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Create Deal (Transaction Onboarding Form)',
-        screenshotUrl: '/images/tutorials/modals/deals-create.png',
-        triggerButton: '+ Create Deal Button (Top Right Header)',
-        purpose: 'Create a new closing record linking buyer, seller, property, agreed price in Crores, and brokerage commission.',
+        modalTitle: 'Create / Edit Deal Drawer (Commission, Close Date & Co-Broker)',
+        triggerButton: '+ Create Deal (Top Right) or Click Any Deal Card',
+        purpose: 'Capture deal value, brokerage %, expected close date, and optional co-broker split.',
         actionType: 'create',
-        stepByStep: [
-          'Click the green "+ Create Deal" button in the top right.',
-          'Type the deal title (e.g. "Oberoi 360 4 BHK Sale").',
-          'Select the buyer and property from the dropdowns.',
-          'Enter total agreed consideration in Crores (e.g. ₹8.5 Cr) and token advance paid (e.g. ₹10 Lakhs).',
-          'Set your advisory brokerage commission (e.g. 2% = ₹17 Lakhs).',
-          'Pick the target registration date and click "Create Deal".'
-        ],
-        keyFields: [
-          { fieldName: 'Deal Title', inputType: 'Text', guidance: 'Short deal description (e.g. Worli Penthouse Sale)' },
-          { fieldName: 'Agreed Price', inputType: 'Rupee Currency Input', guidance: 'Total price in Crores (e.g. ₹7.5 Cr)' },
-          { fieldName: 'Token Advance Paid', inputType: 'Rupee Currency Input', guidance: 'Earnest deposit received (e.g. ₹10 Lakhs)' },
-          { fieldName: 'Brokerage Rate %', inputType: 'Percentage Input', guidance: 'Commission rate (e.g. 1% or 2%)' },
-          { fieldName: 'Target Registration Date', inputType: 'Date Picker', guidance: 'Agreed deadline for government registration' }
-        ],
-        operatorTip: 'Attach the bank RTGS confirmation screenshot so there is never any question about the token date.'
-      },
-      {
-        modalTitle: 'Issue Token Advance Receipt (PDF Generator)',
         screenshotUrl: '/images/tutorials/modals/deals-create.png',
-        triggerButton: 'Issue Token Receipt Button (Inside Deal Card)',
-        purpose: 'Create an official receipt acknowledging earnest token advance money paid for a property.',
-        actionType: 'create',
         stepByStep: [
-          'Open the deal card in the "Token Received" stage.',
-          'Click "Issue Token Receipt".',
-          'Enter the bank payment method (RTGS / NEFT / Cheque) and the bank UTR reference number.',
-          'Confirm token amount received and token validity period (e.g. 15 days).',
-          'Click "Generate Receipt" — creates a branded PDF you can send on WhatsApp to both parties.'
+          'Pick Pipeline Stage at the top (e.g., Negotiation, Token Received).',
+          'Pick Client and Property (or come directly from Site Visits).',
+          'Enter Deal Value (₹), Commission Rate (e.g. 2%), and Expected Close Date.',
+          'Optionally enter Co-Broker Name & Split % and click "Save Deal".'
         ],
         keyFields: [
-          { fieldName: 'Payment Mode', inputType: 'Dropdown Picker', guidance: 'Select RTGS, NEFT, Cheque, or Wire Transfer' },
-          { fieldName: 'Bank Reference / UTR', inputType: 'Text', guidance: 'Transaction reference code from the bank receipt' },
-          { fieldName: 'Token Validity (Days)', inputType: 'Number', guidance: 'Days allowed for agreement drafting (standard: 15-21 days)' }
+          { fieldName: 'Deal Value (₹) *', inputType: 'Rupee Number', guidance: 'Full transaction price (example: 85000000 for ₹8.5 Cr)' },
+          { fieldName: 'Brokerage / Commission Rate', inputType: 'Text', guidance: 'Example: "2%" or "1 Month Rent"' },
+          { fieldName: 'Expected Close Date', inputType: 'Date Picker', guidance: 'Target registration/signing date' },
+          { fieldName: 'Co-Broker & Split %', inputType: 'Text & % Number', guidance: 'Track 50/50 partner splits clearly' }
         ],
-        operatorTip: 'Send this receipt to both buyer and seller in a joint WhatsApp group to lock in commitment.'
-      },
-      {
-        modalTitle: 'Edit Deal & Advance Stage Milestone',
-        screenshotUrl: '/images/tutorials/modals/deals-edit.png',
-        triggerButton: 'Click Deal Card or Drag to Next Column',
-        purpose: 'Edit deal details, update agreed terms, log title search completion, or advance to next closing stage.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click on any active deal card to open its full details drawer.',
-          'Change the stage dropdown from "Token Received" to "Document Verification", "Agreement", or "Registration".',
-          'Update agreed registration date if the bank loan approval required an extra week.',
-          'Log checklist items completed (e.g. Society NOC received, Stamp duty challan verified).',
-          'Click "Save Milestone" to update the card and alert your operations team.'
-        ],
-        keyFields: [
-          { fieldName: 'Current Pipeline Stage', inputType: 'Dropdown Picker', guidance: 'Move card to next stage column' },
-          { fieldName: 'Revised Registration Date', inputType: 'Date Picker', guidance: 'Updated date for registrar office appointment' },
-          { fieldName: 'Milestone Notes', inputType: 'Textarea', guidance: 'Legal status, loan sanction progress, and NOC updates' }
-        ],
-        operatorTip: 'Never advance a deal to "Agreement Signed" until the stamp duty payment challan has been verified.'
+        operatorTip: 'Click any saved card anytime to adjust deal value after buyer-seller negotiation!'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Token Advance Acknowledgment to Buyer',
-        useCase: 'Send immediately after buyer sends token money',
-        hinglishScript: 'Namaste {BuyerName} ji! Aapka ₹{TokenAmount} Lakhs ka token advance for {PropertyName} successfully acknowledge ho gaya hai (Ref: {UTRNumber}). Hamari legal team title documents verify kar rahi hai. Draft agreement 48 hours mein share karenge.',
-        englishScript: 'Dear {BuyerName}, we gratefully acknowledge receipt of your token advance of ₹{TokenAmount} Lakhs for {PropertyName} (Ref: {UTRNumber}). Our legal team is verifying the title deeds. The draft agreement will be shared within 48 hours.'
-      },
-      {
-        title: 'Registration Day Checklist to Buyer & Seller',
-        useCase: 'Send 24 hours before going to the Sub-Registrar office',
-        hinglishScript: 'Namaste {BuyerName} ji! Kal hamara registration scheduled hai at Sub-Registrar Office, {RegistrarLocation} at {Time}. Kripya original Aadhaar, PAN card, aur 2 passport photos saath laayein. Main 15 minute pehle pahunchkar tokens collect karunga.',
-        englishScript: 'Hello {BuyerName}, confirming our registration tomorrow at the Sub-Registrar Office, {RegistrarLocation} at {Time}. Please carry your original PAN, Aadhaar card, and 2 passport photos. I will be there 15 minutes early to manage the queue.'
+        title: 'Token / Bayana Milestone Confirmation',
+        useCase: 'Right after buyer and seller agree on price',
+        hinglishScript: 'Badhai ho {BuyerName} ji! ₹{Price} par deal lock ho gayi hai. Token payment & Agreement checklist bhej raha hoon—aap please confirmation check kar lein.',
+        englishScript: 'Congratulations {BuyerName}! The deal is finalized at ₹{Price}. Sending over the token & agreement next steps so we can lock the registration date.'
       }
     ],
     closingTactics: {
-      proTip: 'Always draft an MOU (Memorandum of Understanding) or Token Letter immediately upon receiving advance payment so the seller cannot entertain higher counter-offers.',
-      legalTrapToAvoid: 'Never proceed to agreement signing without verifying that the seller has a clear Encumbrance Certificate (EC) and zero pending society dues.',
-      statOrMetric: 'Transactions tracked with formal milestone checklists close 30% faster with zero legal disputes.'
+      proTip: 'Collect 50% of brokerage at Agreement to Sell (ATS) and 50% at Registration—never leave 100% until post-possession.',
+      legalTrapToAvoid: 'Ensure 1% TDS (Form 26QB) is discussed on properties above ₹50 Lakhs so registry isn’t delayed.',
+      statOrMetric: 'Agencies tracking expected close dates collect invoices 2x faster.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Deals Pipeline (/dashboard/deals)',
-      subtitle: '5-Stage Kanban Board • ₹48.05 Cr Volume • Token to Registration Handover',
+      windowTitle: 'Deals Board (/dashboard/deals)',
+      subtitle: 'Kanban Pipeline • Commission & Co-Broker Splits • 1-Click Invoice',
       stats: [
-        { label: 'Pipeline Volume', value: '₹48.05 Cr', color: '#059669' },
-        { label: 'Active Deals', value: '8 Deals', color: '#2563eb' },
-        { label: 'Under Registration', value: '2 Deals', color: '#7c3aed' },
-        { label: 'Est. Commission', value: '₹96.1 L', color: '#059669' }
+        { label: 'Pipeline Board', value: 'Drag or Tap Pill', color: '#d97706' },
+        { label: 'Billing Shortcut', value: '1-Click Invoice', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Create Deal Button', description: 'Click to start tracking a new property sale once the token is paid.', actionHint: 'Click to create a deal' },
-        { id: 2, x: 50, y: 14, title: 'Top Summary Metrics', description: 'See total transaction value (₹48.05 Cr) and your expected brokerage commission.', actionHint: 'Check monthly revenue' },
-        { id: 3, x: 20, y: 45, title: '5 Kanban Stage Columns', description: 'Move cards from Token Received → Verification → Agreement → Registration → Closed.', actionHint: 'Drag or click deal to advance' },
-        { id: 4, x: 40, y: 55, title: 'Deal Card Details', description: 'Shows buyer name, building, total Crores, and button to issue token receipts.', actionHint: 'Click to inspect deal details' }
+        { id: 1, x: 91, y: 14, title: '+ Create Deal', description: 'Open the Deal drawer with Commission %, Close Date & Co-Broker Split.', actionHint: 'Click to add a new deal' },
+        { id: 2, x: 24, y: 27, title: 'Buy / Rent & Stage Filters', description: 'Filter deals by Sale vs Lease or inspect one stage.', actionHint: 'Switch Board / List view at top right' },
+        { id: 3, x: 20, y: 63, title: 'Stage Pill & Property Lock', description: 'Move deal stages—Token Paid/Closed Won updates property status automatically!', actionHint: 'Click the stage badge on any card' },
+        { id: 4, x: 16, y: 63, title: 'Green Invoice Button', description: 'Jump straight into Invoices pre-filled with buyer & brokerage fee.', actionHint: 'Click Invoice on any deal card' }
       ]
     }
   },
 
-  // ── 6. PERFORMANCE & REVENUE INTELLIGENCE ───────────────────────────────────
-  {
-    id: 'insights',
-    name: 'Performance & Revenue Intelligence (Your Business Stats)',
-    shortName: 'Analytics',
-    category: 'operations',
-    icon: TrendingUpIcon,
-    url: '/dashboard/analytics',
-    screenshotUrl: '/images/tutorials/insights.png',
-    badge: 'REVENUE INTELLIGENCE',
-    badgeColor: '#059669',
-    reraComplianceTag: 'Brokerage ROI & Locality Analytics',
-    primaryGoal: 'See how much money your agency earned, which areas generate the most brokerage, and where leads drop off.',
-    frequency: 'Review every Monday morning and at monthly closeout',
-    targetRole: 'Agency Owners, Team Leaders & Managing Brokers',
-    closingImpact: 'Knowing your best-selling micro-markets helps you spend marketing money only where you make the highest profit.',
-    tagline: 'Track your total brokerage earnings, stage conversion rates, and top-selling luxury localities.',
-    overview: 'This is your business scoreboard. You can see how much commission you actually collected (e.g. ₹26.55 Lakhs), your active deal pipeline in Crores, and which areas bring in the most money (like Golf Course Road, Bandra West, and Worli). It also shows your conversion funnel: how many inquiries become site visits, and how many visits turn into closed deals.',
-    whenToUse: [
-      'Every Monday morning to see which team members closed deals and which listings are moving.',
-      'When deciding which luxury towers to invest marketing money in for Instagram or portal ads.',
-      'At the end of every quarter to calculate broker commissions and tax reserves.'
-    ],
-    steps: [
-      {
-        number: 1,
-        title: 'Check Your Total Commission Earned (₹26.55 L)',
-        action: 'Look at the top-left revenue card: Total Commission Earned (₹26.55 Lakhs), average deal cycle time (28 days), and win rate.',
-        exactFieldOrButton: 'Top Metric Cards (Commission Earned, Avg Ticket Size, Win Rate)',
-        sampleInput: 'Commission Earned: ₹26.55 Lakhs • Pipeline: ₹48.05 Cr • Win Rate: 42%',
-        result: 'Shows your financial health and cash flow at a glance.',
-        proTip: 'Compare your monthly earnings against your operating costs to ensure at least 60% gross profit margin.',
-        hotspotIndex: 1
-      },
-      {
-        number: 2,
-        title: 'Inspect the Deal Conversion Funnel',
-        action: 'Check the conversion chart in the middle: Inquiries (120) → Qualified (65) → Site Visits (32) → Negotiation (12) → Closed Won (5).',
-        exactFieldOrButton: 'Conversion Funnel Chart (Inquiries to Closed Deals)',
-        sampleInput: '32 Site Visits converted into 12 Negotiations (37.5% Visit-to-Offer rate)',
-        result: 'Reveals whether you need more leads or better closing skills during showings.',
-        proTip: 'If your visit-to-offer rate drops below 25%, train your team on better property staging and pitch preparation.',
-        hotspotIndex: 2
-      },
-      {
-        number: 3,
-        title: 'Review Top-Selling Luxury Localities',
-        action: 'Look at the Locality Breakdown table: Golf Course Road (₹14.2 Cr), Bandra West (₹18.5 Cr), and Worli (₹15.3 Cr).',
-        exactFieldOrButton: 'Top Localities Table & Revenue Contribution Bars',
-        sampleInput: 'Bandra West: 3 Deals Closed • ₹18.5 Cr Volume • Average Commission: ₹37 Lakhs',
-        result: 'Tells you which areas generate the largest commission checks.',
-        proTip: 'Focus 80% of your outbound calls on inventory in your top 2 revenue-generating localities.',
-        hotspotIndex: 3
-      },
-      {
-        number: 4,
-        title: 'Pick a Date Range (This Month, Quarter, Year)',
-        action: 'Use the date filter in the top right to switch between "This Month", "Last 90 Days", and "Year to Date".',
-        exactFieldOrButton: 'Date Range Selector (Month / Quarter / Year)',
-        sampleInput: 'Select "Last 90 Days"',
-        result: 'Instantly recalculates all charts and revenue metrics.',
-        proTip: 'Quarterly views give a much smoother picture of your agency\'s true trajectory than day-to-day numbers.',
-        hotspotIndex: 4
-      }
-    ],
-    keyControls: [
-      {
-        name: 'Date Range Filter',
-        type: 'filter',
-        description: 'Switches analytics between This Month, Last Quarter, or Full Financial Year.',
-        bestPractice: 'Use quarterly reviews to set commission targets for your team.'
-      },
-      {
-        name: 'Funnel Stage Tracker',
-        type: 'export',
-        description: 'Shows where potential buyers drop off between first inquiry and final registration.',
-        bestPractice: 'Identify your biggest leak—whether it is slow first response or poor visit follow-up.'
-      },
-      {
-        name: 'Locality Yield Ranking',
-        type: 'filter',
-        description: 'Ranks neighborhoods by total brokerage generated rather than just number of units.',
-        bestPractice: 'Spend marketing budget where the average ticket size is highest.'
-      }
-    ],
-    modalShowcase: [
-      {
-        modalTitle: 'Set Revenue & Sales Targets Form',
-        screenshotUrl: '/images/tutorials/modals/insights-create.png',
-        triggerButton: 'Set Targets Button (Top Right Header)',
-        purpose: 'Set monthly or quarterly brokerage commission goals and sales volume targets.',
-        actionType: 'create',
-        stepByStep: [
-          'Click the "Set Targets" button in the top right.',
-          'Choose the target period (e.g. Q3 2026 or Current Month).',
-          'Input your agency brokerage target in Lakhs (e.g. ₹50 Lakhs).',
-          'Input target transaction volume in Crores (e.g. ₹25.0 Cr).',
-          'Click "Save Target" — updates the progress bar on your analytics screen.'
-        ],
-        keyFields: [
-          { fieldName: 'Target Period', inputType: 'Dropdown Picker', guidance: 'Select Month or Quarter' },
-          { fieldName: 'Quarterly Brokerage Target', inputType: 'Rupee Currency Input', guidance: 'Target commission in Lakhs (e.g. ₹50 Lakhs)' },
-          { fieldName: 'Target Deal Volume', inputType: 'Number / Currency', guidance: 'Total sales volume in Crores (e.g. ₹25 Cr)' }
-        ],
-        operatorTip: 'Divide your quarterly commission target by 3 to set clear weekly site visit goals for your advisors.'
-      },
-      {
-        modalTitle: 'Edit Target & Micro-Market Strategy',
-        screenshotUrl: '/images/tutorials/modals/insights-edit.png',
-        triggerButton: 'Edit Strategy Button / Target Progress Bar',
-        purpose: 'Edit quarterly revenue targets and re-allocate marketing focus across luxury localities.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click the Edit icon next to the Target Progress bar.',
-          'Adjust your brokerage goal if market momentum accelerated.',
-          'Select your 2 priority micro-markets to allocate marketing spend (e.g. Worli & Bandra).',
-          'Click "Update Strategy" to refresh pacing charts and team targets.'
-        ],
-        keyFields: [
-          { fieldName: 'Revised Target', inputType: 'Rupee Currency Input', guidance: 'Updated commission goal in Lakhs' },
-          { fieldName: 'Priority Localities', inputType: 'Multi-select Dropdown', guidance: 'Top 2 neighborhoods to prioritize' }
-        ],
-        operatorTip: 'Review your pacing at the mid-point of every quarter to course-correct marketing spend.'
-      }
-    ],
-    whatsAppVault: [
-      {
-        title: 'Monthly Agency Team Motivation Update',
-        useCase: 'Share in your team group after hitting a monthly milestone',
-        hinglishScript: 'Team, congratulations! Is month humne ₹{Volume} Cr ka volume close kiya hai with ₹{Commission} Lakhs in brokerage! Top performing micro-market raha {TopLocality}. Agle month ka target ₹{NextTarget} Cr hai. Let\'s keep closing!',
-        englishScript: 'Team, outstanding work! We officially crossed ₹{Volume} Cr in closed volume this month, earning ₹{Commission} Lakhs in commission! Top performing area was {TopLocality}. Let\'s maintain this momentum next month!'
-      },
-      {
-        title: 'Quarterly Review Pitch to High-Net-Worth Investor',
-        useCase: 'Demonstrate your market dominance to luxury property owners',
-        hinglishScript: 'Namaste {OwnerName} ji! In the last 90 days, hamari agency ne {Locality} mein ₹{Volume} Cr worth of luxury inventory successfully transact kiya hai at an average of 28 days to token. Hum aapki property ko bhi fastest closing deliver kar sakte hain.',
-        englishScript: 'Hello {OwnerName}, over the last quarter our firm has successfully transacted ₹{Volume} Cr in luxury inventory across {Locality} with an average closing time of just 28 days. We would love to deliver the same results for your property.'
-      }
-    ],
-    closingTactics: {
-      proTip: 'Track your "Time to Close": if a deal takes more than 45 days between token and registration, the probability of cancellation increases by 50%. Keep momentum high.',
-      legalTrapToAvoid: 'Never mix gross brokerage receipts with net agency profit; always reserve 18% GST and 5% TDS before planning personal spending.',
-      statOrMetric: 'Advisors who review their pipeline numbers every Monday close 40% more deals per year.'
-    },
-    mockPreview: {
-      windowTitle: 'AgentLadders • Performance Intelligence (/dashboard/analytics)',
-      subtitle: '₹26.55 Lakhs Brokerage Earned • ₹48.05 Cr Active Pipeline • Conversion Funnel',
-      stats: [
-        { label: 'Brokerage Earned', value: '₹26.55 L', color: '#059669' },
-        { label: 'Active Pipeline', value: '₹48.05 Cr', color: '#2563eb' },
-        { label: 'Win Rate', value: '42%', color: '#7c3aed' },
-        { label: 'Avg Closing Cycle', value: '28 Days', color: '#f59e0b' }
-      ],
-      hotspots: [
-        { id: 1, x: 25, y: 22, title: 'Total Brokerage Earned', description: 'Shows total collected commission (₹26.55 Lakhs) and win rate percentage.', actionHint: 'Inspect revenue numbers' },
-        { id: 2, x: 50, y: 45, title: 'Conversion Funnel Chart', description: 'Tracks buyer drop-off from Inquiries → Site Visits → Offers → Closed Won.', actionHint: 'Analyze team conversion rates' },
-        { id: 3, x: 75, y: 55, title: 'Top Localities Breakdown', description: 'Shows which areas (Worli, Bandra, Golf Course Road) earn you the most money.', actionHint: 'Check top micro-markets' },
-        { id: 4, x: 86, y: 14, title: 'Date Range Selector', description: 'Toggle between This Month, Last 90 Days, and Full Year to compare growth.', actionHint: 'Change date range' }
-      ]
-    }
-  },
-
-  // ── 7. DOCUMENT VAULT ───────────────────────────────────────────────────────
+  // ── 6. DOCUMENTS ────────────────────────────────────────────────────────────
   {
     id: 'documents',
-    name: 'Document Vault (Your Safe Files Storage)',
-    shortName: 'Document Vault',
+    name: 'Documents (Safe File Folder for PDFs & Photos)',
+    shortName: 'Documents',
     category: 'operations',
     icon: FileTextIcon,
     url: '/dashboard/documents',
     screenshotUrl: '/images/tutorials/documents.png',
-    badge: 'SAFE & ENCRYPTED',
-    badgeColor: '#2563eb',
-    reraComplianceTag: 'Secure Storage & Identity Protection',
-    primaryGoal: 'Store client PAN/Aadhaar cards, title deeds, and sale agreements safely without losing any files.',
-    frequency: 'Upload documents whenever taking a listing or closing a deal',
-    targetRole: 'Legal Coordinators, Transaction Managers & Advisors',
-    closingImpact: 'Having all verified title papers ready in a 1-click folder closes luxury buyers 2x faster.',
-    tagline: 'Your secure digital locker for PAN cards, Aadhaar, title deeds, and sale agreements.',
-    overview: 'This is your secure digital file cabinet. Instead of digging through WhatsApp chats or computer downloads to find a buyer\'s PAN card or property tax receipt, every file is neatly organized by client or property. Files are encrypted, masked for privacy, and can be viewed or downloaded in 1 second.',
+    badge: 'SECURE VAULT & VIEWER',
+    badgeColor: '#0284c7',
+    reraComplianceTag: 'DPDP Safe: Private Until Explicitly Shared',
+    primaryGoal: 'Keep RERA certificates, Society NOCs, KYC PDFs, and floor plans organized, preview them inside the app, and share safely.',
+    frequency: 'Use whenever uploading KYC, agreements, or sending documents to clients',
+    targetRole: 'All Agents & Back-Office Coordinators',
+    closingImpact: 'Having verified Society NOCs and RERA certificates ready cuts closing delays in half.',
+    tagline: 'Upload PDFs or images (up to 5 MB), preview cleanly inside the app, and share via safe client links.',
+    overview:
+      '"Documents" is your safe digital filing cabinet. Store Draft Agreements, RERA Certificates, Society NOCs, and Client PAN/Aadhaar scans. Clicking **Preview** opens the file cleanly right inside AgentLadders (with zoom/rotate for images and PDF viewer). From the Preview bar you can click **History**, **Share** (opens cleanly in front with Client or Anyone options!), or **Download**.',
     whenToUse: [
-      'When an owner gives you title deeds, 7/12 extract, or occupancy certificate (OC).',
-      'When collecting buyer KYC (PAN card, Aadhaar, passport) for agreement drafting.',
-      'To preview agreements or send a safe download link to the legal team.'
+      'When saving signed Token receipts, Draft Agreements, Society NOCs, or KYC PDFs.',
+      'To double-check a PDF or floor plan image before sending it to a buyer.',
+      'To send a clean tracked document link (`/d/...`) on WhatsApp or Email.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + Upload Document',
+        name: 'Green Upload Button (Top Right)',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Uploads a PDF, PNG, JPG, Word, or Excel file (up to 5 MB).',
+        whatHappensWhenClicked: 'Opens the Upload Document box so you can browse a file, pick Category (Contracts, KYC, Compliance), and link it to a Client/Property.'
+      },
+      {
+        symbol: '👁️ Preview',
+        name: 'Preview Button on Card/Row',
+        colorNote: 'Dark Slate / Outline Pill',
+        whatItMeans: 'Opens the document right on your screen without leaving the CRM.',
+        whatHappensWhenClicked: 'Opens the full Preview popup with History, Share (which opens on top!), and Download buttons.'
+      },
+      {
+        symbol: '🔗 Share',
+        name: 'Blue Share Button (Inside Card & Preview)',
+        colorNote: 'Blue Pill',
+        whatItMeans: 'Creates a public link for this file and sends via WhatsApp/Email.',
+        whatHappensWhenClicked: 'Opens the "Share & Distribute" window cleanly in front of Preview—choose "Share Directly with Client" or "Share with Anyone".'
+      },
+      {
+        symbol: '⬇️ Download',
+        name: 'Dark Download Button',
+        colorNote: 'Dark Navy Button',
+        whatItMeans: 'Saves a copy of the PDF/image to your phone or computer.',
+        whatHappensWhenClicked: 'Downloads the file directly with its original filename.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Upload Document" to Add a File',
-        action: 'Click the blue "+ Upload Document" button in the top-right corner to open the file uploader.',
-        exactFieldOrButton: 'Top-Right Button ("+ Upload Document")',
-        sampleInput: 'Select File: "Title_Deed_Worli_SkyVilla.pdf" • Category: Title Deeds',
-        result: 'Securely uploads and encrypts the document in your cloud vault.',
-        proTip: 'Always name files clearly (e.g., "Buyer_RahulSharma_PAN.pdf") so you can find them in 1 second.',
+        title: 'Upload a File with "+ Upload Document"',
+        action: 'Click green "+ Upload Document". Pick your PDF, Image, or Document (up to 5 MB), select Category (e.g., Contracts & MOUs, KYC Documents, Compliance), and link it to a Buyer or Flat.',
+        exactFieldOrButton: '+ Upload Document -> Browse File -> Save to Vault',
+        sampleInput: 'File: Lodha_NOC.pdf • Category: Title Deeds • Linked to: Vikram Malhotra',
+        result: 'Saves securely in your agency vault—kept private by default until you share it.',
+        proTip: 'Always pick the right Category pill so you can filter KYC vs Contracts in 1 click.',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Filter by Document Category',
-        action: 'Click category pills along the top: "All Files", "Agreements", "KYC & Identity", "Title Deeds", or "Tax Receipts".',
-        exactFieldOrButton: 'Category Filter Pills (Agreements, KYC, Title Deeds, Tax)',
-        sampleInput: 'Click "KYC & Identity" to see only buyer PAN and Aadhaar cards',
-        result: 'Instantly filters the document list so you find what you need without scrolling.',
-        proTip: 'Keep KYC documents in their own category so you can forward them to the lawyer in one click.',
+        title: 'Filter by Category or Switch Grid / List View',
+        action: 'Click Category tabs (All, Contracts & MOUs, Compliance, Title Deeds, KYC Documents) or switch between Cards and Table rows.',
+        exactFieldOrButton: 'Category Filter Pills & Search Box',
+        sampleInput: 'Click "Compliance" to find RERA certificates fast',
+        result: 'Filters documents instantly across hundreds of files.',
+        proTip: 'Use the Search box to type just part of a client’s name or filename.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Search by Client Name or Property',
-        action: 'Type the buyer or building name in the search box to find all related contracts and identity cards.',
-        exactFieldOrButton: 'Search Box ("Search documents by name, client, property...")',
-        sampleInput: 'Type "Oberoi" or "Arvind"',
-        result: 'Shows only files linked to that specific client or transaction.',
-        proTip: 'Type "PAN" to quickly find all identity cards across all active buyers.',
+        title: 'Preview Any File Right Inside AgentLadders',
+        action: 'Click "Preview" on any row or card. PDFs load inside the viewer and images get Zoom (+ / -) and Rotate buttons!',
+        exactFieldOrButton: 'Preview Button -> In-App Viewer',
+        sampleInput: 'Click Preview on Dummy_PDF.pdf',
+        result: 'Shows the document clearly with History, Share, and Download buttons along the bottom bar.',
+        proTip: 'No WhatsApp clutter in the viewer—use the blue Share button to share via WhatsApp, Email, or Link!',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Click "View" to Open Fullscreen Preview Modal',
-        action: 'Click the eye icon or "View" button on any document row to preview the PDF inside the high-resolution viewer modal.',
-        exactFieldOrButton: 'Preview / Eye Icon on Document Row',
-        sampleInput: 'Click "View" on Draft Sale Agreement',
-        result: 'Opens the clean document viewer modal with zoom, download, and share options.',
-        proTip: 'Review the stamp duty payment challan in the viewer before going to the registrar office.',
+        title: 'Share Directly From Inside Preview (Opens in Front!)',
+        action: 'While viewing a document, click the blue "Share" button at the bottom. The "Share & Distribute" window pops right in front.',
+        exactFieldOrButton: 'Blue "Share" Button in Preview Bottom Bar',
+        sampleInput: 'Click Share -> Choose Client or "Share with Anyone" -> Click Send on WhatsApp or Copy Link',
+        result: 'Generates a clean public `/d/...` download link and opens WhatsApp/Email immediately.',
+        proTip: 'Private KYC files are never public until you explicitly share them.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Upload Document Button',
-        type: 'button',
-        description: 'Drag and drop PDFs, scanned images, or agreements with client tags.',
-        bestPractice: 'Upload files directly from your phone camera right after collecting photocopies.'
-      },
-      {
-        name: 'Fullscreen Viewer Modal',
-        type: 'button',
-        description: 'Previews documents in high definition without forcing you to download them to your computer.',
-        bestPractice: 'Use this on your tablet or laptop during client meetings to verify clauses.'
-      },
-      {
-        name: 'Privacy Masking Badge',
-        type: 'filter',
-        description: 'Automatically masks the first 8 digits of Aadhaar numbers for privacy protection.',
-        bestPractice: 'Ensure client Aadhaar numbers are always stored in masked format.'
+        name: 'Private by Default + Explicit Share Token',
+        type: 'toggle',
+        description: 'Files are private to your agency unless you click Share to generate a `/d/...` client link.',
+        bestPractice: 'Never share Client PAN/Aadhaar KYC externally without owner/buyer consent.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Upload New Document (File Ingestion Form)',
-        screenshotUrl: '/images/tutorials/modals/documents-create.png',
-        triggerButton: '+ Upload Document Button (Top Right Header)',
-        purpose: 'Upload and encrypt a contract, title deed, or client identity document.',
-        actionType: 'create',
+        modalTitle: 'Document Preview Viewer (Clean PDF & Image Popup)',
+        triggerButton: 'Preview Button on Any Document',
+        purpose: 'Inspect PDFs and images safely without downloading first, then History, Share, or Download.',
+        actionType: 'edit',
+        screenshotUrl: '/images/tutorials/modals/documents-preview.png',
         stepByStep: [
-          'Click the blue "+ Upload Document" button in the top right.',
-          'Drag and drop the PDF or scanned image (up to 25MB).',
-          'Type a clear document name (e.g. "Registered Sale Agreement - Flat 1402").',
-          'Select category (Agreement, KYC & Identity, Title Deed, Tax Receipt).',
-          'Link the file to the active client or property listing, then click "Upload & Encrypt".'
+          'Click "Preview" on any file row or card.',
+          'Read the PDF directly inside the viewer (or Zoom/Rotate images).',
+          'Click "History", "Share", or "Download" at the bottom bar.'
         ],
         keyFields: [
-          { fieldName: 'Choose File', inputType: 'File Upload (Drag & Drop)', guidance: 'PDF, JPG, or PNG up to 25MB' },
-          { fieldName: 'Document Name', inputType: 'Text', guidance: 'Clear title (e.g. Registered Sale Agreement)' },
-          { fieldName: 'Category', inputType: 'Dropdown Picker', guidance: 'Pick: Agreement, KYC, Title Deed, or Tax Receipt' },
-          { fieldName: 'Link to Deal / Client', inputType: 'Dropdown Picker', guidance: 'Select the associated client or property' }
+          { fieldName: 'History Button', inputType: 'Bottom Bar Action', guidance: 'Shows who uploaded and shared this file' },
+          { fieldName: 'Share Button', inputType: 'Bottom Bar Action', guidance: 'Opens Share & Distribute right on top of the preview!' }
         ],
-        operatorTip: 'Tagging the document to an active deal means it automatically appears on your deal timeline.'
+        operatorTip: 'You can press the Esc key anytime to close the viewer fast.'
       },
       {
-        modalTitle: 'Edit Document Details & Security Tags',
-        screenshotUrl: '/images/tutorials/modals/documents-edit.png',
-        triggerButton: 'Edit Icon on Document Row',
-        purpose: 'Edit document title, re-assign linked deal/client, update category, or toggle privacy masking.',
-        actionType: 'edit',
+        modalTitle: 'Share & Distribute Modal (Client OR Anyone)',
+        triggerButton: 'Blue Share Icon (Inside Preview or on Card)',
+        purpose: 'Send tracked document links to any CRM client or type any new mobile/email under "Share with Anyone".',
+        actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/documents-share.png',
         stepByStep: [
-          'Click the edit icon on any document row in the table.',
-          'Rename the file if the original upload had a messy filename.',
-          'Re-assign to a different deal if the client booked a different apartment.',
-          'Toggle "Aadhaar Masking" ON to hide the first 8 digits of identity numbers.',
-          'Click "Save Changes" to update the file records.'
+          'Click "Share" on any document card or inside Preview.',
+          'Pick "Share Directly with Client" (select from CRM) OR "Share with Anyone" (type any number/email).',
+          'Optionally edit the message at the bottom and click Send on WhatsApp, Send Email, or Copy Link.'
         ],
         keyFields: [
-          { fieldName: 'Document Name', inputType: 'Text', guidance: 'Edit file title' },
-          { fieldName: 'Category', inputType: 'Dropdown Picker', guidance: 'Re-categorize document' },
-          { fieldName: 'Linked Client / Deal', inputType: 'Dropdown Picker', guidance: 'Re-link to different transaction' },
-          { fieldName: 'Privacy Masking', inputType: 'Toggle', guidance: 'Turn ON to mask first 8 digits of Aadhaar/PAN' }
+          { fieldName: 'Copy Link Button', inputType: '1-Click Copy', guidance: 'Copies `/d/...` public document link' },
+          { fieldName: 'Share with Anyone Tab', inputType: '2-Tab Switch', guidance: 'Works even if the lawyer/banker is not saved in your CRM!' }
         ],
-        operatorTip: 'Keep privacy masking enabled for all client KYC documents to comply with privacy laws.'
+        operatorTip: 'Click "Edit Text ▼" before sending on WhatsApp if you want to add a custom note to a lawyer or bank manager.'
+      },
+      {
+        modalTitle: 'Upload New Document Modal',
+        triggerButton: '+ Upload Document (Top Right)',
+        purpose: 'Store new PDFs, images, agreements, or NOCs (max 5 MB) in your agency folder.',
+        actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/documents-create.png',
+        stepByStep: [
+          'Click green "+ Upload Document".',
+          'Click the drop zone to choose a file from your computer/phone.',
+          'Select Category, optionally link a Client/Flat, and click Upload.'
+        ],
+        keyFields: [
+          { fieldName: 'File Picker', inputType: 'PDF/PNG/JPG/DOCX (Max 5 MB)', guidance: 'Drag & drop or click to browse' },
+          { fieldName: 'Category', inputType: 'Dropdown', guidance: 'Contracts & MOUs, Compliance, Title Deeds, KYC Documents' }
+        ],
+        operatorTip: 'Name files clearly before uploading (e.g., "Lodha_Park_RERA_Cert.pdf") so anyone in your office recognizes them.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Requesting KYC Documents from Buyer',
-        useCase: 'Send when preparing the draft sale agreement',
-        hinglishScript: 'Namaste {BuyerName} ji! Agreement drafting ke liye kripya aapke PAN card aur Aadhaar card ki clear copy WhatsApp ya email par share kar dijiye. Hamara portal 100% encrypted aur secure hai.',
-        englishScript: 'Hello {BuyerName}, for drafting the sale agreement, please share clear copies of your PAN and Aadhaar cards. Our system is fully encrypted and secure to ensure your complete privacy.'
-      },
-      {
-        title: 'Sharing Verified Title Deed Link with Buyer Lawyer',
-        useCase: 'Send to buyer\'s legal counsel for title clearance',
-        hinglishScript: 'Namaste! Yeh lijiye {PropertyName} ke verified title documents ka secure access link: {DocLink}. Isme Occupancy Certificate, 7/12 extract, aur approved building plans included hain.',
-        englishScript: 'Dear Sir, please find the secure access link to verified property papers for {PropertyName}: {DocLink}. It includes the Occupancy Certificate (OC), title search report, and sanctioned floor layout.'
+        title: 'Sending Draft Agreement / NOC to Client',
+        useCase: 'Sharing a verified document link from Documents',
+        hinglishScript: 'Namaste {ClientName} ji! {PropertyName} se judi {DocName} file bhej raha hoon. Aap neeche link par click karke dekh aur download kar sakte hain:\n{DocLink}',
+        englishScript: 'Hello {ClientName}, sharing {DocName} for {PropertyName}. You can view or download a copy directly from this link:\n{DocLink}'
       }
     ],
     closingTactics: {
-      proTip: 'Create a "Ready-to-Close" folder for every listing with 4 key files: Occupancy Certificate (OC), RERA registration, Encumbrance Certificate, and Society NOC. This cuts closing time in half.',
-      legalTrapToAvoid: 'Never share property ownership papers with random inquiries; only share title documents with buyers who have visited the site and submitted an offer.',
-      statOrMetric: 'Advisors who provide instant digital documentation close luxury deals 14 days faster than traditional brokers.'
+      proTip: 'Create one clean folder habit: upload Floor Plan + Society NOC + RERA Cert for every active flat right away.',
+      legalTrapToAvoid: 'Always watermark or label draft Agreements "DRAFT - FOR REVIEW ONLY" until stamp duty & final terms are locked.',
+      statOrMetric: 'Ready digital document vaults prevent 60% of last-minute home loan delays.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Document Vault (/dashboard/documents)',
-      subtitle: 'Encrypted Storage • PAN/Aadhaar Masking • Category Filters & PDF Viewer',
+      windowTitle: 'Documents Screen (/dashboard/documents)',
+      subtitle: 'Secure Upload • Built-In Viewer • Client & Anyone Sharing',
       stats: [
-        { label: 'Total Files', value: '38 Documents', color: '#2563eb' },
-        { label: 'KYC Verified', value: '100% Safe', color: '#059669' },
-        { label: 'Agreements', value: '14 Signed', color: '#7c3aed' },
-        { label: 'Storage Used', value: '142 MB', color: '#6b7280' }
+        { label: 'Max File Size', value: '5 MB Safe Upload', color: '#0284c7' },
+        { label: 'Share Modes', value: 'Client or Anyone', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Upload Document Button', description: 'Click to upload contracts, title deeds, or identity cards with drag-and-drop.', actionHint: 'Click to upload files' },
-        { id: 2, x: 30, y: 22, title: 'Category Filter Pills', description: 'Filter between Agreements, KYC Identity, Title Deeds, and Tax Receipts.', actionHint: 'Filter by document type' },
-        { id: 3, x: 50, y: 14, title: 'Fast Search Input', description: 'Search documents by client name, building, or document type in seconds.', actionHint: 'Type to find contract' },
-        { id: 4, x: 88, y: 48, title: 'Fullscreen Preview Modal', description: 'Click to view agreements in high resolution with zoom and download buttons.', actionHint: 'Click to preview document' }
+        { id: 1, x: 91, y: 15, title: '+ Upload Document', description: 'Upload PDF, Images, Word, or Excel files cleanly into the vault.', actionHint: 'Click to upload a file' },
+        { id: 2, x: 35, y: 27, title: 'Category Tabs', description: 'Filter between Contracts, Compliance, Title Deeds, and KYC.', actionHint: 'Click a tab to filter files' },
+        { id: 3, x: 82, y: 54, title: 'Preview & Share Buttons', description: 'Inspect files inside the app and click Share cleanly on top.', actionHint: 'Click Preview or Share icon' },
+        { id: 4, x: 86, y: 54, title: 'Download Copy', description: 'Download the original PDF or image anytime.', actionHint: 'Click Download icon' }
       ]
     }
   },
 
-  // ── 8. BROKERAGE INVOICES ───────────────────────────────────────────────────
+  // ── 7. INVOICES ─────────────────────────────────────────────────────────────
   {
     id: 'invoices',
-    name: 'Brokerage Invoices (Get Paid Your Commission)',
-    shortName: 'Brokerage Invoices',
+    name: 'Invoices (Brokerage Bills & GST)',
+    shortName: 'Invoices',
     category: 'operations',
     icon: ReceiptIcon,
     url: '/dashboard/invoices',
     screenshotUrl: '/images/tutorials/invoices.png',
-    badge: '18% GST & TDS READY',
+    badge: '18% GST & SAC 997221 READY',
     badgeColor: '#059669',
-    reraComplianceTag: 'Tax Invoice SAC 997222 & TDS Tracking',
-    primaryGoal: 'Create professional tax invoices with 18% GST, track 5% TDS deductions, and collect your commission on time.',
-    frequency: 'Generate whenever a deal reaches agreement signing or registration',
-    targetRole: 'Finance Managers, Managing Brokers & Agency Owners',
-    closingImpact: 'Sending professional GST invoices with bank RTGS details ensures builders pay your brokerage within 7 days.',
-    tagline: 'Create professional tax invoices with 18% GST and bank details, and send via WhatsApp with 1 click.',
-    overview: 'This is where you bill for your hard work and track your commission payments. You can generate professional real estate advisory tax invoices with standard 18% GST, calculate 5% TDS deductions, and track whether the builder or buyer has paid you. You can download invoices as PDFs or send them directly via WhatsApp.',
+    reraComplianceTag: 'Supports CGST+SGST, IGST & Print PDF',
+    primaryGoal: 'Create professional Indian brokerage bills (with or without GST), share them, and track Paid vs Pending.',
+    frequency: 'Every time a deal reaches Token, Agreement, or Registration',
+    targetRole: 'Agency Owners & Accounts Staff',
+    closingImpact: 'Sending a proper GST-ready invoice makes buyers and builders pay brokerage much faster.',
+    tagline: '1-click prefill from Deals, brokerage fee calculator, GST split, and printable PDF.',
+    overview:
+      '"Invoices" lets you generate crisp Indian real estate commission bills in seconds. Even better: if you click **Invoice** on a card in the Deals page, this screen opens with Client Name, Mobile, Deal Reference, SAC `997221`, and ₹ Fee ALREADY filled in! You can print/save as PDF, mark Paid with NEFT/UPI details, or send a polite payment reminder via WhatsApp.',
     whenToUse: [
-      'As soon as an agreement is registered and your commission becomes payable.',
-      'When billing a luxury real estate developer for a booked apartment.',
-      'To follow up on pending payments and send polite WhatsApp payment reminders.'
+      'When a deal closes (or click "Invoice" directly inside the Deals screen).',
+      'To compute 1% or 2% of property value quickly using the built-in Brokerage Calculator.',
+      'To record NEFT / RTGS / UPI payment reference once money hits your bank.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + Generate Invoice',
+        name: 'Green Create Bill Button',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Opens the invoice builder popup.',
+        whatHappensWhenClicked: 'Lets you pick a client, calculate 1%–2% fee, toggle GST (None / CGST+SGST / IGST), and save.'
+      },
+      {
+        symbol: '🖨️ Print / PDF Icon',
+        name: 'Printer Preview Button',
+        colorNote: 'Slate Icon',
+        whatItMeans: 'Shows the clean A4 tax invoice layout.',
+        whatHappensWhenClicked: 'Opens print preview with your Agency Logo, GSTIN, Bank RTGS details, and Amount in Indian Words!'
+      },
+      {
+        symbol: '🟢 WhatsApp Icon',
+        name: 'Payment Reminder Share',
+        colorNote: 'Green Chat Icon',
+        whatItMeans: 'Sends invoice amount & due date on WhatsApp.',
+        whatHappensWhenClicked: 'Opens Share modal with pre-written polite reminder message.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Create Invoice" to Bill Commission',
-        action: 'Click the green "+ Create Invoice" button in the top-right corner to open the invoice generator.',
-        exactFieldOrButton: 'Top-Right Button ("+ Create Invoice")',
-        sampleInput: 'Bill To: Lodha Developers • Deal: Worli Penthouse • Base Fee: ₹15,00,000 + 18% GST',
-        result: 'Creates an official numbered tax invoice with automatic GST calculation.',
-        proTip: 'Always include the builder\'s registered GSTIN number so they can claim tax credit smoothly.',
+        title: 'Click "Generate Invoice" (Or Come Straight from Deals)',
+        action: 'Click "+ Generate Invoice" at the top right (or click the green "Invoice" button on any Deal card to auto-fill!).',
+        exactFieldOrButton: '+ Generate Invoice (Top Right)',
+        sampleInput: 'Client: Vikram Malhotra • SAC: 997221 • Amount: ₹17,00,000',
+        result: 'Creates a numbered bill (like INV-2026-4810) with Indian number-to-words ready.',
+        proTip: 'Configure your Agency GSTIN, PAN, and Bank IFSC once in Settings -> Invoice Settings so every bill has them automatically!',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Check Summary Numbers (Paid vs. Pending)',
-        action: 'Look at the top metric cards: Total Invoiced, Collected Revenue, Pending Brokerage, and Overdue Payments.',
-        exactFieldOrButton: 'Top 4 Summary Cards (Total Invoiced, Paid, Pending, Overdue)',
-        sampleInput: 'Total Invoiced: ₹32.5 Lakhs • Collected: ₹24.0 Lakhs • Pending: ₹8.5 Lakhs',
-        result: 'Gives you exact visibility into outstanding payments so no money is lost.',
-        proTip: 'Review your Pending Brokerage every Friday morning and send follow-ups before the weekend.',
+        title: 'Choose Tax Type (No Tax, Intra-State CGST+SGST, or IGST)',
+        action: 'At the bottom of the invoice popup, pick GST rate (18% standard brokerage GST or None if not GST-registered).',
+        exactFieldOrButton: 'GST Tax Type & Rate Selectors',
+        sampleInput: 'Intra-State (9% CGST + 9% SGST) on ₹10,00,000 -> Total ₹11,80,000',
+        result: 'Automatically calculates CGST, SGST, IGST, and total in Words.',
+        proTip: 'Make sure "Enable GST Taxation" is turned ON inside Settings -> Invoice Settings.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Filter by Payment Status (Paid / Pending)',
-        action: 'Click the filter tabs: "All Invoices", "Paid", "Pending", or "Draft" to see which accounts need attention.',
-        exactFieldOrButton: 'Status Filter Tabs (All, Paid, Pending, Overdue)',
-        sampleInput: 'Click "Pending" to see only unpaid commission bills',
-        result: 'Filters your invoice list to focus on incoming collections.',
-        proTip: 'Sort pending invoices by due date to follow up on the oldest bills first.',
+        title: 'Print PDF or Share Payment Request on WhatsApp',
+        action: 'Use the Print icon on any invoice row to Save as PDF, or click Share/WhatsApp to nudge pending payments.',
+        exactFieldOrButton: 'Row Action Icons (Print / Share / Edit)',
+        sampleInput: 'Print PDF -> Save to phone -> Send with Share modal',
+        result: 'Gives the buyer/builder an executive-grade bill with QR/NEFT instructions.',
+        proTip: 'When money arrives in your bank, edit Status to "Paid" and save the UTR/UPI number for your CA.',
         hotspotIndex: 3
-      },
-      {
-        number: 4,
-        title: 'Send Invoice on WhatsApp with 1 Click',
-        action: 'Click the green WhatsApp icon on any invoice row to send a polite payment note with the PDF download link.',
-        exactFieldOrButton: 'WhatsApp Action Button on Invoice Row',
-        sampleInput: 'Click WhatsApp next to "INV-2026-0042"',
-        result: 'Opens WhatsApp with a pre-formatted message including invoice number, amount, and bank details.',
-        proTip: 'Always attach your agency\'s bank NEFT/RTGS details in the message for easy payment.',
-        hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Create Invoice Button',
+        name: 'Built-In Brokerage % Calculator',
         type: 'button',
-        description: 'Opens the invoice builder with automatic 18% GST and 5% TDS calculations.',
-        bestPractice: 'Select the deal from your pipeline to automatically pull client and pricing details.'
-      },
-      {
-        name: 'Auto GST & TDS Calculator',
-        type: 'export',
-        description: 'Calculates 18% GST and subtracts 5% TDS under tax rules automatically.',
-        bestPractice: 'Always ask the developer for their Form 16A quarterly TDS certificate.'
-      },
-      {
-        name: 'Download PDF Button',
-        type: 'button',
-        description: 'Generates a clean, watermarked tax invoice formatted for accounting departments.',
-        bestPractice: 'Email the PDF to the builder\'s finance department with a CC to your sales contact.'
+        description: 'Enter Deal Price and tap 1% / 2% to auto-fill line item fee.',
+        bestPractice: 'Always put the Flat/Project name in the Deal Ref field for clean accounting.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Generate Tax Invoice (Brokerage Bill Form)',
-        screenshotUrl: '/images/tutorials/modals/invoices-create.png',
-        triggerButton: '+ Create Invoice Button (Top Right Header)',
-        purpose: 'Create a formal GST tax invoice with SAC code 997222, TDS deduction, and your bank details.',
+        modalTitle: 'Generate / Edit Brokerage Invoice Modal',
+        triggerButton: '+ Generate Invoice (or Invoice button on Deals)',
+        purpose: 'Build GST or non-GST brokerage invoices with SAC 997221 and bank instructions.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/invoices-create.png',
         stepByStep: [
-          'Click "+ Create Invoice" in the top right.',
-          'Select the closed deal or enter client/developer name.',
-          'Enter agreed consideration in Crores and base commission percentage or amount (e.g. ₹15,00,000).',
-          'System automatically adds 18% GST and shows 5% TDS under Section 194H.',
-          'Verify your bank account number and IFSC code, then click "Generate Tax Invoice".'
+          'Pick Client Name & Mobile.',
+          'Check or enter Line Item Description, SAC (997221), and Amount.',
+          'Choose GST option (None or 18% CGST+SGST / IGST) and Due Date.',
+          'Click "Save Invoice".'
         ],
         keyFields: [
-          { fieldName: 'Client / Developer Name', inputType: 'Dropdown / Text', guidance: 'Name of the party paying your commission' },
-          { fieldName: 'Deal Consideration', inputType: 'Rupee Currency Input', guidance: 'Agreed deal value (e.g. ₹7.5 Cr)' },
-          { fieldName: 'Brokerage Rate / Amount', inputType: 'Percentage / Amount', guidance: 'e.g. 2% = ₹15,00,000' },
-          { fieldName: 'GST (18%) & TDS (5%)', inputType: 'Automatic Calculation', guidance: 'System automatically computes tax amounts' },
-          { fieldName: 'Bank RTGS Details', inputType: 'Saved Profile', guidance: 'Your bank account number and IFSC code' }
+          { fieldName: 'SAC Code', inputType: 'Dropdown', guidance: '997221 is standard for Real Estate Brokerage' },
+          { fieldName: 'Payment Details (When Paid)', inputType: 'NEFT / UPI + Ref No.', guidance: 'Saves transaction ID cleanly for tax filing' }
         ],
-        operatorTip: 'Check the "Split Commission" box if co-brokering the deal with an external partner.'
-      },
-      {
-        modalTitle: 'Record Payment Received & Settle Invoice',
-        screenshotUrl: '/images/tutorials/modals/invoices-edit.png',
-        triggerButton: 'Record Payment / Mark as Paid Button on Invoice',
-        purpose: 'Log incoming bank transfers, record bank UTR number, handle partial payments, and mark invoice settled.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click "Record Payment" on the pending invoice row.',
-          'Enter the amount received in your bank account (net of 5% TDS).',
-          'Type the bank RTGS / NEFT transaction UTR reference number.',
-          'If partial payment was received, enter the amount and the remaining balance stays pending.',
-          'Click "Save Payment" — the invoice status updates to Paid and updates your revenue stats.'
-        ],
-        keyFields: [
-          { fieldName: 'Amount Received', inputType: 'Rupee Currency Input', guidance: 'Net amount received after TDS deduction' },
-          { fieldName: 'Payment Reference / UTR', inputType: 'Text', guidance: 'Bank transaction ID' },
-          { fieldName: 'Payment Date', inputType: 'Date Picker', guidance: 'Date funds cleared in your account' },
-          { fieldName: 'Invoice Status', inputType: 'Dropdown Picker', guidance: 'Switch to Fully Paid, Partially Paid, or Disputed' }
-        ],
-        operatorTip: 'Always verify the net amount against your bank statement before marking as fully paid.'
+        operatorTip: 'Adding Bank Name, Account Number & IFSC inside Settings -> Invoice Settings puts them on every single invoice automatically.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Friendly Brokerage Invoice Dispatch',
-        useCase: 'Send immediately after agreement registration',
-        hinglishScript: 'Namaste {ClientName} ji! Deal registration successfully complete hone par bohot bohot badhai! Aapka brokerage tax invoice {InvoiceNo} for ₹{TotalAmount} ready hai. Invoice copy: {InvoiceLink}. Hamare bank RTGS details invoice par mentioned hain. Thank you for your trust!',
-        englishScript: 'Dear {ClientName}, hearty congratulations on the successful registration of {PropertyName}! Please find attached our brokerage tax invoice {InvoiceNo} for ₹{TotalAmount}: {InvoiceLink}. Our bank RTGS details are specified on the invoice. Thank you for your partnership!'
-      },
-      {
-        title: 'Gentle Payment Reminder for Pending Brokerage',
-        useCase: 'Send 7 days after sending the initial invoice',
-        hinglishScript: 'Namaste {ClientName} ji! Hope you are doing well. Ek gentle reminder regarding invoice {InvoiceNo} (₹{PendingAmount}) jo {DueDate} ko due tha. Kripya accounts team se payment release karwane mein help karein. Thank you!',
-        englishScript: 'Hello {ClientName}, hope you are doing well. Just a gentle follow-up regarding invoice {InvoiceNo} for ₹{PendingAmount} which was due on {DueDate}. Could you please check with your accounts team for processing? Thank you!'
+        title: 'Polite Brokerage Invoice Reminder',
+        useCase: 'Sharing invoice details on WhatsApp',
+        hinglishScript: 'Namaste {ClientName} ji, {PropertyName} deal ke liye Invoice #{InvoiceNumber} (Total: ₹{Amount}) bhej raha hoon. Due date {DueDate} hai—bank details invoice par attached hain. Thank you!',
+        englishScript: 'Hello {ClientName}, sharing Invoice #{InvoiceNumber} for {PropertyName} (Total: ₹{Amount}, due {DueDate}). Bank NEFT/UPI details are printed at the bottom. Thank you!'
       }
     ],
     closingTactics: {
-      proTip: 'Send your brokerage invoice on the exact day of registration while the client and developer are celebrating the closing. Invoices sent on day 1 get paid 3x faster.',
-      legalTrapToAvoid: 'Never accept cash brokerage payments; always take payments via RTGS/cheque with proper GST invoicing to stay 100% compliant.',
-      statOrMetric: 'Agencies using digital GST invoices get paid within 8 days compared to the 35-day industry average.'
+      proTip: 'Confirm ahead of time whether the buyer is deducting 5% TDS under Section 194H so net bank transfer matches.',
+      legalTrapToAvoid: 'Never charge GST on an invoice unless your firm holds an active GSTIN.',
+      statOrMetric: 'Digital invoices with clear due dates get settled 3x faster than verbal reminders.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Brokerage Invoices (/dashboard/invoices)',
-      subtitle: '18% GST Invoicing • TDS Tracking • Paid/Pending Tabs • 1-Click WhatsApp',
+      windowTitle: 'Invoices Screen (/dashboard/invoices)',
+      subtitle: '18% GST Ready • SAC 997221 • Deal Prefill • Printable PDF',
       stats: [
-        { label: 'Total Invoiced', value: '₹32.5 Lakhs', color: '#059669' },
-        { label: 'Collected', value: '₹24.0 Lakhs', color: '#2563eb' },
-        { label: 'Pending', value: '₹8.5 Lakhs', color: '#f59e0b' },
-        { label: 'GST Collected', value: '₹4.95 Lakhs', color: '#7c3aed' }
+        { label: 'Tax Standard', value: '9% CGST + 9% SGST', color: '#059669' },
+        { label: 'Deals Link', value: 'Auto-Prefilled', color: '#2563eb' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Create Invoice Button', description: 'Click to generate a new tax invoice with 18% GST and bank details.', actionHint: 'Click to create invoice' },
-        { id: 2, x: 50, y: 14, title: 'Invoicing Summary Cards', description: 'See total invoiced, collected revenue, pending brokerage, and GST collected.', actionHint: 'Check pending commission' },
-        { id: 3, x: 30, y: 22, title: 'Paid / Pending Tabs', description: 'Filter between all invoices, paid receipts, and pending accounts in 1 click.', actionHint: 'Filter by payment status' },
-        { id: 4, x: 88, y: 48, title: 'WhatsApp PDF Dispatch', description: 'Send a professional invoice link and bank details to the client in 1 click.', actionHint: 'Click to send on WhatsApp' }
+        { id: 1, x: 89, y: 14, title: '+ Generate Invoice', description: 'Open the full brokerage billing form.', actionHint: 'Click to create a new bill' },
+        { id: 2, x: 35, y: 27, title: 'Paid / Pending / Overdue Filter', description: 'See who has paid and who needs a reminder.', actionHint: 'Click Pending or Overdue' },
+        { id: 3, x: 86, y: 54, title: 'Print PDF & WhatsApp Reminder', description: 'Print A4 tax invoice PDF or send payment note on WhatsApp.', actionHint: 'Click Printer or Share icon' }
       ]
     }
   },
 
-  // ── 9. TASKS & MILESTONES ───────────────────────────────────────────────────
+  // ── 8. TASKS ────────────────────────────────────────────────────────────────
   {
     id: 'tasks',
-    name: 'Tasks & Milestones (Your To-Do List)',
-    shortName: 'Tasks & To-Do',
+    name: 'Tasks (Daily Follow-Ups & Checklists)',
+    shortName: 'Tasks',
     category: 'operations',
     icon: CheckSquareIcon,
     url: '/dashboard/tasks',
     screenshotUrl: '/images/tutorials/tasks.png',
-    badge: 'PRIORITY CHECKLIST',
-    badgeColor: '#f59e0b',
-    reraComplianceTag: 'Operational SLA & Deadline Tracking',
-    primaryGoal: 'Stay on top of paperwork deadlines, key handovers, and buyer follow-ups without missing anything.',
-    frequency: 'Check every morning and check off tasks as you finish them',
-    targetRole: 'All Property Advisors & Operations Team',
-    closingImpact: 'Completing follow-up tasks on the same day prevents 90% of deal delays and client frustration.',
-    tagline: 'Your team to-do list with due dates, priority tags, and property links.',
-    overview: 'Think of this page as your personal assistant. Whenever you need to collect a document, schedule key verification, or follow up on a bank loan sanction, create a task here. You can set due dates, mark items as High Priority, assign them to team members, and check them off when completed.',
+    badge: 'ZERO MISSED FOLLOW-UPS',
+    badgeColor: '#7c3aed',
+    reraComplianceTag: '1-Tap Mark Done & Call/WhatsApp',
+    primaryGoal: 'Keep every callback, society gate pass, TDS challan, and registry checklist in one place.',
+    frequency: 'Review every morning and add reminders right after buyer calls',
+    targetRole: 'All Agents & Operations Staff',
+    closingImpact: '80% of brokerage deals happen after the 4th follow-up—Tasks ensures you never drop the ball.',
+    tagline: 'Quick due-date buttons (Today, Tomorrow, In 3 Days), priority colors, and 1-tap Mark Done.',
+    overview:
+      '"Tasks" is your personal to-do board built specifically for Indian property brokers. Group tasks into Pending, In Progress, Completed, and Overdue. Each task lets you tap **Today / Tomorrow / In 3 Days** for fast scheduling, enter a client’s 10-digit WhatsApp number for 1-tap follow-up, and mark Done in one click.',
     whenToUse: [
-      'When an owner asks you to pick up the keys or inspect the flat before a showing.',
-      'To track bank loan documents, stamp duty challans, or draft agreement reviews.',
-      'Every morning to see what needs to be completed before 1:00 PM.'
+      'When a buyer says "Call me back this Saturday morning".',
+      'To remind yourself to get Society NOC or collect Form 26QB TDS challan.',
+      'To assign follow-ups to another teammate in your agency.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + New Task',
+        name: 'Green Button (Top Right)',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Adds a new reminder or checklist item.',
+        whatHappensWhenClicked: 'Opens the Add Task popup with quick Today/Tomorrow/In 3 Days buttons.'
+      },
+      {
+        symbol: '🔴 Overdue Tab / Badge',
+        name: 'Red Alert Badge',
+        colorNote: 'Soft Red Pill',
+        whatItMeans: 'Due date has already passed and task is still not Completed.',
+        whatHappensWhenClicked: 'Filters to show only missed items so you clear them first.'
+      },
+      {
+        symbol: '🟢 WhatsApp / Phone Icon',
+        name: '1-Tap Client Reach',
+        colorNote: 'Green Chat / Call Icons',
+        whatItMeans: 'Contact the client linked to this task directly.',
+        whatHappensWhenClicked: 'Opens WhatsApp or Phone dialer without having to look up their number.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Click "+ Add Task" to Create a To-Do Item',
-        action: 'Click the yellow "+ Add Task" button in the top-right corner to open the quick task form.',
-        exactFieldOrButton: 'Top-Right Button ("+ Add Task")',
-        sampleInput: 'Task: "Pick up flat keys from Caretaker at Worli" • Priority: High • Due: Today 2:00 PM',
-        result: 'Adds the task to your daily checklist with a priority badge.',
-        proTip: 'Be specific in task names: write "Collect PAN from Dr. Singhania" instead of just "Call buyer".',
+        title: 'Click "+ New Task" and Tap Today / Tomorrow / Next Week',
+        action: 'Click "+ New Task", write what needs doing (e.g., "Follow up with Rohit after Bandra visit"), pick Category, and tap Today or Tomorrow instead of typing dates manually!',
+        exactFieldOrButton: '+ New Task -> Quick Date Buttons',
+        sampleInput: 'Task: Follow up with Rohit • Tap: Tomorrow • Priority: High',
+        result: 'Saves straight to your Pending queue and shows up on the Today Dashboard when due.',
+        proTip: 'Always fill Client Phone inside the task so you can WhatsApp right from the card tomorrow morning!',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Filter by Priority (High / Medium / Low)',
-        action: 'Click the filter pills: "All Tasks", "High Priority", "Due Today", or "Completed" to group your work.',
-        exactFieldOrButton: 'Priority Filter Pills (All, High, Due Today, Completed)',
-        sampleInput: 'Click "Due Today" to see what must be finished before leaving the office',
-        result: 'Hides future tasks so you focus only on today\'s urgent deadlines.',
-        proTip: 'Always finish all High Priority tasks before 12:00 noon.',
+        title: 'Check Due Today & Overdue Pills',
+        action: 'Look across the filter pills: All Tasks, Due Today, Urgent, Overdue, Completed.',
+        exactFieldOrButton: 'Filter Tabs at Top of Tasks',
+        sampleInput: 'Click "Overdue" every morning at 9:30 AM',
+        result: 'Shows everything waiting on you so zero deadlines slip.',
+        proTip: 'You can also complete tasks directly from the Today Home screen!',
         hotspotIndex: 2
-      },
-      {
-        number: 3,
-        title: 'Search by Task Name or Client',
-        action: 'Use the search box to find tasks linked to a specific client, deal, or property address.',
-        exactFieldOrButton: 'Search Box ("Search tasks by title, assignee, deal...")',
-        sampleInput: 'Type "Agreement" or "Keys" or "Sharma"',
-        result: 'Instantly filters your checklist as you type.',
-        proTip: 'Search a building name to see all pending operational tasks for that property.',
-        hotspotIndex: 3
-      },
-      {
-        number: 4,
-        title: 'Check Off Completed Tasks with 1 Click',
-        action: 'When you finish a task, click the circular checkbox on the left side of the task row to mark it Done.',
-        exactFieldOrButton: 'Circular Checkbox on Task Row',
-        sampleInput: 'Click checkbox next to "Send Google Maps pin to Rahul Sharma"',
-        result: 'Marks the task completed with a green checkmark and updates your daily progress.',
-        proTip: 'Checking off tasks gives you a clear sense of momentum throughout your workday.',
-        hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '+ Add Task Button',
+        name: '1-Click Due Date Shortcuts',
         type: 'button',
-        description: 'Creates a new to-do item with priority level, due date, and linked deal.',
-        bestPractice: 'Create tasks with realistic time estimates so you never feel overwhelmed.'
-      },
-      {
-        name: 'Priority Badges',
-        type: 'filter',
-        description: 'Color-coded tags: Red (High Priority), Yellow (Medium), and Grey (Low).',
-        bestPractice: 'Never have more than 3 Red tasks in a single day.'
-      },
-      {
-        name: 'Due Date Countdown',
-        type: 'export',
-        description: 'Displays clear reminders like "Due Today" or "Overdue by 1 Day" to keep you on schedule.',
-        bestPractice: 'Reschedule or delegate tasks immediately if you are delayed on site.'
+        description: 'Quick Today, Tomorrow, In 3 Days, and Next Week buttons inside Add Task.',
+        bestPractice: 'Use "In 3 Days" right after sending a property shortlist on WhatsApp.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Add New Task (To-Do Creator Form)',
-        screenshotUrl: '/images/tutorials/modals/tasks-create.png',
-        triggerButton: '+ Add Task Button (Top Right Header)',
-        purpose: 'Create a specific action item with due date, priority flag, and assigned team member.',
+        modalTitle: 'Schedule Action Item & Follow-up Modal',
+        triggerButton: '+ New Task (Top Right)',
+        purpose: 'Create a prioritized reminder with quick date shortcuts, assignee, and client phone.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/tasks-create.png',
         stepByStep: [
-          'Click "+ Add Task" in the top right.',
-          'Type a clear, actionable title (e.g. "Collect Society NOC from Secretary").',
-          'Select priority (High Priority in Red, Medium in Yellow, Low in Grey).',
-          'Pick due date and time deadline.',
-          'Assign to yourself or a team member, link to the property/deal, and click "Create Task".'
+          'Type Task Title (e.g., "Collect Form 26QB TDS challan").',
+          'Pick Category, Priority, and Status.',
+          'Tap Today / Tomorrow / In 3 Days / Next Week.',
+          'Optionally add Assigned Team Member + 10-digit Client Phone and click Save Task.'
         ],
         keyFields: [
-          { fieldName: 'Task Title', inputType: 'Text', guidance: 'Short, clear action (e.g. Collect Society NOC)' },
-          { fieldName: 'Priority Level', inputType: 'Dropdown Picker', guidance: 'Select High, Medium, or Low' },
-          { fieldName: 'Due Date & Time', inputType: 'Date/Time Picker', guidance: 'Deadline for completion' },
-          { fieldName: 'Link to Deal / Property', inputType: 'Dropdown Picker', guidance: 'Associate with active transaction' }
+          { fieldName: 'Quick Due Date Buttons', inputType: '4 Shortcut Pills', guidance: 'No calendar hunting required' },
+          { fieldName: 'Client Phone (10 Digits)', inputType: '+91 Phone Input', guidance: 'Enables 1-tap WhatsApp & Call on the task card' }
         ],
-        operatorTip: 'Assign operational tasks like key pickups to junior associates so you can focus on client calls.'
-      },
-      {
-        modalTitle: 'Edit Task, Reschedule & Update Status',
-        screenshotUrl: '/images/tutorials/modals/tasks-edit.png',
-        triggerButton: 'Task Row Click / Edit Button',
-        purpose: 'Edit task deadlines, re-assign team members, add progress notes, or mark as finished.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click on any task row in the checklist.',
-          'Change status from "To Do" to "In Progress" or "Completed".',
-          'Reschedule due date if the bank requested additional time for loan processing.',
-          'Add a progress note (e.g. "Spoke with Secretary, NOC will be signed tomorrow at 5 PM").',
-          'Click "Save Changes" to update the task status.'
-        ],
-        keyFields: [
-          { fieldName: 'Task Status', inputType: 'Dropdown Picker', guidance: 'Switch between To Do, In Progress, and Completed' },
-          { fieldName: 'Reschedule Due Date', inputType: 'Date/Time Picker', guidance: 'New deadline if postponed' },
-          { fieldName: 'Progress Notes', inputType: 'Textarea', guidance: 'Write what happened or why it was delayed' }
-        ],
-        operatorTip: 'Always leave a quick note if you reschedule a task so your team knows why.'
+        operatorTip: 'Set "Token & Escrow Agreement" category for payment follow-ups so they stand out visually.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Task Delegation to Field Assistant',
-        useCase: 'Send to your assistant to handle property keys or documents',
-        hinglishScript: 'Hi {AssociateName}, please check your AgentLadders tasks. Aaj 2:00 PM tak {PropertyName} ke caretaker se flat keys collect karke Gate 1 par ready rakhna hai. Buyer visit 3:00 PM ko hai. Let me know once collected!',
-        englishScript: 'Hi {AssociateName}, please check your tasks on AgentLadders. You need to collect the keys from the caretaker at {PropertyName} by 2:00 PM today. The client visit is at 3:00 PM. Please confirm once done!'
-      },
-      {
-        title: 'Task Update to Client on Document Collection',
-        useCase: 'Update buyer after collecting their papers from home/office',
-        hinglishScript: 'Namaste {ClientName} ji! Aapke office se original documents safely collect ho gaye hain aur hamare legal vault mein register kar diye gaye hain. Thank you for your cooperation!',
-        englishScript: 'Dear {ClientName}, your documents have been collected safely from your office and entered into our secure legal vault. Thank you for your support!'
+        title: '3-Day Polite Follow-Up After Sending Flats',
+        useCase: 'When a "Follow-up" task turns due',
+        hinglishScript: 'Namaste {ClientName} ji! Jo flats maine parso share kiye the unmein se kaunsa option aapko sabse zyada pasand aaya? Agar kuch alag floor ya locality dekhni ho toh batayein.',
+        englishScript: 'Hello {ClientName}! Just following up on the options I shared earlier—did any of those layouts stand out to you, or should I line up a couple of fresh options?'
       }
     ],
     closingTactics: {
-      proTip: 'End every site visit by writing down 1 follow-up task before starting your car. This ensures you never forget buyer requests.',
-      legalTrapToAvoid: 'Never leave stamp duty or registration deadlines to the last day; always complete paperwork at least 48 hours before registration.',
-      statOrMetric: 'Advisors who use daily task checklists miss 95% fewer client follow-ups than those relying on memory.'
+      proTip: 'Never finish a client call without creating either a Site Visit OR a 3-day follow-up Task.',
+      legalTrapToAvoid: 'Keep Registry & RERA verification tasks separate from general callbacks so legal deadlines never get buried.',
+      statOrMetric: 'Consistent 3-day follow-ups double buyer response rates.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Operational Tasks (/dashboard/tasks)',
-      subtitle: 'Priority Checklist • Due Dates • High/Medium Tags • 1-Click Completion',
+      windowTitle: 'Tasks Screen (/dashboard/tasks)',
+      subtitle: 'Quick Due Dates • Overdue Alerts • 1-Tap Client Reach',
       stats: [
-        { label: 'Total Tasks', value: '18 Tasks', color: '#f59e0b' },
-        { label: 'Due Today', value: '4 Urgent', color: '#dc2626' },
-        { label: 'Completed', value: '12 Done', color: '#059669' },
-        { label: 'High Priority', value: '3 Critical', color: '#dc2626' }
+        { label: 'Schedule Shortcuts', value: 'Today / Tomorrow / +3d', color: '#7c3aed' },
+        { label: 'Syncs With', value: 'Today Work Queue', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 86, y: 14, title: '+ Add Task Button', description: 'Click to create a new to-do item with due date and priority level.', actionHint: 'Click to create a task' },
-        { id: 2, x: 35, y: 22, title: 'Priority Filter Pills', description: 'Filter between All Tasks, High Priority, Due Today, and Completed items.', actionHint: 'Filter by urgency' },
-        { id: 3, x: 50, y: 14, title: 'Task Search Input', description: 'Search tasks by keyword, client name, or building address in real-time.', actionHint: 'Type to find a task' },
-        { id: 4, x: 18, y: 45, title: '1-Click Checkbox', description: 'Click the circle to instantly mark the task complete with a green checkmark.', actionHint: 'Click to check off task' }
+        { id: 1, x: 91, y: 15, title: '+ New Task', description: 'Open the follow-up scheduler with Today/Tomorrow shortcut pills.', actionHint: 'Click to create a task' },
+        { id: 2, x: 35, y: 40, title: 'Status & Overdue Pills', description: 'Filter Pending, Due Today, Urgent, or Overdue items fast.', actionHint: 'Click Overdue to clear missed items' }
       ]
     }
   },
 
-  // ── 10. HELP & SUPPORT ──────────────────────────────────────────────────────
+  // ── 9. HELP & SUPPORT ───────────────────────────────────────────────────────
   {
     id: 'support',
-    name: 'Help & Support (Answers, Hotline & Privacy Terms)',
+    name: 'Help & Support (Guides, Legal Forms & Admin Tickets)',
     shortName: 'Help & Support',
     category: 'admin',
     icon: MessageCircleIcon,
     url: '/dashboard/support',
     screenshotUrl: '/images/tutorials/support.png',
-    badge: '4-TAB SUPPORT DESK',
-    badgeColor: '#2563eb',
-    reraComplianceTag: 'VIP Concierge & Privacy Terms (🛡️)',
-    primaryGoal: 'Get fast answers to questions, submit support tickets, reach our WhatsApp concierge, or check legal terms.',
-    frequency: 'Use whenever you have a technical question or need compliance guidance',
-    targetRole: 'All Platform Users, Brokers & Admins',
-    closingImpact: 'Fast support resolution ensures your CRM never slows you down during high-stakes property negotiations.',
-    tagline: 'Your complete help center with 4 clear tabs: Support Tickets, WhatsApp Hotline, FAQs, and Privacy Terms.',
-    overview: 'This is where you go whenever you have a question or need assistance. The page is organized into 4 clear tabs: 1. Help Desk & Support Tickets (submit and track tickets), 2. WhatsApp Support (chat live with our concierge team), 3. Knowledge Base FAQs (search instant answers to common broker questions), and 4. Terms & Privacy Policy (🛡️) (check your data rights, RERA compliance, and privacy terms).',
+    badge: 'READY LEGAL FORMS + HELP DESK',
+    badgeColor: '#0284c7',
+    reraComplianceTag: 'Leave & License, NCNDA, Co-Broker 50:50 Templates',
+    primaryGoal: 'Read beginner FAQs, copy/print Indian legal templates (Rent, Mandate, 50:50 MoU), and talk directly to Support HQ.',
+    frequency: 'Use whenever you need a ready agreement format or technical help',
+    targetRole: 'All Agents & Agency Owners',
+    closingImpact: 'Ready Leave & License and 50:50 Co-Broker contracts protect your commission before handing over keys.',
+    tagline: 'Plain-English FAQs, 6 printable Indian brokerage contracts, Terms/Privacy, and live Support Tickets.',
+    overview:
+      '"Help & Support" has 4 super-useful tabs: **1. Beginner FAQs & Simple Guide** (plain-English answers to common questions), **2. Legal Agreement Forms** (copy or print 11-Month Leave & License, Commission Mandate, Co-Broker 50:50 MoU, Channel Partner Agreement, Off-Market NCNDA), **3. Terms & Privacy Policy**, and **4. Support Tickets** (write straight to our engineering & support team).',
     whenToUse: [
-      'When you need help with a feature or want to report an issue.',
-      'To reach our priority WhatsApp support hotline for instant assistance.',
-      'To review our privacy terms, RERA compliance guidelines, or data protection standards.'
+      'When closing an 11-month rental or 50:50 co-broker deal and you need a clean agreement draft.',
+      'When you want to learn how a button, RERA rule, or invoice tax setting works.',
+      'To raise a support ticket or ask for help on any account/technical question.'
+    ],
+    iconLegend: [
+      {
+        symbol: '➕ + New Support Ticket',
+        name: 'Green Ticket Button (Top Right)',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Sends a message directly to the AgentLadders Support team.',
+        whatHappensWhenClicked: 'Opens a clean form to pick Category, Priority, write your question, and track replies.'
+      },
+      {
+        symbol: '📜 Copy / Print Form',
+        name: 'Action Buttons on Legal Contracts Tab',
+        colorNote: 'Outline & Navy Buttons',
+        whatItMeans: 'Copies clean agreement text or opens printable formatting.',
+        whatHappensWhenClicked: 'Lets you paste straight into Word/Google Docs or print directly.'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Explore the 4 Support Tabs Along the Top',
-        action: 'Look at the top tab bar: 1. Help Desk, 2. WhatsApp Support, 3. Knowledge Base FAQs, and 4. Terms & Privacy Policy (🛡️). Click any tab to switch views.',
-        exactFieldOrButton: 'Top Tab Bar (4 Tabs: Help Desk, WhatsApp, FAQs, Terms & Privacy)',
-        sampleInput: 'Click "🛡️ Terms & Privacy Policy" tab to review compliance standards',
-        result: 'Instantly switches the view to show the selected help section.',
-        proTip: 'Check the FAQs tab first; 90% of questions are answered there immediately.',
+        title: 'Search Plain-English FAQs in Tab 1',
+        action: 'Type any keyword (like "WhatsApp", "Today", "GST", "Duplicate") in the FAQ search box or click a category pill.',
+        exactFieldOrButton: 'FAQs & Guides Tab + Search Bar',
+        sampleInput: 'Search "duplicate" or "co-broker"',
+        result: 'Shows step-by-step plain-English explanations immediately.',
+        proTip: 'Check FAQs first—most setup questions take 10 seconds to answer there!',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Click "+ Raise Support Ticket" to Submit an Issue',
-        action: 'In the Help Desk tab, click the blue "+ Raise Support Ticket" button to send an issue directly to our tech team.',
-        exactFieldOrButton: 'Blue Button ("+ Raise Support Ticket")',
-        sampleInput: 'Subject: "Need help adding custom locality" • Priority: Medium',
-        result: 'Creates a tracked support ticket with an assigned resolution time.',
-        proTip: 'Include a screenshot of what you see on screen for faster resolution.',
+        title: 'Copy or Print Ready Real Estate Legal Drafts in Tab 2',
+        action: 'Click "Legal Forms & Contracts". Pick 11-Month Leave & License, Broker Commission Mandate, or 50:50 Co-Broker MoU, then click Copy or Print.',
+        exactFieldOrButton: 'Contracts Tab -> Copy / Print Buttons',
+        sampleInput: 'Select "Co-Brokerage 50:50 Split MoU" -> Click Print',
+        result: 'Ready-to-sign agreement text with placeholders clearly marked.',
+        proTip: 'Still have your local advocate verify high-value Sale Agreements.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Chat Directly on the WhatsApp Concierge Hotline',
-        action: 'Click the "WhatsApp Support" tab or tap the green "Chat on WhatsApp" button to message our VIP broker support team.',
-        exactFieldOrButton: 'Green WhatsApp Concierge Button ("Chat on WhatsApp")',
-        sampleInput: 'Click button to open WhatsApp chat with AgentLadders Concierge',
-        result: 'Connects you directly to a live support specialist within 5 minutes.',
-        proTip: 'Use WhatsApp support when you are in the field and need a quick answer on your phone.',
+        title: 'Submit a Support Ticket Anytime',
+        action: 'Click green "+ New Support Ticket" at the top right, describe your issue, and watch live replies under "My Support Tickets".',
+        exactFieldOrButton: '+ New Support Ticket (Top Right)',
+        sampleInput: 'Subject: Need help setting GSTIN on invoices',
+        result: 'Creates a tracked ticket handled directly by Support HQ.',
+        proTip: 'Include the page name (e.g., Deals or Documents) so our team helps you faster.',
         hotspotIndex: 3
-      },
-      {
-        number: 4,
-        title: 'Review the "Terms & Privacy Policy" (🛡️) Tab',
-        action: 'Click the 4th tab ("🛡️ Terms & Privacy Policy") to review data privacy rules, RERA mandates, and broker protections.',
-        exactFieldOrButton: '4th Tab ("🛡️ Terms & Privacy Policy")',
-        sampleInput: 'Click tab to inspect data protection and RERA compliance standards',
-        result: 'Displays clear, simple explanations of how your client data is protected and kept private.',
-        proTip: 'Assure your high-net-worth clients that your CRM follows strict Indian privacy and security laws.',
-        hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '4-Tab Support Bar',
-        type: 'filter',
-        description: 'Organizes tickets, live WhatsApp chat, FAQs, and privacy terms in one easy place.',
-        bestPractice: 'Bookmark this page on your phone for instant access to the support team.'
-      },
-      {
-        name: '+ Raise Support Ticket Button',
-        type: 'button',
-        description: 'Opens the ticket submission form with priority selector and file attachment.',
-        bestPractice: 'Select "High Priority" if a deal-critical feature needs immediate help.'
-      },
-      {
-        name: 'Instant WhatsApp Concierge',
-        type: 'button',
-        description: '1-click button to chat with our dedicated customer support team on WhatsApp.',
-        bestPractice: 'Available 7 days a week from 8:00 AM to 9:00 PM.'
+        name: '6 Ready Indian Brokerage Templates',
+        type: 'export',
+        description: 'Leave & License (11-Month), NRI Landlord Mandate, 1-2% Commission Mandate, Co-Broker 50:50 MoU, Builder CP, and Off-Market NCNDA.',
+        bestPractice: 'Always execute a Co-Broker 50:50 MoU before visiting a partner listing.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Raise Support Ticket (Issue Submission Form)',
-        screenshotUrl: '/images/tutorials/modals/support-create.png',
-        triggerButton: '+ Raise Support Ticket Button (Help Desk Tab)',
-        purpose: 'Create a tracked support ticket sent directly to our technical engineering team.',
+        modalTitle: 'Raise Support Ticket Modal',
+        triggerButton: '+ New Support Ticket (Top Right)',
+        purpose: 'Contact AgentLadders engineering/support with priority & category tagging.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/support-create.png',
         stepByStep: [
-          'Click the blue "+ Raise Support Ticket" button in the Help Desk tab.',
-          'Type a short subject describing the question or issue.',
-          'Select the category (Technical, Billing, Feature Request, or Legal / RERA).',
-          'Choose the priority level: Low, Medium, or Urgent.',
-          'Write a brief explanation, attach a screenshot if helpful, and click "Submit Ticket".'
+          'Click "+ New Support Ticket" at the top right.',
+          'Pick Category (Technical, Billing, Legal/Compliance) & Priority.',
+          'Describe your question clearly and click "Submit Ticket".'
         ],
         keyFields: [
-          { fieldName: 'Ticket Subject', inputType: 'Text', guidance: 'Short summary of what you need (e.g. Can\'t upload PDF)' },
-          { fieldName: 'Category', inputType: 'Dropdown Picker', guidance: 'Pick: Billing, Feature Request, Technical, or Legal' },
-          { fieldName: 'Priority Level', inputType: 'Dropdown Picker', guidance: 'Select Low, Medium, or Urgent' },
-          { fieldName: 'Description & Screenshot', inputType: 'Textarea & File', guidance: 'Explain what happened and attach a screenshot' }
+          { fieldName: 'Subject & Category', inputType: 'Text & Dropdown', guidance: 'Helps route to the right specialist quickly' },
+          { fieldName: 'Detailed Description', inputType: 'Text Area', guidance: 'Tell us which screen or button you clicked' }
         ],
-        operatorTip: 'Tickets marked Urgent are routed directly to our on-call tech team.'
-      },
-      {
-        modalTitle: 'Update Ticket & Reply to Support Thread',
-        screenshotUrl: '/images/tutorials/modals/support-edit.png',
-        triggerButton: 'Click any Ticket Row in Help Desk Tab',
-        purpose: 'Add extra details requested by our engineers or mark the support ticket as resolved.',
-        actionType: 'edit',
-        stepByStep: [
-          'Click on your active support ticket to view the conversation thread.',
-          'Type your reply in the text box if the team asked for clarification.',
-          'Attach additional screenshots if requested.',
-          'Click "Send Reply" or click "Mark as Resolved" once your question is answered.'
-        ],
-        keyFields: [
-          { fieldName: 'Reply Message', inputType: 'Textarea', guidance: 'Type your message to the support specialist' },
-          { fieldName: 'Ticket Status', inputType: 'Dropdown Picker', guidance: 'Switch to Open, In Progress, or Resolved' }
-        ],
-        operatorTip: 'Mark tickets as Resolved once satisfied so your help desk stays clean and focused.'
+        operatorTip: 'You can keep replying inside any existing ticket thread without creating duplicates.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Live Chat with AgentLadders Concierge',
-        useCase: 'Send when you need instant help during a busy workday',
-        hinglishScript: 'Namaste AgentLadders Support! Main {BrokerName} from {AgencyName}. Mujhe {ModuleName} mein ek help chahiye regarding {FeatureName}. Kripya guide karein.',
-        englishScript: 'Hello AgentLadders Support team! This is {BrokerName} from {AgencyName}. I need a quick hand with {FeatureName} in the {ModuleName} screen. Please assist.'
-      },
-      {
-        title: 'Assuring a Buyer About Data Privacy & Confidentiality',
-        useCase: 'Send to a high-profile client concerned about their contact privacy',
-        hinglishScript: 'Namaste {BuyerName} ji! Aapki complete privacy hamari first priority hai. Hamara CRM system 100% encrypted hai aur Indian Data Protection laws comply karta hai. Aapka contact number aur financial details kisi bhi third party ya builder ke saath share nahi ki jaati.',
-        englishScript: 'Dear {BuyerName}, your privacy is our highest priority. Our operating system utilizes 256-bit bank-grade encryption and complies strictly with the Digital Personal Data Protection Act. Your personal details and search criteria are never shared with any third party.'
+        title: 'Sharing Contract Review Status with Partner Broker',
+        useCase: 'Sending the 50:50 Co-Brokerage MoU terms to a partner',
+        hinglishScript: 'Namaste {BrokerName} ji, 50:50 commission sharing MoU ready kar diya hai {PropertyName} deal ke liye. Main aapko copy bhej raha hoon taaki dono sides clear rahein.',
+        englishScript: 'Hi {BrokerName}, I have prepared our standard 50:50 Co-Brokerage Split MoU for {PropertyName} so both teams have complete clarity before the client inspection.'
       }
     ],
     closingTactics: {
-      proTip: 'When meeting ultra-high-net-worth clients, highlight that your agency uses an enterprise-grade, encrypted CRM to protect their family\'s financial privacy. This wins trust immediately.',
-      legalTrapToAvoid: 'Never share client phone numbers in open broadcast WhatsApp groups; always message clients individually to maintain full privacy.',
-      statOrMetric: 'Over 92% of support questions submitted via WhatsApp are resolved in under 15 minutes.'
+      proTip: 'Bookmark `/help` as well—it gives visitors and new staff a quick visual starting guide without needing to log in.',
+      legalTrapToAvoid: 'Templates are practical starting drafts—never skip formal stamping/e-registration where state law requires it.',
+      statOrMetric: 'Agencies using written Commission Mandates reduce brokerage disputes by 90%+.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Help & Support Desk (/dashboard/support)',
-      subtitle: '4 Tabs: Help Desk • WhatsApp Hotline • FAQs • Terms & Privacy (🛡️)',
+      windowTitle: 'Help & Support (/dashboard/support)',
+      subtitle: 'FAQs • Legal Drafts • Terms & Privacy • Live Support Tickets',
       stats: [
-        { label: 'Avg Reply Time', value: '5 Mins', color: '#059669' },
-        { label: 'Hotline Status', value: 'Live 7 Days', color: '#2563eb' },
-        { label: 'Open Tickets', value: '0 Pending', color: '#059669' },
-        { label: 'Data Security', value: '256-Bit SSL', color: '#7c3aed' }
+        { label: 'Legal Templates', value: '6 Ready Drafts', color: '#0284c7' },
+        { label: 'Support Response', value: 'Tracked Tickets', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 30, y: 14, title: '4 Support Navigation Tabs', description: 'Switch between Help Desk, WhatsApp Support, FAQs, and Privacy Terms.', actionHint: 'Click to switch tab' },
-        { id: 2, x: 86, y: 14, title: '+ Raise Support Ticket Button', description: 'Click to open the popup and submit a tracked question or request.', actionHint: 'Click to create a ticket' },
-        { id: 3, x: 50, y: 35, title: 'WhatsApp Concierge Hotline', description: 'Tap to chat directly with our priority customer support team on WhatsApp.', actionHint: 'Click to chat on WhatsApp' },
-        { id: 4, x: 75, y: 14, title: 'Terms & Privacy Tab (🛡️)', description: 'Inspect our data protection rules, RERA standards, and broker privacy guarantees.', actionHint: 'Click to inspect privacy terms' }
+        { id: 1, x: 25, y: 24, title: '4 Support Tabs', description: 'Switch between FAQs, Legal Contracts, Terms & Privacy, and Support Tickets.', actionHint: 'Click any tab' },
+        { id: 2, x: 35, y: 46, title: 'Search FAQs / Templates', description: 'Search questions or contracts in plain English.', actionHint: 'Type any word like RERA or GST' },
+        { id: 3, x: 90, y: 14, title: '+ New Support Ticket', description: 'Open a direct help ticket with Support HQ.', actionHint: 'Click green button at top right' }
       ]
     }
   },
 
-  // ── 11. AGENCY SETTINGS & SECURITY ──────────────────────────────────────────
+  // ── 10. SETTINGS ────────────────────────────────────────────────────────────
   {
     id: 'settings',
-    name: 'Agency Settings & Security (Branding & Account Safe)',
-    shortName: 'Settings & Security',
+    name: 'Settings (Office Setup, Logo, GST, Staff & 2FA)',
+    shortName: 'Settings',
     category: 'admin',
     icon: SettingsIcon,
     url: '/dashboard/settings',
     screenshotUrl: '/images/tutorials/settings.png',
-    badge: 'ALL 8 SETTINGS TABS',
-    badgeColor: '#059669',
-    reraComplianceTag: 'Agency Profile, RERA & Bank Security',
-    primaryGoal: 'Master all 8 settings sections: Agency Profile, Theme & Fonts, Invoice & Taxes, Team Roles, Billing, Alerts, Security & 2FA, and Custom CRM Statuses.',
-    frequency: 'Set up once during onboarding and review monthly for security & team access',
-    targetRole: 'Agency Owners, Managing Partners, Operations Heads & Admins',
-    closingImpact: 'A fully configured agency profile with verified RERA, branded invoices, and 2FA security establishes immediate trust with luxury clients and developers.',
-    tagline: 'Your complete master control center: Branding, Themes, Invoices, Team Roles, Alerts, 2FA Security, and Custom CRM Dropdowns.',
-    overview: 'The Settings hub is the master engine room of AgentLadders. It is organized into 8 powerful tabs: 1. Agency Profile (logo, company info, WhatsApp hotline), 2. Theme & Typography (Google Fonts like Outfit/Roboto and luxury color palettes), 3. Invoice Settings (GSTIN, RERA license, bank RTGS details), 4. Users & Roles (invite team members and assign permissions), 5. Subscription & Billing (manage plans and download billing receipts), 6. Notifications (in-app and email alert preferences), 7. Profile & Security (change password, Two-Factor Authentication 2FA, active login sessions), and 8. Configuration (customize your own BHK options, lead sources, and color-coded status badges).',
+    badge: 'AGENCY CONTROL CENTER',
+    badgeColor: '#475569',
+    reraComplianceTag: '2FA Lock + GSTIN / RERA + Custom Dropdowns',
+    primaryGoal: 'Set up your agency logo, colors, GST/bank invoice footer, invite team agents, and protect accounts with 2FA.',
+    frequency: 'Set up on Day 1, and update whenever hiring staff or changing bank/GST details',
+    targetRole: 'Agency Owners & Managers (Staff see Profile & Security)',
+    closingImpact: 'Branded logos, clean RERA numbers, and bank RTGS details on every brochure and invoice look 10x more trustworthy.',
+    tagline: '8 organized tabs for Branding, Colors, Tax/Bank Details, Team Invites, Security 2FA, and CRM Options.',
+    overview:
+      '"Settings" lets you tailor AgentLadders to look and work like your own office software. Upload your logo, pick your color theme, type your GSTIN & Bank IFSC once for all invoices, invite junior brokers with role permissions, turn on Google Authenticator 2FA, and add custom BHK/Property/Stage options.',
     whenToUse: [
-      'During your first week to upload your agency logo, enter your state RERA license, and save bank RTGS details.',
-      'Whenever hiring a new property advisor or assistant to send them an invitation and assign role permissions.',
-      'To switch your app theme color (e.g. Emerald Prosperity or Sapphire Blue) and typography.',
-      'To turn on Two-Factor Authentication (2FA) with Google Authenticator to keep client phone numbers safe.',
-      'To add custom lead sources (e.g. "NRI Event Dubai") or custom deal stages in the Configuration tab.'
+      'Right after signing up: add Agency Name, Official WhatsApp Number, Logo, and RERA/GST details.',
+      'When a new agent joins your team—invite them under "Users & Roles".',
+      'To turn on 2-Factor Authentication (2FA) under "Profile & Security".'
+    ],
+    iconLegend: [
+      {
+        symbol: '💾 Save Changes',
+        name: 'Green Save Button',
+        colorNote: 'Solid Emerald Green',
+        whatItMeans: 'Saves your settings cleanly to the server.',
+        whatHappensWhenClicked: 'Updates your Agency branding, sidebar, invoices, and public links immediately.'
+      },
+      {
+        symbol: '➕ + Invite Member',
+        name: 'Add Staff Button (Users & Roles Tab)',
+        colorNote: 'Green Button',
+        whatItMeans: 'Creates an invitation link for a teammate.',
+        whatHappensWhenClicked: 'Adds the teammate with their assigned Role (Manager or Team Agent).'
+      }
     ],
     steps: [
       {
         number: 1,
-        title: 'Tab 1: Agency Profile & Logo Upload',
-        action: 'In the "Agency Profile" tab, upload your high-resolution company logo, enter your agency name, official email, public customer WhatsApp phone, and registered office address.',
-        exactFieldOrButton: 'Agency Profile Tab ("Upload Logo", "Agency Name", "WhatsApp Phone", "Office Address")',
-        sampleInput: 'Agency: "Vance Realty Luxury Advisors" • WhatsApp: +91 98201 55555 • Worli, Mumbai',
-        result: 'Your logo and contact details automatically appear in the header and footer of all PDF brochures and invoices.',
-        proTip: 'Upload a logo with a transparent background (.PNG) so it looks crisp on both dark and light documents.',
+        title: 'Fill Agency Profile & Upload Your Office Logo',
+        action: 'In Tab 1 ("Agency Profile"), type your Agency Name, Official WhatsApp Phone, and upload your logo image.',
+        exactFieldOrButton: 'Agency Profile Tab -> Upload Logo & Save',
+        sampleInput: 'Agency: Vance Luxury Realty • WhatsApp: +91 98200 12345',
+        result: 'Your brand name & logo appear on the sidebar, invoices, and public property pages.',
+        proTip: 'Click "Theme & Typography" (Tab 2) to match your logo’s brand colors (Emerald, Sapphire, Rose Gold, etc.).',
         hotspotIndex: 1
       },
       {
         number: 2,
-        title: 'Tab 2: Theme & Typography Customization',
-        action: 'Click the "Theme & Typography" tab. Pick your agency\'s signature Google Font (Roboto, Outfit, Inter, Plus Jakarta Sans, Playfair Display) and Color Palette (Emerald Prosperity, Sapphire Blue, Amethyst Purple, Royal Amber, Slate Graphite).',
-        exactFieldOrButton: 'Theme & Typography Tab (Font Selector & Color Scheme Palette)',
-        sampleInput: 'Font: "Outfit" • Theme Color: "Emerald Prosperity" (Luxury Green)',
-        result: 'Instantly restyles the entire application interface, buttons, and badges in real-time.',
-        proTip: 'Outfit and Inter provide the cleanest reading experience on high-resolution laptop and mobile screens.',
+        title: 'Configure GST, RERA ID & Bank RTGS Details (Invoice Settings)',
+        action: 'Open Tab 3 ("Invoice Settings"). Turn ON GST Taxation if GST-registered, enter PAN, GSTIN, State, and Bank IFSC/Account Number.',
+        exactFieldOrButton: 'Invoice Settings Tab',
+        sampleInput: 'GSTIN: 27ABCDE1234F1Z5 • SAC: 997221 • Bank: HDFC Bank',
+        result: 'Every invoice automatically prints these compliance & bank transfer details!',
+        proTip: 'Check "Authorized Signatory Name" so your name prints neatly at the bottom of bills.',
         hotspotIndex: 2
       },
       {
         number: 3,
-        title: 'Tab 3: Invoice Settings, GSTIN, RERA & Bank Details',
-        action: 'Click "Invoice Settings". Enter your legal registered entity name, 15-digit GSTIN, State RERA agent license number, and Bank Account / IFSC code for receiving RTGS commissions.',
-        exactFieldOrButton: 'Invoice Settings Tab (GSTIN, RERA ID, Bank Account Number, IFSC Code)',
-        sampleInput: 'GSTIN: "27AAAAA0000A1Z5" • RERA: "MAHARERA / A51900024890" • Bank: HDFC Bank RTGS',
-        result: 'Automatically prints verified tax compliance and bank transfer information on every generated bill.',
-        proTip: 'Double-check your IFSC code to avoid delayed commission payments from developers.',
+        title: 'Invite Team Members & Turn On 2FA Security',
+        action: 'Use Tab 4 ("Users & Roles") to add junior brokers, and Tab 7 ("Profile & Security") to set up Google Authenticator 2FA + review active device logins.',
+        exactFieldOrButton: 'Users & Roles + Profile & Security Tabs',
+        sampleInput: 'Invite agent email -> Copy invite link -> Enable 2FA QR',
+        result: 'Every agent gets their own password, audit trail, and optional remote logout protection.',
+        proTip: 'Always save your 5 emergency 2FA backup codes safely when turning on Authenticator!',
         hotspotIndex: 3
       },
       {
         number: 4,
-        title: 'Tab 4: Users & Roles (Team Management)',
-        action: 'Click "Users & Roles". Click "+ Add User" to invite a new advisor. Type their name, email, and pick their role: Admin, Senior Advisor, or Showing Assistant.',
-        exactFieldOrButton: 'Users & Roles Tab ("+ Add User" Button & Role Selector)',
-        sampleInput: 'Name: Ananya Patel • Email: ananya@vancerealty.com • Role: Senior Advisor',
-        result: 'Sends an email invitation with login credentials and activates their seat in your agency workspace.',
-        proTip: 'Give junior coordinators the "Showing Assistant" role so they can manage visits without editing commission rates.',
-        hotspotIndex: 4
-      },
-      {
-        number: 5,
-        title: 'Tab 5: Subscription, Plan & Invoices',
-        action: 'Click "Subscription & Billing". View your active plan tier (Professional / Enterprise), monthly or annual renewal date, and download official AgentLadders subscription invoices.',
-        exactFieldOrButton: 'Subscription & Billing Tab (Plan Badge, Invoices History, "Manage Plan")',
-        sampleInput: 'Plan: "Professional Tier" • Active Seats: 5 • Next Renewal: Annual',
-        result: 'Keeps your agency account in good standing and provides tax receipts for business expense write-offs.',
-        proTip: 'Annual billing includes two months free and locks in premium VIP WhatsApp concierge support.',
-        hotspotIndex: 1
-      },
-      {
-        number: 6,
-        title: 'Tab 6: Notification Preferences & Alerts',
-        action: 'Click "Notifications". Toggle In-App and Email alerts for: New Buyer Leads, 2-Hour Site Visit Reminders, Token Payments Received, and Overdue Invoices.',
-        exactFieldOrButton: 'Notifications Tab (In-App & Email Toggle Matrix)',
-        sampleInput: 'Turn ON In-App & Email for "New Inbound Leads" and "Site Visit 2-Hour Alert"',
-        result: 'Ensures you never miss an urgent client callback or scheduled property walkthrough.',
-        proTip: 'Turn on email alerts for "Token Advance Received" so leadership is immediately notified of closings.',
-        hotspotIndex: 2
-      },
-      {
-        number: 7,
-        title: 'Tab 7: Profile, Password & 2FA Security',
-        action: 'Click "Profile & Security". Update your personal avatar, change your account password, toggle ON Two-Factor Authentication (2FA) with Google Authenticator, and audit active device logins.',
-        exactFieldOrButton: 'Profile & Security Tab (Avatar Upload, Change Password, 2FA Switch, Active Sessions Table)',
-        sampleInput: 'Toggle 2FA ON • Scan QR code with Google Authenticator • Enter 6-digit code',
-        result: 'Protects your client database so nobody can access your buyers without your phone approval.',
-        proTip: 'Click "Revoke Other Sessions" once a month to log out old or unused office laptops.',
-        hotspotIndex: 3
-      },
-      {
-        number: 8,
-        title: 'Tab 8: Configuration & Custom Status Colors',
-        action: 'Click "Configuration". Use the 4 sub-tabs (Statuses, Property, Sourcing, All) to add custom BHK options (e.g. 5+ BHK Duplex), custom lead sources, and assign custom color badges (Emerald, Sapphire, Amber).',
-        exactFieldOrButton: 'Configuration Tab (Sub-tabs, "Add Option" Input, Status Color Picker)',
-        sampleInput: 'Category: "Lead Sources" • Add: "HNI Golf Club Referral" • Color: "Emerald"',
-        result: 'Adds your custom dropdown option across all lead and property forms in the CRM.',
-        proTip: 'Assign distinct colors to deal stages so your Kanban board is instantly readable from across the room.',
+        title: 'Customize Dropdown Options & Status Colors (Configuration)',
+        action: 'Open Tab 8 ("Configuration") to add custom BHK sizes, Property Types, Lead Sources, or Deal Stages, and customize status badge colors.',
+        exactFieldOrButton: 'Configuration Tab',
+        sampleInput: 'Add "4.5 BHK Sky Villa" or custom lead source "Instagram Reels"',
+        result: 'New options sync immediately across Inquiries, Properties, Visits, and Deals.',
+        proTip: 'Keep status names short (1–2 words) so table pills look super crisp on mobile phones.',
         hotspotIndex: 4
       }
     ],
     keyControls: [
       {
-        name: '8 Top Navigation Tabs',
-        type: 'filter',
-        description: 'Switches seamlessly between Agency, Appearance, Invoices, Users, Billing, Alerts, Security, and Config.',
-        bestPractice: 'Review each tab during agency onboarding to complete your 100% setup score.'
-      },
-      {
-        name: 'Live Theme & Font Switcher',
-        type: 'button',
-        description: 'Applies luxury typography and color schemes across all screens without reloading.',
-        bestPractice: 'Choose Emerald Prosperity for traditional wealth branding or Sapphire Blue for modern commercial agencies.'
-      },
-      {
-        name: 'Two-Factor Authentication (2FA)',
+        name: '8 Organized Settings Tabs',
         type: 'toggle',
-        description: 'Requires a 6-digit TOTP phone code whenever signing into your account from an unverified computer.',
-        bestPractice: 'Mandate 2FA for all team members to protect your confidential client lists.'
-      },
-      {
-        name: 'Custom Status Color Palette',
-        type: 'button',
-        description: 'Assigns Emerald, Blue, Amber, Purple, Red, or Slate to custom workflow statuses.',
-        bestPractice: 'Use Green/Emerald for won deals, Amber for negotiations, and Red for urgent follow-ups.'
+        description: 'Agency Profile, Theme, Invoice Settings, Users, Billing, Notifications, Profile & Security, Configuration.',
+        bestPractice: 'Complete Tabs 1 and 3 on Day 1 so all public links and bills carry your identity.'
       }
     ],
     modalShowcase: [
       {
-        modalTitle: 'Add Team Member (User Invitation Form)',
-        screenshotUrl: '/images/tutorials/modals/settings-add-user.png',
-        triggerButton: '+ Add User Button (Users & Roles Tab)',
-        purpose: 'Create and invite a new property advisor, sales executive, or showing assistant to your agency.',
-        actionType: 'create',
-        stepByStep: [
-          'Navigate to Settings and click the "Users & Roles" tab.',
-          'Click the blue "+ Add User" button in the top right.',
-          'Type the advisor\'s full name, work email address, and 10-digit mobile number.',
-          'Pick their role: Admin (full access), Senior Advisor (deals & leads), or Showing Assistant (visits only).',
-          'Click "Send Invitation" — sends an email invite with a secure temporary login password.'
-        ],
-        keyFields: [
-          { fieldName: 'Full Name', inputType: 'Text', guidance: 'Advisor full legal name' },
-          { fieldName: 'Email Address', inputType: 'Email', guidance: 'Company email address for logging in' },
-          { fieldName: 'Mobile Number', inputType: 'Tel (+91)', guidance: '10-digit phone number for WhatsApp alerts' },
-          { fieldName: 'Role & Permissions', inputType: 'Dropdown Picker', guidance: 'Select: Admin, Senior Advisor, or Showing Assistant' }
-        ],
-        operatorTip: 'Assign junior associates the "Showing Assistant" role so they can view visits without editing sensitive commission data.'
-      },
-      {
-        modalTitle: 'Edit User Role & Permissions Matrix',
-        screenshotUrl: '/images/tutorials/modals/settings-add-user.png',
-        triggerButton: 'Edit Icon on any User Row (Users & Roles Tab)',
-        purpose: 'Edit an existing team member\'s access level, change their assigned role, or deactivate access.',
+        modalTitle: 'Theme, Typography & Color Customizer',
+        triggerButton: 'Theme & Typography Tab',
+        purpose: 'Switch font styles and accent palette across the entire dashboard.',
         actionType: 'edit',
-        stepByStep: [
-          'In the Users & Roles tab, locate the team member and click the Edit pencil icon.',
-          'Promote an associate from "Showing Assistant" to "Senior Advisor" when they begin handling negotiations.',
-          'Toggle account status between Active and Inactive if an agent leaves the agency.',
-          'Click "Save Permissions" to immediately apply access rule updates.'
-        ],
-        keyFields: [
-          { fieldName: 'Assigned Role', inputType: 'Dropdown Picker', guidance: 'Switch between Admin, Senior Advisor, or Showing Assistant' },
-          { fieldName: 'Account Status', inputType: 'Pill Toggle', guidance: 'Active or Inactive (revokes login access immediately)' },
-          { fieldName: 'Reset Password Link', inputType: 'Button Action', guidance: 'Sends a secure password reset email to the user' }
-        ],
-        operatorTip: 'Deactivating a user instantly terminates all their active login sessions while keeping historical deal records intact.'
-      },
-      {
-        modalTitle: 'Edit Agency Profile, Logo & WhatsApp Number',
-        screenshotUrl: '/images/tutorials/modals/settings-agency.png',
-        triggerButton: 'Save Profile Button (Agency Profile Tab)',
-        purpose: 'Edit agency legal name, upload high-resolution transparent logo, and update customer support contact.',
-        actionType: 'edit',
-        stepByStep: [
-          'In Settings, stay on the first tab: "Agency Profile".',
-          'Click "Upload Logo" to pick your transparent PNG logo file (under 5MB).',
-          'Update your registered agency name, official support email, and 10-digit WhatsApp phone.',
-          'Type your registered office address shown in the footer of brochures and invoices.',
-          'Click "Save Profile" — your updated branding appears instantly across all reports and PDF exports.'
-        ],
-        keyFields: [
-          { fieldName: 'Agency Logo', inputType: 'Image Upload (PNG/JPG)', guidance: 'Upload transparent PNG logo for clean invoices' },
-          { fieldName: 'Agency Legal Name', inputType: 'Text', guidance: 'Official registered entity name' },
-          { fieldName: 'Customer WhatsApp Phone', inputType: 'PhoneInput (+91)', guidance: '10-digit public WhatsApp number shown on brochures' },
-          { fieldName: 'Registered Office Address', inputType: 'Textarea', guidance: 'Complete office address for invoice compliance' }
-        ],
-        operatorTip: 'Use a transparent PNG logo with at least 600px width so it renders crisply on both mobile screens and printed PDFs.'
-      },
-      {
-        modalTitle: 'Theme, Typography & Color Palette Customizer',
         screenshotUrl: '/images/tutorials/modals/settings-theme.png',
-        triggerButton: 'Apply Theme Button (Theme & Typography Tab)',
-        purpose: 'Customize the visual style of your CRM by picking modern Google Fonts and luxury color schemes.',
-        actionType: 'edit',
         stepByStep: [
-          'In Settings, click the "Theme & Typography" tab.',
-          'Select your preferred Google Font: Roboto, Outfit, Inter, Plus Jakarta Sans, or Playfair Display.',
-          'Click on a luxury color palette card: Emerald Prosperity, Sapphire Blue, Amethyst Purple, or Royal Amber.',
-          'Review the live preview card on screen to see how buttons and badges will look.',
-          'Click "Apply Theme" — updates the CSS theme tokens across your entire browser session.'
+          'Click "Theme & Typography".',
+          'Pick a color palette (Emerald, Royal Sapphire, Rose Gold, etc.) and font.',
+          'Click Save Theme.'
         ],
         keyFields: [
-          { fieldName: 'Google Font Family', inputType: 'Radio Card Picker', guidance: 'Choose modern sans-serif typography' },
-          { fieldName: 'Color Scheme Palette', inputType: 'Color Card Grid', guidance: 'Pick primary branding accent color' },
-          { fieldName: 'Live Style Preview', inputType: 'Interactive Preview Box', guidance: 'Inspect buttons, badges, and text styles before saving' }
+          { fieldName: 'Color Scheme', inputType: 'Palette Cards', guidance: 'Updates buttons, badges, and active nav instantly' }
         ],
-        operatorTip: 'Emerald Prosperity is the industry-standard luxury real estate color representing wealth and stability.'
+        operatorTip: 'Emerald Green + Roboto works best for clean daylight readability in outdoor sunlight.'
       },
       {
-        modalTitle: 'Configure Tax, GSTIN, RERA & Bank RTGS Details',
+        modalTitle: 'Invoice Tax, RERA & Bank RTGS Settings',
+        triggerButton: 'Invoice Settings Tab',
+        purpose: 'Pre-configure PAN, GSTIN, SAC 997221, Bank IFSC, and Footer notes.',
+        actionType: 'edit',
         screenshotUrl: '/images/tutorials/modals/settings-invoice.png',
-        triggerButton: 'Save Invoice Settings Button (Invoice Settings Tab)',
-        purpose: 'Edit your tax identification numbers, State RERA agent license, and Bank RTGS details for commission payouts.',
-        actionType: 'edit',
         stepByStep: [
-          'In Settings, click the "Invoice Settings" tab.',
-          'Enter your legal entity name as registered on your GST certificate.',
-          'Type your 15-character GSTIN number and State RERA license (e.g. MAHARERA / A51900024890).',
-          'Input your agency Bank Name, Account Holder Name, Account Number, and IFSC Code.',
-          'Set your default brokerage rate (e.g. 2%), GST (18%), and TDS deduction (5%).',
-          'Click "Save Invoice Settings" — these details will now auto-fill on every new tax invoice.'
+          'Click "Invoice Settings".',
+          'Fill Company Legal Name, GSTIN/PAN, RERA No, and Bank Account details.',
+          'Click Save Settings.'
         ],
         keyFields: [
-          { fieldName: 'GSTIN Number', inputType: 'Text (15 chars)', guidance: 'Official 15-character GST tax code' },
-          { fieldName: 'RERA License Number', inputType: 'Text', guidance: 'State real estate agent license number' },
-          { fieldName: 'Bank Name & Account #', inputType: 'Text & Number', guidance: 'Official agency bank account for RTGS receipts' },
-          { fieldName: 'IFSC Code', inputType: 'Text (11 chars)', guidance: 'Bank branch IFSC code for RTGS/NEFT' },
-          { fieldName: 'Default Commission %', inputType: 'Percentage (e.g. 2%)', guidance: 'Standard advisory brokerage percentage' }
+          { fieldName: 'Enable GST Toggle', inputType: 'Switch', guidance: 'Turn off if you issue non-GST commission bills' }
         ],
-        operatorTip: 'Having your bank RTGS details saved in settings prevents manual typing errors on invoice bills.'
+        operatorTip: 'Set SAC 997221 once here so every invoice auto-selects the real estate brokerage code.'
       },
       {
-        modalTitle: 'Setup / Reconfigure Two-Factor Authentication (2FA)',
-        screenshotUrl: '/images/tutorials/modals/settings-2fa.png',
-        triggerButton: '2FA Toggle Switch (Profile & Security Tab)',
-        purpose: 'Create or reconfigure Google Authenticator TOTP security to lock down your broker database.',
+        modalTitle: 'Users & Roles (Team Invitations)',
+        triggerButton: 'Users & Roles Tab -> Invite Member',
+        purpose: 'Invite co-agents and manage who has Owner vs Agent access.',
         actionType: 'create',
+        screenshotUrl: '/images/tutorials/modals/settings-add-user.png',
         stepByStep: [
-          'In Settings, click the "Profile & Security" tab.',
-          'Scroll down to "Two-Factor Authentication (2FA)" and toggle the switch to ON.',
-          'Open Google Authenticator or Microsoft Authenticator on your smartphone.',
-          'Scan the QR code displayed on screen or manually type the secret alphanumeric key.',
-          'Type the 6-digit verification code generated by the app and click "Verify & Enable 2FA".',
-          'Write down your 16-character backup recovery key in a secure location.'
+          'Click "Users & Roles".',
+          'Click Invite User, enter Name, Email & Role.',
+          'Send the generated invite link directly to your teammate.'
         ],
         keyFields: [
-          { fieldName: 'QR Code Display', inputType: 'QR Code Scanner', guidance: 'Scan with smartphone authenticator app' },
-          { fieldName: '6-Digit TOTP Code', inputType: 'Number (6 digits)', guidance: 'Type code currently displayed on phone' },
-          { fieldName: 'Backup Recovery Key', inputType: 'Read-only String', guidance: 'Save this 16-character key in a safe notebook' }
+          { fieldName: 'Role', inputType: 'Owner / Manager / Team Agent', guidance: 'Team Agents cannot overwrite agency bank/GST settings' }
         ],
-        operatorTip: 'Take a screenshot of your backup key and store it securely in your password manager.'
+        operatorTip: 'Revoke access immediately from here whenever a staff member leaves the brokerage.'
       },
       {
-        modalTitle: 'Change Account Password & Update User Avatar',
-        screenshotUrl: '/images/tutorials/modals/settings-agency.png',
-        triggerButton: 'Update Password / Save Avatar Button (Profile & Security Tab)',
-        purpose: 'Edit personal login password and upload your personal broker profile picture.',
+        modalTitle: 'Profile, Password & 2FA Authenticator',
+        triggerButton: 'Profile & Security Tab',
+        purpose: 'Enable Google Authenticator 2FA, change password, and check active sessions.',
         actionType: 'edit',
-        stepByStep: [
-          'In the Profile & Security tab, click "Upload Avatar" to set your personal profile photo.',
-          'Under "Change Password", type your current existing password.',
-          'Enter your new strong password (at least 8 characters with numbers and symbols).',
-          'Confirm the new password and click "Update Password".'
-        ],
-        keyFields: [
-          { fieldName: 'Profile Avatar', inputType: 'Image Upload (PNG/JPG)', guidance: 'Professional headshot photo' },
-          { fieldName: 'Current Password', inputType: 'Password Field', guidance: 'Verify existing login password' },
-          { fieldName: 'New Password & Confirm', inputType: 'Password Field', guidance: 'Minimum 8 characters with numbers and symbols' }
-        ],
-        operatorTip: 'Update your password every 90 days to maintain maximum security across your team.'
-      },
-      {
-        modalTitle: 'Active Login Sessions & Remote Device Logout',
         screenshotUrl: '/images/tutorials/modals/settings-2fa.png',
-        triggerButton: 'Revoke Other Sessions Button (Profile & Security Tab)',
-        purpose: 'Monitor all logged-in computers and smartphones, inspect IP locations, and log out old devices.',
-        actionType: 'edit',
         stepByStep: [
-          'In Profile & Security, scroll down to the "Active Sessions" table.',
-          'Inspect all connected devices: browser name, operating system (Windows, Mac, iPhone), and IP city.',
-          'If you see an unfamiliar computer or old device, click the red "Revoke" button next to it.',
-          'Click "Revoke All Other Sessions" to immediately log out all devices except the one you are currently using.'
+          'Click "Profile & Security".',
+          'Click Setup 2FA, scan the QR code in Google Authenticator, verify 6-digit code, and save your backup codes.'
         ],
         keyFields: [
-          { fieldName: 'Connected Devices List', inputType: 'Data Table', guidance: 'Displays browser, OS, IP address, and last active time' },
-          { fieldName: 'Revoke Single Device', inputType: 'Button Action', guidance: 'Immediately invalidates session token for that device' },
-          { fieldName: 'Revoke All Other Sessions', inputType: 'Button Action', guidance: 'Forces logout across all external computers and phones' }
+          { fieldName: 'TOTP 2FA', inputType: 'QR + 6-Digit Code', guidance: 'Protects your buyer & owner database even if a password leaks' }
         ],
-        operatorTip: 'Always click "Revoke Other Sessions" if you ever accessed your CRM from a hotel business center or client laptop.'
-      },
-      {
-        modalTitle: 'Add New Custom CRM Option (BHK, Source, Stage)',
-        screenshotUrl: '/images/tutorials/modals/settings-config.png',
-        triggerButton: '+ Add Option Input Box (Configuration Tab)',
-        purpose: 'Create new custom dropdown choices for BHK options, property types, lead sources, and deal stages.',
-        actionType: 'create',
-        stepByStep: [
-          'In Settings, click the "Configuration" tab.',
-          'Pick the relevant sub-tab: Statuses, Property, Sourcing, or All.',
-          'Find the category you want to expand (e.g. "BHK Options" or "Lead Sources").',
-          'Type the new option in the input box (e.g. "5+ BHK Duplex Penthouse" or "Dubai Roadshow").',
-          'Click the "+ Add" button — the option is immediately available in all dropdowns across your CRM.'
-        ],
-        keyFields: [
-          { fieldName: 'Configuration Category', inputType: 'Category Selector', guidance: 'Pick BHK, Property Type, Lead Source, or Stage' },
-          { fieldName: 'Option Label', inputType: 'Text Input', guidance: 'Type the exact name to appear in dropdowns' }
-        ],
-        operatorTip: 'Add specific lead sources like "Instagram Campaign Q3" to track marketing campaign ROI accurately.'
-      },
-      {
-        modalTitle: 'Customize Status Color Palette (Emerald, Blue, Amber)',
-        screenshotUrl: '/images/tutorials/modals/settings-theme.png',
-        triggerButton: 'Color Dot / Palette Picker (Configuration Tab)',
-        purpose: 'Edit and customize the badge colors assigned to each status across properties, leads, visits, and deals.',
-        actionType: 'edit',
-        stepByStep: [
-          'In Configuration, stay on the "Statuses" sub-tab.',
-          'Locate the status you want to color-code (e.g. "Under Offer" or "Hot Lead").',
-          'Click the colored dot next to the status name to open the quick color picker.',
-          'Choose your preferred color: Emerald (Green), Sapphire (Blue), Royal Amber (Yellow), Amethyst (Purple), or Ruby (Red).',
-          'Click "Save Color" — badge styling updates instantly across all tables and cards.'
-        ],
-        keyFields: [
-          { fieldName: 'Target Status Name', inputType: 'Status Item', guidance: 'Select status to re-color' },
-          { fieldName: 'Color Palette Choice', inputType: 'Color Swatch (6 Palettes)', guidance: 'Pick Emerald, Sapphire, Amber, Purple, Red, or Slate' }
-        ],
-        operatorTip: 'Keep high-priority tags like "Hot Lead" in Red or Ruby so they catch your eye immediately on morning review.'
-      },
-      {
-        modalTitle: 'Notification Preferences & Alert Toggles',
-        screenshotUrl: '/images/tutorials/modals/settings-config.png',
-        triggerButton: 'Save Preferences Button (Notifications Tab)',
-        purpose: 'Edit when and where you receive alerts for new leads, site visits, token payments, and overdue bills.',
-        actionType: 'edit',
-        stepByStep: [
-          'In Settings, click the "Notifications" tab.',
-          'Review the alert matrix with rows for: New Inbound Leads, 2-Hour Site Visit Alert, Token Received, and Overdue Invoices.',
-          'Use the toggle switches to turn In-App and Email notifications ON or OFF for each event.',
-          'Click "Save Notification Preferences" — your notification routing is updated immediately.'
-        ],
-        keyFields: [
-          { fieldName: 'Event Triggers', inputType: 'Event Rows', guidance: 'Leads, Site Visits, Token Payments, Overdue Invoices' },
-          { fieldName: 'In-App Alerts', inputType: 'Toggle Switch', guidance: 'Shows popup bell badge inside the app' },
-          { fieldName: 'Email Dispatch', inputType: 'Toggle Switch', guidance: 'Sends an email notification to your registered address' }
-        ],
-        operatorTip: 'Keep "Site Visit 2-Hour Reminder" enabled so you get an alert in time to check caretaker keys.'
-      },
-      {
-        modalTitle: 'Subscription Plan, Invoices & Billing Management',
-        screenshotUrl: '/images/tutorials/modals/settings-invoice.png',
-        triggerButton: 'Manage Subscription Button (Subscription & Billing Tab)',
-        purpose: 'Review subscription tier, view seat allocation, update payment details, and download tax receipts.',
-        actionType: 'edit',
-        stepByStep: [
-          'In Settings, click the "Subscription & Billing" tab.',
-          'Inspect your active plan details (e.g. Professional Plan with 5 Advisor Seats).',
-          'Under "Billing History", click "Download Receipt" next to any past monthly or annual charge.',
-          'Click "Manage Subscription" to upgrade seats as your sales team expands.'
-        ],
-        keyFields: [
-          { fieldName: 'Active Plan Tier', inputType: 'Plan Badge', guidance: 'Professional or Enterprise Tier' },
-          { fieldName: 'Advisor Seats Count', inputType: 'Number Display', guidance: 'Number of active team user licenses' },
-          { fieldName: 'Billing Invoices', inputType: 'Receipts Table', guidance: '1-click PDF download for accounting expense claims' }
-        ],
-        operatorTip: 'Download your annual subscription tax invoice to claim input GST credit on your agency tax return.'
+        operatorTip: 'Check "Active Sessions" periodically and revoke unknown browsers with 1 click.'
       }
     ],
     whatsAppVault: [
       {
-        title: 'Sharing Verified Agency Credentials with Luxury Developer',
-        useCase: 'Send to property developer during initial partnership introduction',
-        hinglishScript: 'Namaste {DeveloperName} ji! Introducing {AgencyName}. Hum {Locality} ke premier luxury real estate advisors hain. Hamari agency MAHARERA registered hai ({ReraID}) with active GSTIN: {GSTIN}. Looking forward to an exclusive partnership on your prestigious development.',
-        englishScript: 'Dear {DeveloperName}, introducing {AgencyName}. We are a premier luxury real estate advisory firm operating across {Locality}. Our firm is fully registered under RERA ({ReraID}) and GST compliant ({GSTIN}). We look forward to exploring an exclusive partnership on your new tower.'
-      },
-      {
-        title: 'New Team Member Welcome & Security Onboarding',
-        useCase: 'Send to a newly hired property advisor on their first day',
-        hinglishScript: 'Welcome to the team, {AssociateName}! Aapka AgentLadders account ready hai: {LoginLink}. Kripya login karke sabse pehle Settings mein jaakar Two-Factor Authentication (2FA) activate kar lijiye for data security. Wish you high closings!',
-        englishScript: 'Welcome to the team, {AssociateName}! Your AgentLadders workstation is set up: {LoginLink}. Please log in and immediately enable Two-Factor Authentication (2FA) in Settings to secure your account. Wishing you massive success and closings!'
+        title: 'Welcoming a New Team Agent',
+        useCase: 'Sending invite link after adding a teammate under Users & Roles',
+        hinglishScript: 'Welcome to the team {AgentName}! Humara AgentLadders CRM invite link bhej raha hoon—is par click karke apna password set kar lo aur Today screen check karo.',
+        englishScript: 'Welcome aboard {AgentName}! Here is your AgentLadders workspace invite link—click to set your password and check today’s assigned buyer queue.'
       }
     ],
     closingTactics: {
-      proTip: 'Always print your state RERA license number and agency logo in the footer of every digital brochure and proposal you send. High-net-worth clients always verify broker credentials.',
-      legalTrapToAvoid: 'Never operate without a valid state RERA real estate agent registration certificate; doing so can lead to heavy penalties and forfeiture of commissions.',
-      statOrMetric: 'Agencies with full 2FA security and verified RERA credentials win 80% more high-value sole-selling mandates.'
+      proTip: 'Turn on 2FA for Owner accounts—your buyer & landlord phone list is your #1 business asset.',
+      legalTrapToAvoid: 'Only agency Owners/Managers should edit Bank & GST settings.',
+      statOrMetric: 'Agencies with uploaded logos & bank details get 40% higher client response trust.'
     },
     mockPreview: {
-      windowTitle: 'AgentLadders • Agency Settings & Master Control (/dashboard/settings)',
-      subtitle: '8 Tabs: Profile • Theme & Fonts • Invoices • Users • Billing • Alerts • Security & 2FA • Config',
+      windowTitle: 'Settings (/dashboard/settings)',
+      subtitle: 'Branding • Theme • GST & Bank • Team Roles • 2FA • Dropdown Config',
       stats: [
-        { label: 'Security Level', value: 'High (2FA On)', color: '#059669' },
-        { label: 'Active Sessions', value: '2 Devices', color: '#2563eb' },
-        { label: 'RERA Status', value: 'Verified Active', color: '#059669' },
-        { label: 'Team Members', value: '4 Active', color: '#7c3aed' }
+        { label: 'Settings Tabs', value: '8 Organized Tabs', color: '#475569' },
+        { label: 'Security', value: '2FA + Sessions', color: '#059669' }
       ],
       hotspots: [
-        { id: 1, x: 25, y: 15, title: '8 Master Settings Navigation Tabs', description: 'Switch between Agency Profile, Theme, Invoice Settings, Users, Billing, Alerts, Security, and Config.', actionHint: 'Click to switch settings tab' },
-        { id: 2, x: 50, y: 35, title: 'Branding & Theme Customizer', description: 'Upload company logo, pick Google Fonts (Outfit, Roboto), and luxury color schemes in real-time.', actionHint: 'Customize fonts and colors' },
-        { id: 3, x: 25, y: 65, title: 'Two-Factor Authentication & Sessions', description: 'Toggle ON 2FA with Google Authenticator and monitor connected devices with 1-click logout.', actionHint: 'Lock down account security' },
-        { id: 4, x: 75, y: 65, title: 'CRM Dropdown Configuration', description: 'Add your own custom BHK options, lead sources, and customize badge colors across the CRM.', actionHint: 'Add custom dropdown options' }
+        { id: 1, x: 32, y: 20, title: 'Settings Tab Strip', description: 'Switch between Agency Profile, Theme, Invoice, Users, Security, and Configuration.', actionHint: 'Click any tab at the top' },
+        { id: 2, x: 35, y: 52, title: 'Profile & Branding Form', description: 'Edit Agency Name, Official WhatsApp, Logo, and RERA/GST details.', actionHint: 'Update fields and click Save' },
+        { id: 3, x: 60, y: 20, title: 'Users & Security Tabs', description: 'Invite team members or enable 2FA Authenticator lock.', actionHint: 'Open Users & Roles or Profile & Security' },
+        { id: 4, x: 80, y: 20, title: 'Configuration Tab', description: 'Add custom BHKs, Lead Sources, Deal Stages & status colors.', actionHint: 'Open Configuration tab' }
+      ]
+    }
+  },
+
+  // ── 11. PUBLIC CLIENT PROPERTY PAGE (/p/[id]) ───────────────────────────────
+  {
+    id: 'public-listing',
+    name: 'Public Client Brochure Page (/p/ Link View)',
+    shortName: 'Client Page (/p/)',
+    category: 'core',
+    icon: ShareIcon,
+    url: '/dashboard/properties',
+    screenshotUrl: '/images/tutorials/public-listing.png',
+    badge: 'WHAT YOUR BUYER SEES',
+    badgeColor: '#16a34a',
+    reraComplianceTag: 'Zero Owner Phone Leakage • Leads Auto-Sync Back',
+    primaryGoal: 'Understand what happens when a buyer taps the `/p/...` link you send on WhatsApp.',
+    frequency: 'Preview once so you pitch with complete confidence',
+    targetRole: 'Every Broker Pitching Clients on WhatsApp',
+    closingImpact: 'Buyers can swipe photos, open Google Maps, click "Interested", or self-book a Site Visit right into your CRM.',
+    tagline: 'Clean mobile-first showcase page for buyers—zero owner contacts, built-in Inquiry & Visit booking.',
+    overview:
+      'Curious what your buyer sees when you click "Share" on a flat? This is it! Instead of sending 15 messy WhatsApp photos, your buyer gets one clean mini-website (`/p/...`) branded with YOUR Agency Name. They see the price (unless Restricted), Configuration, Carpet Area, Floor/Wing, Security Deposit (for rent), an **Open Location in Google Maps** button, and bottom buttons to **WhatsApp you**, mark **Interested**, or **Book Visit** straight into your dashboard!',
+    whenToUse: [
+      'When pitching any property to a buyer, tenant, or spouse on WhatsApp.',
+      'When checking how your listing photos and description look on a buyer’s phone.'
+    ],
+    iconLegend: [
+      {
+        symbol: '❤️ Interested',
+        name: 'Pink Pill & Bottom Button',
+        colorNote: 'Soft Rose Pink',
+        whatItMeans: 'Buyer lets you know they like this flat.',
+        whatHappensWhenClicked: 'Opens a short Name/Phone popup—when submitted, a new Inquiry ("Self-Created") drops right into your CRM!'
+      },
+      {
+        symbol: '📅 Schedule Site Visit',
+        name: 'Green Visit Button',
+        colorNote: 'Emerald Green',
+        whatItMeans: 'Buyer picks their preferred tour date & time slot.',
+        whatHappensWhenClicked: 'Creates BOTH an Inquiry and a Scheduled Site Visit automatically inside your dashboard!'
+      },
+      {
+        symbol: '📍 Open Google Maps',
+        name: 'Blue Location Button',
+        colorNote: 'Soft Blue Box',
+        whatItMeans: 'Appears whenever you pasted a Google Maps URL on the property.',
+        whatHappensWhenClicked: 'Opens Google Maps directly so buyers see the neighborhood & connectivity.'
+      },
+      {
+        symbol: '🟢 Connect with me on WhatsApp',
+        name: 'Green Sticky Bottom Bar',
+        colorNote: 'Full-Width Mobile Green Button',
+        whatItMeans: 'Opens chat straight to YOUR agency WhatsApp number.',
+        whatHappensWhenClicked: 'Starts a WhatsApp chat with you—never the property owner!'
+      }
+    ],
+    steps: [
+      {
+        number: 1,
+        title: 'Swipe High-Res Photos & Check Safe Specs',
+        action: 'Buyers swipe left/right through tagged room photos (Exterior, Living Area, Balcony) and read Configuration, Carpet Area, Floor/Wing, and Purpose.',
+        exactFieldOrButton: 'Full-Width Photo Carousel & Metrics Grid',
+        sampleInput: '4 BHK • 2450 Sq.Ft Carpet Area • For Sale • ₹8.5 Cr',
+        result: 'Zero clutter, zero owner phone numbers, and zero private broker notes!',
+        proTip: 'Even if a client forwards this link to friends, every enquiry still routes straight to YOUR agency.',
+        hotspotIndex: 1
+      },
+      {
+        number: 2,
+        title: 'Buyer Clicks "Interested" or "Book Visit" -> Auto-Syncs to CRM!',
+        action: 'When the buyer taps "Interested" or "Book Visit" and enters their name & phone, AgentLadders automatically saves them into your Inquiries & Site Visits.',
+        exactFieldOrButton: 'Sticky Bottom Bar (WhatsApp / Share / Interested / Book Visit)',
+        sampleInput: 'Buyer submits date -> Appears instantly under Site Visits!',
+        result: 'You capture hot buyers even while asleep or driving.',
+        proTip: 'Always fill your Official WhatsApp phone in Settings -> Agency Profile so "Connect with me on WhatsApp" dials you!',
+        hotspotIndex: 2
+      }
+    ],
+    keyControls: [
+      {
+        name: 'Owner & Key-Holder Firewall',
+        type: 'toggle',
+        description: 'Owner name, owner phone, watchman phone, and private notes are stripped server-side before this page even loads.',
+        bestPractice: 'Pitch freely on Instagram, LinkedIn, or WhatsApp Broadcasts—your source stays protected.'
+      }
+    ],
+    modalShowcase: [],
+    whatsAppVault: [
+      {
+        title: 'Clean Brochure Link Forward',
+        useCase: 'Sending a /p/ link to any buyer',
+        hinglishScript: 'Namaste {BuyerName} ji! {PropertyName} ki saari photos, floor detail, carpet area aur Google Maps pin is link par dekhein:\n{PublicLink}\nPasand aaye toh "Book Visit" par click kar sakte hain!',
+        englishScript: 'Hello {BuyerName}! View photos, floor specs, carpet area, and location details for {PropertyName} here:\n{PublicLink}\nYou can tap "Book Visit" right on the page to pick your preferred time!'
+      }
+    ],
+    closingTactics: {
+      proTip: 'Open `/p/` once yourself after adding a flat to verify photos look sharp and Price/Restricted mode is set as desired.',
+      legalTrapToAvoid: 'Never paste raw owner phone numbers inside the "Public Description" text box.',
+      statOrMetric: 'Buyers using clean visual `/p/` links book visits 2.4x faster than plain text forwards.'
+    },
+    mockPreview: {
+      windowTitle: 'Public Buyer Showcase (/p/[token])',
+      subtitle: 'Tagged Photo Gallery • Safe Metrics • Self-Book Visit • Zero Owner Leaks',
+      stats: [
+        { label: 'Privacy Guarantee', value: 'Owner Phone Hidden', color: '#16a34a' },
+        { label: 'Self-Service', value: 'Interested & Book Visit', color: '#2563eb' }
+      ],
+      hotspots: [
+        { id: 1, x: 50, y: 28, title: 'Tagged Photo Carousel', description: 'Buyers swipe photos smoothly on phone or laptop.', actionHint: 'Add 3+ photos with room tags' },
+        { id: 2, x: 84, y: 95, title: 'Interested & Book Visit Bar', description: 'Every inquiry or visit booked here flows right into your dashboard!', actionHint: 'Buyers self-book directly from WhatsApp' }
       ]
     }
   }

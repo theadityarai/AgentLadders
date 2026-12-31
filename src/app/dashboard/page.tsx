@@ -4,29 +4,29 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ShareModal } from '@/components/ui/ShareModal';
+import {
+  ClientPropertyShareModal,
+  ClientPropertyShareRecipient,
+  ShareablePropertyItem,
+} from '@/components/ui/ClientPropertyShareModal';
 import { SearchBar } from '@/components/ui/SearchBar';
-import { openWhatsAppDirect } from '@/lib/whatsapp-engine';
 import { formatINR } from '@/lib/formatters';
+import { getLocalDateStr, matchesSiteVisitSchedule } from '@/lib/site-visit-schedule';
 import {
   PhoneIcon,
   WhatsAppIcon,
   ShareIcon,
-  UserIcon,
   CheckIcon,
   PlusIcon,
   ArrowRightIcon,
   CalendarIcon,
-  ClockIcon,
   BuildingIcon,
-  MapPinIcon,
-  TrashIcon,
-  SearchIcon,
   CheckSquareIcon,
-  BriefcaseIcon,
   UsersIcon,
-  TrendingUpIcon
+  TrendingUpIcon,
+  ReceiptIcon,
+  FileTextIcon,
 } from '@/components/icons/NavIcons';
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
@@ -58,6 +58,7 @@ interface LeadItem {
   city?: string;
   preferredLocalities?: string[] | string;
   locationPreference?: string;
+  linkedProperties?: string[];
   status: string;
   priority?: string;
   urgency?: string;
@@ -88,6 +89,9 @@ interface PropertyItem {
   location?: string;
   carpetAreaSqFt?: number | string;
   furnishing?: string;
+  purpose?: string;
+  listingType?: string;
+  status?: string;
   publicToken?: string;
   media?: Array<{ id?: string; url?: string; tag?: string; isCover?: boolean }>;
   images?: string[];
@@ -114,7 +118,20 @@ interface PriorityActionItem {
   lead?: LeadItem;
   visit?: VisitItem;
   task?: TaskItem;
-  actionType: 'call' | 'whatsapp' | 'view' | 'complete';
+}
+
+function toDisplayString(val: unknown): string {
+  if (typeof val === 'string') return val.trim();
+  if (Array.isArray(val)) return val.map(v => toDisplayString(v)).filter(Boolean).join(', ');
+  if (typeof val === 'number' && !Number.isNaN(val)) return String(val);
+  return '';
+}
+
+function formatBudgetDisplay(lead: LeadItem): string {
+  const num = Number(lead.budgetMax ?? lead.budgetMin ?? lead.budget);
+  if (!Number.isNaN(num) && num > 0) return formatINR(num);
+  const str = toDisplayString(lead.budget || lead.budgetMax);
+  return str || 'Budget open';
 }
 
 export default function DashboardPage() {
@@ -130,26 +147,32 @@ export default function DashboardPage() {
   const [deals, setDeals] = useState<DealItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // ── Priorities Filter & Search States ───────────────────────────────────────
-  const [priorityFilter, setPriorityFilter] = useState<'all' | 'overdue' | 'duesoon' | 'visits' | 'inquiries'>('all');
+  // ── Workspace Filters & Quick Task ──────────────────────────────────────────
+  const [priorityFilter, setPriorityFilter] = useState<'all' | 'overdue' | 'visits' | 'inquiries' | 'tasks'>('all');
   const [prioritySearch, setPrioritySearch] = useState('');
   const [newTaskInput, setNewTaskInput] = useState('');
   const [addingTask, setAddingTask] = useState(false);
 
-  // ── Share Modal & Flyer Picker ──────────────────────────────────────────────
+  // ── Modals & Toast ──────────────────────────────────────────────────────────
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [selectedPropertyForShare, setSelectedPropertyForShare] = useState<PropertyItem | null>(null);
-  const [selectedClientForFlyer, setSelectedClientForFlyer] = useState<LeadItem | null>(null);
+  const [shareRecipient, setShareRecipient] = useState<ClientPropertyShareRecipient | null>(null);
+  const [toastMsg, setToastMsg] = useState('');
 
   // ── Super Admin Redirect ────────────────────────────────────────────────────
   useEffect(() => {
     if (session?.user) {
       const u = session.user as any;
-      if (u.role === 'SUPER_ADMIN' || u.email === 'aditya@agentladders.com' || u.email === 'admin@agentladders.com') {
+      if (String(u.role || '').toUpperCase() === 'SUPER_ADMIN') {
         window.location.href = '/admin';
       }
     }
   }, [session]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 3200);
+  };
 
   // ── Fetch Dashboard Data in Parallel ────────────────────────────────────────
   useEffect(() => {
@@ -158,80 +181,77 @@ export default function DashboardPage() {
       fetch('/api/leads').then(r => r.json()).catch(() => ({})),
       fetch('/api/tasks').then(r => r.json()).catch(() => ({})),
       fetch('/api/properties').then(r => r.json()).catch(() => ({})),
-      fetch('/api/deals').then(r => r.json()).catch(() => ({}))
-    ]).then(([visitsData, leadsData, tasksData, propertiesData, dealsData]) => {
-      const todayStr = new Date().toISOString().split('T')[0];
+      fetch('/api/deals').then(r => r.json()).catch(() => ({})),
+    ])
+      .then(([visitsData, leadsData, tasksData, propertiesData, dealsData]) => {
+        const todayStr = getLocalDateStr();
 
-      // 1. Site Visits
-      if (visitsData.siteVisits) {
-        const todayList = visitsData.siteVisits.filter((v: VisitItem) => v.date === todayStr);
-        if (todayList.length > 0) {
-          setVisits(todayList);
-          setIsTodayVisits(true);
-        } else {
-          const upcoming = visitsData.siteVisits
-            .filter((v: VisitItem) => v.date >= todayStr && v.status !== 'Cancelled')
-            .sort((a: VisitItem, b: VisitItem) => a.date.localeCompare(b.date));
-          setVisits(upcoming.length > 0 ? upcoming : visitsData.siteVisits.slice(0, 5));
-          setIsTodayVisits(false);
+        if (visitsData.siteVisits) {
+          const todayList = visitsData.siteVisits.filter((v: VisitItem) =>
+            matchesSiteVisitSchedule(v.date, 'Today', todayStr)
+          );
+          if (todayList.length > 0) {
+            setVisits(todayList);
+            setIsTodayVisits(true);
+          } else {
+            const upcoming = visitsData.siteVisits
+              .filter((v: VisitItem) => matchesSiteVisitSchedule(v.date, 'Upcoming', todayStr))
+              .sort((a: VisitItem, b: VisitItem) => a.date.localeCompare(b.date));
+            setVisits(upcoming);
+            setIsTodayVisits(false);
+          }
         }
-      }
 
-      // 2. Leads
-      if (leadsData.leads) {
-        setLeads(leadsData.leads);
-      }
-
-      // 3. Tasks
-      if (tasksData.tasks) {
-        setTasks(tasksData.tasks);
-      }
-
-      // 4. Properties
-      if (propertiesData.properties) {
-        setProperties(propertiesData.properties);
-      }
-
-      // 5. Deals
-      if (dealsData.deals) {
-        setDeals(dealsData.deals);
-      }
-    }).catch(console.error).finally(() => setLoading(false));
+        if (leadsData.leads) setLeads(leadsData.leads);
+        if (tasksData.tasks) setTasks(tasksData.tasks);
+        if (propertiesData.properties) setProperties(propertiesData.properties);
+        if (dealsData.deals) setDeals(dealsData.deals);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
-  // ── Agent & Greeting Details ────────────────────────────────────────────────
+  // ── Greeting & Today Date ───────────────────────────────────────────────────
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const agentName = session?.user?.name || 'Amit Sharma';
-  const firstName = agentName.split(' ')[0] || 'Amit';
+  const agentName = session?.user?.name || 'Broker';
+  const firstName = agentName.split(' ')[0] || 'Broker';
 
   const todayFormatted = useMemo(() => {
-    return new Date().toLocaleDateString('en-US', {
+    return new Date().toLocaleDateString('en-IN', {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
     });
   }, []);
 
-  // ── Derived Statistics for KPI Metric Cards ─────────────────────────────────
+  // ── Derived KPIs & Pipeline Breakdown ───────────────────────────────────────
   const todayVisitsCount = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
-    return isTodayVisits ? visits.length : visits.filter(v => v.date === todayStr).length;
+    const todayStr = getLocalDateStr();
+    return isTodayVisits
+      ? visits.length
+      : visits.filter(v => matchesSiteVisitSchedule(v.date, 'Today', todayStr)).length;
   }, [isTodayVisits, visits]);
-  const pendingVisitsCount = useMemo(() => visits.filter(v => v.status !== 'Completed' && v.status !== 'Cancelled').length, [visits]);
-  
+
+  const pendingVisitsCount = useMemo(
+    () => visits.filter(v => v.status !== 'Completed' && v.status !== 'Cancelled').length,
+    [visits]
+  );
+
   const hotLeads = useMemo(() => {
-    return leads.filter(l => 
-      (l.priority && l.priority.toLowerCase().includes('hot')) || 
-      (l.status && l.status.toLowerCase().includes('hot')) ||
-      (l.urgency && l.urgency.toLowerCase().includes('immediate'))
+    return leads.filter(
+      l =>
+        (l.priority && l.priority.toLowerCase().includes('hot')) ||
+        (l.status && l.status.toLowerCase().includes('hot')) ||
+        (l.urgency && l.urgency.toLowerCase().includes('immediate'))
     );
   }, [leads]);
 
-  const newInquiriesCount = useMemo(() => {
-    return leads.filter(l => l.status === 'New Inbound' || l.status === 'New').length;
-  }, [leads]);
+  const newInquiriesCount = useMemo(
+    () => leads.filter(l => l.status === 'New Inbound' || l.status === 'New').length,
+    [leads]
+  );
 
   const pendingTasksCount = useMemo(() => tasks.filter(t => t.status !== 'Completed').length, [tasks]);
   const overdueTasksCount = useMemo(() => {
@@ -239,59 +259,63 @@ export default function DashboardPage() {
     return tasks.filter(t => t.status !== 'Completed' && Boolean(t.dueDate && t.dueDate < todayStr)).length;
   }, [tasks]);
 
-  const dealsInProgressCount = useMemo(() => {
-    return deals.filter(d => !['Closed Won', 'Closed Lost', 'Lost', 'Dead'].includes(d.stage || '')).length;
-  }, [deals]);
-  const closingDealsCount = useMemo(() => {
-    return deals.filter(d => ['Negotiation', 'Token Received', 'Registry / Closing'].includes(d.stage || '')).length;
-  }, [deals]);
+  const activeDeals = useMemo(
+    () => deals.filter(d => !['Closed Won', 'Closed Lost', 'Lost', 'Dead'].includes(d.stage || '')),
+    [deals]
+  );
 
   const totalDealsValue = useMemo(() => {
     let sum = 0;
-    deals.forEach(d => {
+    activeDeals.forEach(d => {
       const val = typeof d.dealValue === 'number' ? d.dealValue : parseFloat(String(d.dealValue || '0'));
-      if (!isNaN(val)) sum += val;
+      if (!Number.isNaN(val)) sum += val;
     });
-    return sum > 0 ? formatINR(sum) : '₹24.0 Cr';
+    return sum > 0 ? formatINR(sum) : '₹0';
+  }, [activeDeals]);
+
+  const pipelineStages = useMemo(() => {
+    const countMatch = (matcher: (s: string) => boolean) =>
+      deals.filter(d => matcher((d.stage || '').toLowerCase())).length;
+
+    return [
+      { label: 'Offer / Negotiation', count: countMatch(s => s.includes('offer') || s.includes('negot')), color: '#2563eb', bg: '#eff6ff' },
+      { label: 'Token Received', count: countMatch(s => s.includes('token')), color: '#d97706', bg: '#fffbeb' },
+      { label: 'Agreement', count: countMatch(s => s.includes('agree')), color: '#7c3aed', bg: '#f5f3ff' },
+      { label: 'Registration / Won', count: countMatch(s => s.includes('registr') || s.includes('won') || s.includes('closing')), color: '#059669', bg: '#ecfdf5' },
+    ];
   }, [deals]);
 
-  // ── Action Handlers ─────────────────────────────────────────────────────────
+  // ── Handlers ────────────────────────────────────────────────────────────────
   const handleCallClient = (phone?: string) => {
     if (!phone) return;
     window.location.href = `tel:${phone.replace(/\s+/g, '')}`;
   };
 
-  const handleWhatsAppClient = (lead: LeadItem) => {
-    const locality = Array.isArray(lead.preferredLocalities) 
-      ? lead.preferredLocalities[0] 
-      : (lead.preferredLocalities || lead.city || 'prime localities');
-    const bhk = Array.isArray(lead.bhkNeeded) ? lead.bhkNeeded[0] : (lead.bhkNeeded || 'luxury residence');
-    
-    const message = `Namaste ${lead.name.split(' ')[0]} ji, this is ${agentName} from AgentLadders. I have verified options matching your requirement for ${bhk} in ${locality}. When would be a good time today for a brief discussion?`;
-    
-    openWhatsAppDirect(lead.phone, message);
-  };
-
-  const handleOpenFlyerPickerForClient = (lead: LeadItem) => {
-    setSelectedClientForFlyer(lead);
-  };
-
-  const handleSelectPropertyForClient = (prop: PropertyItem) => {
-    if (!selectedClientForFlyer) return;
-    setSelectedClientForFlyer(null);
-    setSelectedPropertyForShare(prop);
-    setShareModalOpen(true);
+  const openWhatsAppFlatsPickerForLead = (lead: LeadItem) => {
+    setShareRecipient({
+      kind: 'lead',
+      id: lead.id,
+      name: lead.name,
+      phone: lead.phone,
+      email: lead.email,
+      purpose: lead.purpose || lead.leadPurpose,
+      bhkNeeded: lead.bhkNeeded,
+      budgetMax: lead.budgetMax,
+      budgetText: toDisplayString(lead.budget),
+      location: lead.preferredLocalities || lead.locationPreference || lead.city,
+      linkedProperties: Array.isArray(lead.linkedProperties) ? lead.linkedProperties : [],
+    });
   };
 
   const handleToggleTaskStatus = async (task: TaskItem) => {
     const newStatus = task.status === 'Completed' ? 'Pending' : 'Completed';
-    setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status: newStatus } : t));
-
+    setTasks(prev => prev.map(t => (t.id === task.id ? { ...t, status: newStatus } : t)));
+    showToast(newStatus === 'Completed' ? 'Task marked complete' : 'Task reopened');
     try {
       await fetch('/api/tasks', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: task.id, status: newStatus })
+        body: JSON.stringify({ id: task.id, status: newStatus }),
       });
     } catch (e) {
       console.error('Failed to update task', e);
@@ -314,12 +338,13 @@ export default function DashboardPage() {
           title,
           priority: 'High',
           status: 'Pending',
-          category: 'Follow-up Call'
-        })
+          category: 'Follow-up Call',
+        }),
       });
       const data = await res.json();
       if (data.task) {
         setTasks(prev => [data.task, ...prev]);
+        showToast('Follow-up task added');
       }
     } catch (e) {
       console.error('Failed to create task', e);
@@ -329,79 +354,90 @@ export default function DashboardPage() {
   };
 
   const handleCompleteVisit = async (visitId: string) => {
-    setVisits(prev => prev.map(v => v.id === visitId ? { ...v, status: 'Completed' } : v));
+    setVisits(prev => prev.map(v => (v.id === visitId ? { ...v, status: 'Completed' } : v)));
+    showToast('Site visit marked completed');
     try {
       await fetch('/api/site-visits', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: visitId, status: 'Completed' })
+        body: JSON.stringify({ id: visitId, status: 'Completed' }),
       });
     } catch (e) {
       console.error('Failed to complete visit', e);
     }
   };
 
-  // ── Construct Dynamic "Today's Priorities" List ─────────────────────────────
+  // ── Priority Queue Builder ──────────────────────────────────────────────────
   const allPriorities = useMemo<PriorityActionItem[]>(() => {
     const list: PriorityActionItem[] = [];
-
-    // 1. Pending/Overdue Tasks
     const todayStr = new Date().toISOString().split('T')[0];
-    tasks.filter(t => t.status !== 'Completed').forEach((task) => {
-      const isOverdue = Boolean(task.dueDate && task.dueDate < todayStr);
-      list.push({
-        id: `task-${task.id}`,
-        category: isOverdue ? 'Overdue' : 'Due Soon',
-        title: task.title,
-        subtitle: task.category ? `Category: ${task.category}` : 'Task Follow-up',
-        time: task.dueDate || 'Today',
-        task,
-        actionType: 'complete'
-      });
-    });
 
-    // 2. Scheduled Site Visits
-    visits.filter(v => v.status !== 'Completed').forEach((v, idx) => {
-      list.push({
-        id: `visit-${v.id}`,
-        category: 'Site Visit',
-        title: `Site visit — ${v.property}`,
-        subtitle: `${v.client} • ${v.locality || 'Showing'}`,
-        time: v.timeSlot || v.slotTime || (idx === 0 ? '12:30 PM' : '03:00 PM'),
-        phone: v.clientPhone,
-        visit: v,
-        actionType: 'call'
+    tasks
+      .filter(t => t.status !== 'Completed')
+      .forEach(task => {
+        const isOverdue = Boolean(task.dueDate && task.dueDate < todayStr);
+        list.push({
+          id: `task-${task.id}`,
+          category: isOverdue ? 'Overdue' : 'Due Soon',
+          title: task.title,
+          subtitle: task.category || 'Follow-up Task',
+          time: task.dueDate || 'Today',
+          task,
+        });
       });
-    });
 
-    // 3. New Inbound Inquiries & Hot Leads
-    leads.slice(0, 6).forEach((lead, idx) => {
-      const isNew = lead.status === 'New Inbound' || idx < 2;
-      const locality = Array.isArray(lead.preferredLocalities) ? lead.preferredLocalities.join(', ') : (lead.preferredLocalities || lead.city || 'prime locality');
-      const bhk = Array.isArray(lead.bhkNeeded) ? lead.bhkNeeded.join(', ') : (lead.bhkNeeded || '2/3 BHK');
-
-      list.push({
-        id: `lead-${lead.id}`,
-        category: isNew ? 'New Inquiry' : 'Due Soon',
-        title: `Contact ${lead.name}`,
-        subtitle: `Looking for ${bhk} in ${locality} • ${lead.budget || 'Budget verified'}`,
-        time: idx % 2 === 0 ? '05:15 PM' : '02:00 PM',
-        phone: lead.phone,
-        lead,
-        actionType: 'whatsapp'
+    visits
+      .filter(v => v.status !== 'Completed' && v.status !== 'Cancelled')
+      .forEach(v => {
+        list.push({
+          id: `visit-${v.id}`,
+          category: 'Site Visit',
+          title: v.property ? `${v.client} — ${v.property}` : `Site Visit: ${v.client}`,
+          subtitle: `${v.locality || 'Site visit'}${v.date ? ` • ${v.date}` : ''}`,
+          time: v.timeSlot || v.slotTime || 'TBD',
+          phone: v.clientPhone,
+          visit: v,
+        });
       });
-    });
+
+    leads
+      .filter(l => !['Closed Won', 'Closed Lost', 'Dropped'].includes(l.status || ''))
+      .slice(0, 10)
+      .forEach(lead => {
+        const locality = toDisplayString(lead.preferredLocalities || lead.locationPreference || lead.city) || 'Preferred locality';
+        const bhk = toDisplayString(lead.bhkNeeded) || 'Requirement open';
+        const budget = formatBudgetDisplay(lead);
+
+        list.push({
+          id: `lead-${lead.id}`,
+          category: 'New Inquiry',
+          title: lead.name,
+          subtitle: `${bhk} in ${locality} • ${budget}`,
+          time: lead.status || 'Active',
+          phone: lead.phone,
+          lead,
+        });
+      });
 
     return list;
   }, [tasks, visits, leads]);
 
-  // Filtered Priorities
+  const queueCounts = useMemo(() => {
+    return {
+      all: allPriorities.length,
+      overdue: allPriorities.filter(i => i.category === 'Overdue').length,
+      visits: allPriorities.filter(i => i.category === 'Site Visit').length,
+      inquiries: allPriorities.filter(i => i.category === 'New Inquiry').length,
+      tasks: allPriorities.filter(i => Boolean(i.task)).length,
+    };
+  }, [allPriorities]);
+
   const filteredPriorities = useMemo(() => {
     return allPriorities.filter(item => {
       if (priorityFilter === 'overdue' && item.category !== 'Overdue') return false;
-      if (priorityFilter === 'duesoon' && item.category !== 'Due Soon') return false;
       if (priorityFilter === 'visits' && item.category !== 'Site Visit') return false;
       if (priorityFilter === 'inquiries' && item.category !== 'New Inquiry') return false;
+      if (priorityFilter === 'tasks' && !item.task) return false;
 
       if (prioritySearch.trim()) {
         const q = prioritySearch.toLowerCase();
@@ -411,28 +447,18 @@ export default function DashboardPage() {
     });
   }, [allPriorities, priorityFilter, prioritySearch]);
 
-  // ── Construct Today's Schedule Timeline List ────────────────────────────────
-  const todayScheduleList = useMemo(() => {
-    if (visits.length > 0) {
-      return visits.map((v) => ({
-        id: v.id,
-        time: v.timeSlot || v.slotTime || 'TBD',
-        title: v.purpose ? `${v.purpose} — ${v.property}` : (v.property ? `Site Visit — ${v.property}` : 'Scheduled Site Visit'),
-        person: v.client,
-        detail: v.locality || v.date || 'Showing',
-        phone: v.clientPhone,
-        status: v.status
-      }));
-    }
-
-    return [];
-  }, [visits]);
+  // ── Quick Featured Inventory for Fast Sharing ───────────────────────────────
+  const quickShareProperties = useMemo(() => {
+    return properties
+      .filter(p => (p.status || 'Available').toLowerCase() === 'available')
+      .slice(0, 3);
+  }, [properties]);
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '65vh', flexDirection: 'column', gap: 16 }}>
-        <div style={{ width: 44, height: 44, border: '3.5px solid #e2e8f0', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-        <span style={{ color: '#64748b', fontSize: 15, fontWeight: 700 }}>Opening your Workspace...</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '65vh', flexDirection: 'column', gap: 14 }}>
+        <div style={{ width: 40, height: 40, border: '3px solid #e2e8f0', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+        <span style={{ color: '#64748b', fontSize: 14, fontWeight: 600 }}>Loading today&apos;s workspace...</span>
       </div>
     );
   }
@@ -440,46 +466,122 @@ export default function DashboardPage() {
   return (
     <div className="dashboard-page-container animate-enter" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
 
-      {/* ─────────────────────────────────────────────────────────────────────────
-          1. CLEAN EXECUTIVE GREETING HEADER
-          Clean, modern light typography with date pill.
-      ───────────────────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
+      {/* Toast */}
+      {toastMsg && (
+        <div style={{
+          position: 'fixed',
+          bottom: 24,
+          right: 24,
+          zIndex: 9999,
+          backgroundColor: '#0f172a',
+          color: '#ffffff',
+          padding: '10px 18px',
+          borderRadius: 10,
+          fontSize: 13,
+          fontWeight: 700,
+          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.22)',
+        }}>
+          {toastMsg}
+        </div>
+      )}
+
+      {/* ─── 1. HEADER & 1-CLICK LAUNCH BAR ──────────────────────────────────── */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-end',
+        flexWrap: 'wrap',
+        gap: 16,
+        marginBottom: 22,
+      }}>
         <div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: 8 }}>
-            {greeting}, {firstName}! 👋
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 700,
+              color: '#475569',
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              padding: '4px 10px',
+              borderRadius: 999,
+            }}>
+              <CalendarIcon size={13} color="var(--primary)" />
+              <span>{todayFormatted}</span>
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b' }}>
+              {pendingVisitsCount} pending {pendingVisitsCount === 1 ? 'visit' : 'visits'} • {pendingTasksCount} open {pendingTasksCount === 1 ? 'task' : 'tasks'}
+            </span>
+          </div>
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.025em' }}>
+            {greeting}, {firstName}
           </h1>
-          <p style={{ color: '#64748b', margin: '4px 0 0', fontSize: 14, fontWeight: 500 }}>
-            Here&apos;s what&apos;s happening with your business today.
-          </p>
         </div>
 
-        {/* Date Display Pill */}
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          backgroundColor: '#ffffff',
-          border: '1px solid #e2e8f0',
-          padding: '8px 16px',
-          borderRadius: 10,
-          fontSize: 13.5,
-          fontWeight: 600,
-          color: '#475569',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-        }}>
-          <CalendarIcon size={15} color="var(--primary)" />
-          <span>{todayFormatted}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Link
+            href="/dashboard/leads?new=true"
+            style={{
+              textDecoration: 'none',
+              backgroundColor: '#059669',
+              color: '#ffffff',
+              padding: '9px 14px',
+              borderRadius: 9,
+              fontSize: 13,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <PlusIcon size={14} color="#ffffff" />
+            <span>Add Inquiry</span>
+          </Link>
+          <Link
+            href="/dashboard/properties?new=true"
+            style={{
+              textDecoration: 'none',
+              backgroundColor: '#ffffff',
+              color: '#0f172a',
+              border: '1px solid #cbd5e1',
+              padding: '9px 14px',
+              borderRadius: 9,
+              fontSize: 13,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <BuildingIcon size={14} color="#2563eb" />
+            <span>Add Property</span>
+          </Link>
+          <Link
+            href="/dashboard/site-visits?new=true"
+            style={{
+              textDecoration: 'none',
+              backgroundColor: '#ffffff',
+              color: '#0f172a',
+              border: '1px solid #cbd5e1',
+              padding: '9px 14px',
+              borderRadius: 9,
+              fontSize: 13,
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <CalendarIcon size={14} color="#d97706" />
+            <span>Book Site Visit</span>
+          </Link>
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────
-          2. METRIC KPI CARDS (4-Column Grid)
-          Minimalist, high contrast, clean numbers with trend/status indicators.
-      ───────────────────────────────────────────────────────────────────────── */}
-      <div className="responsive-grid-4" style={{ marginBottom: 24 }}>
-        
-        {/* Metric 1: New Inquiries */}
+      {/* ─── 2. KPI SNAPSHOT CARDS ───────────────────────────────────────────── */}
+      <div className="responsive-grid-4" style={{ marginBottom: 16 }}>
         <Link
           href="/dashboard/leads"
           style={{
@@ -487,33 +589,51 @@ export default function DashboardPage() {
             backgroundColor: '#ffffff',
             border: '1px solid var(--border)',
             borderRadius: 14,
-            padding: '18px 20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+            padding: '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = 'var(--primary)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border)';
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
+            justifyContent: 'space-between',
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#64748b' }}>
-            New Inquiries
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748b' }}>Active Inquiries</span>
+            <UsersIcon size={16} color="#059669" />
           </div>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px', margin: '4px 0 10px' }}>
-            {newInquiriesCount}
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#0f172a', margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
+            {leads.length}
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: 'var(--primary-light, #ecfdf5)', color: 'var(--primary, #059669)', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>{hotLeads.length > 0 ? `${hotLeads.length} hot • ${leads.length} total` : `${leads.length} active leads`}</span>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#059669' }}>
+            {newInquiriesCount} new • {hotLeads.length} hot priority
           </div>
         </Link>
 
-        {/* Metric 2: Follow Ups */}
+        <Link
+          href={isTodayVisits ? '/dashboard/site-visits?schedule=today' : '/dashboard/site-visits?schedule=upcoming'}
+          style={{
+            textDecoration: 'none',
+            backgroundColor: '#ffffff',
+            border: '1px solid var(--border)',
+            borderRadius: 14,
+            padding: '16px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748b' }}>
+              {isTodayVisits ? "Today's Site Visits" : 'Upcoming Site Visits'}
+            </span>
+            <CalendarIcon size={16} color="#2563eb" />
+          </div>
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#0f172a', margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
+            {visits.length}
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#2563eb' }}>
+            {todayVisitsCount} scheduled today • {pendingVisitsCount} pending
+          </div>
+        </Link>
+
         <Link
           href="/dashboard/tasks"
           style={{
@@ -521,67 +641,24 @@ export default function DashboardPage() {
             backgroundColor: '#ffffff',
             border: '1px solid var(--border)',
             borderRadius: 14,
-            padding: '18px 20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+            padding: '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = '#ef4444';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border)';
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
+            justifyContent: 'space-between',
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#64748b' }}>
-            Follow Ups
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748b' }}>Follow-up Tasks</span>
+            <CheckSquareIcon size={16} color={overdueTasksCount > 0 ? '#dc2626' : '#64748b'} />
           </div>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px', margin: '4px 0 10px' }}>
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#0f172a', margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
             {pendingTasksCount}
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>↓ {overdueTasksCount} overdue</span>
+          <div style={{ fontSize: 12, fontWeight: 700, color: overdueTasksCount > 0 ? '#dc2626' : '#475569' }}>
+            {overdueTasksCount > 0 ? `${overdueTasksCount} overdue follow-ups` : 'All tasks on schedule'}
           </div>
         </Link>
 
-        {/* Metric 3: Site Visits */}
-        <Link
-          href="/dashboard/site-visits"
-          style={{
-            textDecoration: 'none',
-            backgroundColor: '#ffffff',
-            border: '1px solid var(--border)',
-            borderRadius: 14,
-            padding: '18px 20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-            display: 'flex',
-            flexDirection: 'column',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = '#2563eb';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border)';
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
-          }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#64748b' }}>
-            Site Visits
-          </div>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px', margin: '4px 0 10px' }}>
-            {visits.length}
-          </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: '#eff6ff', color: '#2563eb', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>{todayVisitsCount} today • {pendingVisitsCount} pending</span>
-          </div>
-        </Link>
-
-        {/* Metric 4: Deals In Progress */}
         <Link
           href="/dashboard/deals"
           style={{
@@ -589,199 +666,228 @@ export default function DashboardPage() {
             backgroundColor: '#ffffff',
             border: '1px solid var(--border)',
             borderRadius: 14,
-            padding: '18px 20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+            padding: '16px 18px',
             display: 'flex',
             flexDirection: 'column',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = 'var(--primary)';
-            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border)';
-            e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.02)';
+            justifyContent: 'space-between',
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#64748b' }}>
-            Deals In Progress
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748b' }}>Active Pipeline</span>
+            <TrendingUpIcon size={16} color="#7c3aed" />
           </div>
-          <div style={{ fontSize: 32, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.5px', margin: '4px 0 10px' }}>
-            {dealsInProgressCount}
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#0f172a', margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
+            {activeDeals.length}
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content', backgroundColor: 'var(--primary-light, #ecfdf5)', color: 'var(--primary, #059669)', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 12 }}>
-            <span>{closingDealsCount > 0 ? `${closingDealsCount} in closing stage` : `${deals.length} total deals`}</span>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>
+            {totalDealsValue} active value
           </div>
         </Link>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────
-          3. MAIN COCKPIT GRID (Left: Today's Priorities | Right: Schedule + Quick Actions)
-      ───────────────────────────────────────────────────────────────────────── */}
+      {/* ─── 3. COMPACT DEAL PIPELINE BAR ────────────────────────────────────── */}
+      <Link
+        href="/dashboard/deals"
+        style={{
+          textDecoration: 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+          backgroundColor: '#ffffff',
+          border: '1px solid var(--border)',
+          borderRadius: 12,
+          padding: '12px 18px',
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Deal Stages
+          </span>
+          <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }} className="hide-on-mobile">
+            ({deals.length} total tracked)
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {pipelineStages.map(st => (
+            <div
+              key={st.label}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '5px 11px',
+                borderRadius: 8,
+                backgroundColor: st.bg,
+                border: '1px solid rgba(15, 23, 42, 0.06)',
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 800, color: st.color }}>{st.count}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>{st.label}</span>
+            </div>
+          ))}
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: '#059669', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span>Open Board</span>
+            <ArrowRightIcon size={13} color="#059669" />
+          </span>
+        </div>
+      </Link>
+
+      {/* ─── 4. TWO-COLUMN DAILY WORKSPACE ───────────────────────────────────── */}
       <div className="cockpit-grid">
 
-        {/* ── LEFT COLUMN: TODAY'S PRIORITIES ── */}
+        {/* ── LEFT COLUMN: WORK QUEUE ── */}
         <div style={{
           backgroundColor: '#ffffff',
           border: '1px solid var(--border)',
           borderRadius: 16,
-          boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           overflow: 'hidden',
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
         }}>
-          {/* Card Header & Filter Row */}
+          {/* Queue Header */}
           <div style={{ padding: '18px 20px', borderBottom: '1px solid #f1f5f9' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
               <div>
                 <h2 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                  Today&apos;s Priorities
+                  Today&apos;s Work Queue
                 </h2>
-                <div style={{ fontSize: 13, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
-                  Urgent actions, client follow-ups, and scheduled showings
-                </div>
+                <p style={{ fontSize: 12.5, color: '#64748b', margin: '2px 0 0', fontWeight: 500 }}>
+                  Call clients, send property portfolios on WhatsApp, or clear pending follow-ups.
+                </p>
               </div>
-
-              {/* Priority Category Pills */}
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => setPriorityFilter('all')}
-                  style={{
-                    border: 'none',
-                    backgroundColor: priorityFilter === 'all' ? 'var(--primary, #059669)' : '#f1f5f9',
-                    color: priorityFilter === 'all' ? '#ffffff' : '#475569',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: 20,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  All ({allPriorities.length})
-                </button>
-                <button
-                  onClick={() => setPriorityFilter('overdue')}
-                  style={{
-                    border: 'none',
-                    backgroundColor: priorityFilter === 'overdue' ? '#dc2626' : '#fef2f2',
-                    color: priorityFilter === 'overdue' ? '#ffffff' : '#dc2626',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: 20,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  Overdue
-                </button>
-                <button
-                  onClick={() => setPriorityFilter('duesoon')}
-                  style={{
-                    border: 'none',
-                    backgroundColor: priorityFilter === 'duesoon' ? '#d97706' : '#fef3c7',
-                    color: priorityFilter === 'duesoon' ? '#ffffff' : '#d97706',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: 20,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  Due Soon
-                </button>
-                <button
-                  onClick={() => setPriorityFilter('inquiries')}
-                  style={{
-                    border: 'none',
-                    backgroundColor: priorityFilter === 'inquiries' ? 'var(--primary)' : 'var(--primary-light, #ecfdf5)',
-                    color: priorityFilter === 'inquiries' ? '#ffffff' : 'var(--primary-text, var(--primary))',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: '5px 12px',
-                    borderRadius: 20,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  New Inquiries
-                </button>
+              <div style={{ width: 220, maxWidth: '100%' }}>
+                <SearchBar
+                  value={prioritySearch}
+                  onChange={setPrioritySearch}
+                  placeholder="Search client or flat..."
+                />
               </div>
             </div>
 
-            {/* Quick Search inside Priorities */}
-            <SearchBar
-              value={prioritySearch}
-              onChange={setPrioritySearch}
-              placeholder="Search priority by client name, property, or note..."
-              size="sm"
-            />
+            {/* Filter Pills */}
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+              {[
+                { key: 'all', label: `All (${queueCounts.all})` },
+                { key: 'inquiries', label: `Buyers (${queueCounts.inquiries})` },
+                { key: 'visits', label: `Site Visits (${queueCounts.visits})` },
+                { key: 'tasks', label: `Tasks (${queueCounts.tasks})` },
+                { key: 'overdue', label: `Overdue (${queueCounts.overdue})` },
+              ].map(tab => {
+                const active = priorityFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setPriorityFilter(tab.key as any)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: active ? '1px solid #0f172a' : '1px solid #e2e8f0',
+                      backgroundColor: active ? '#0f172a' : '#f8fafc',
+                      color: active ? '#ffffff' : '#475569',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Fast Inline Task Reminder Bar */}
+            <form onSubmit={handleAddTask} style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Add quick reminder (e.g. Call Kulkarni ji for token confirmation at 5 PM)..."
+                value={newTaskInput}
+                onChange={e => setNewTaskInput(e.target.value)}
+                style={{
+                  flex: 1,
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  fontSize: 13,
+                  color: '#0f172a',
+                  outline: 'none',
+                  backgroundColor: '#f8fafc',
+                }}
+              />
+              <button
+                type="submit"
+                disabled={addingTask || !newTaskInput.trim()}
+                style={{
+                  backgroundColor: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '8px 14px',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: addingTask || !newTaskInput.trim() ? 'not-allowed' : 'pointer',
+                  opacity: addingTask || !newTaskInput.trim() ? 0.55 : 1,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                + Add Task
+              </button>
+            </form>
           </div>
 
-          {/* Priorities List */}
+          {/* Queue Rows */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {filteredPriorities.length === 0 ? (
-              <div style={{ padding: '40px 20px', textAlign: 'center', color: '#94a3b8' }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🎉</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>No pending priorities in this filter</div>
-                <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-                  All scheduled tasks and follow-ups are up to date!
+              <div style={{ padding: '44px 20px', textAlign: 'center', color: '#64748b' }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
+                  Nothing pending in this view
+                </div>
+                <div style={{ fontSize: 13 }}>
+                  Switch tabs above or add a new buyer inquiry or follow-up reminder.
                 </div>
               </div>
             ) : (
-              filteredPriorities.map((item, idx) => {
-                // Badge styling based on category
-                const badgeConfig = {
-                  'Overdue': { bg: '#fef2f2', text: '#dc2626', border: '#fecaca' },
-                  'Due Soon': { bg: '#fef3c7', text: '#d97706', border: '#fde68a' },
-                  'Site Visit': { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe' },
-                  'New Inquiry': { bg: 'var(--primary-light, #ecfdf5)', text: 'var(--primary-text, var(--primary, #059669))', border: 'rgba(var(--primary-rgb, 5, 150, 105), 0.25)' }
-                }[item.category] || { bg: '#f1f5f9', text: '#475569', border: '#e2e8f0' };
+              filteredPriorities.slice(0, 12).map(item => {
+                const tagStyle =
+                  item.category === 'Overdue'
+                    ? { bg: '#fef2f2', color: '#dc2626', label: 'Overdue' }
+                    : item.category === 'Site Visit'
+                    ? { bg: '#eff6ff', color: '#2563eb', label: 'Visit' }
+                    : item.category === 'New Inquiry'
+                    ? { bg: '#ecfdf5', color: '#059669', label: 'Buyer' }
+                    : { bg: '#fffbeb', color: '#b45309', label: 'Task' };
 
                 return (
-                  <div
-                    key={item.id}
-                    className="priority-item-row"
-                    style={{
-                      borderBottom: idx === filteredPriorities.length - 1 ? 'none' : '1px solid #f1f5f9',
-                    }}
-                    onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#fafafa')}
-                    onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
-                  >
-                    {/* Top Row (Category Badge & Time) */}
-                    <div className="priority-item-top" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                      <span style={{
-                        backgroundColor: badgeConfig.bg,
-                        color: badgeConfig.text,
-                        border: `1px solid ${badgeConfig.border}`,
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        padding: '3px 9px',
-                        borderRadius: 20,
-                        whiteSpace: 'nowrap',
-                        display: 'inline-block',
-                        minWidth: 80,
-                        textAlign: 'center'
-                      }}>
-                        {item.category}
-                      </span>
-                      <div className="show-on-mobile" style={{ fontSize: 12, fontWeight: 600, color: '#64748b', whiteSpace: 'nowrap' }}>
-                        {item.time}
+                  <div key={item.id} className="priority-item-row">
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="priority-item-top" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                        <span style={{
+                          fontSize: 11,
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          backgroundColor: tagStyle.bg,
+                          color: tagStyle.color,
+                          flexShrink: 0,
+                        }}>
+                          {tagStyle.label}
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#64748b' }}>
+                          {item.time}
+                        </span>
                       </div>
-                    </div>
 
-                    {/* Content: Title & Subtitle */}
-                    <div style={{ flex: 1, minWidth: 0, width: '100%' }}>
                       <div className="priority-item-title" style={{
                         fontSize: 14,
                         fontWeight: 700,
                         color: '#0f172a',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
+                        whiteSpace: 'nowrap',
                       }}>
                         {item.title}
                       </div>
@@ -789,170 +895,106 @@ export default function DashboardPage() {
                         fontSize: 12.5,
                         color: '#64748b',
                         marginTop: 2,
-                        fontWeight: 500,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
+                        whiteSpace: 'nowrap',
                       }}>
                         {item.subtitle}
                       </div>
                     </div>
 
-                    {/* Desktop Time Slot */}
-                    <div className="hide-on-mobile" style={{ fontSize: 12.5, fontWeight: 600, color: '#64748b', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right', minWidth: 64 }}>
-                      {item.time}
-                    </div>
-
-                    {/* Direct Action Button */}
+                    {/* Direct Unified Actions */}
                     <div className="priority-item-actions" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      {/* Priority Action 1: Call or Done or WhatsApp */}
-                      {item.category === 'Overdue' && item.phone ? (
+                      {item.phone && (
                         <button
+                          type="button"
                           onClick={() => handleCallClient(item.phone)}
                           title={`Call ${item.phone}`}
-                          style={{
-                            backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            boxShadow: '0 2px 4px rgba(5,150,105,0.2)',
-                            transition: 'all 0.15s ease',
-                            minWidth: 70,
-                            justifyContent: 'center'
-                          }}
-                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-dark)')}
-                          onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'var(--primary)')}
-                        >
-                          <PhoneIcon size={12} color="#ffffff" />
-                          <span>Call</span>
-                        </button>
-                      ) : item.category === 'Due Soon' && item.lead ? (
-                        <button
-                          onClick={() => handleWhatsAppClient(item.lead!)}
-                          title="Send WhatsApp Message"
-                          style={{
-                            backgroundColor: '#ffffff',
-                            color: 'var(--primary)',
-                            border: '1px solid #a7f3d0',
-                            borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            minWidth: 78,
-                            justifyContent: 'center'
-                          }}
-                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--primary-light, #ecfdf5)')}
-                          onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                        >
-                          <WhatsAppIcon size={12} color="var(--primary)" />
-                          <span>Message</span>
-                        </button>
-                      ) : item.category === 'Site Visit' && item.visit ? (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            onClick={() => router.push('/dashboard/site-visits')}
-                            title="Open Site Visits calendar & tour details"
-                            style={{
-                              backgroundColor: '#ffffff',
-                              color: '#0f172a',
-                              border: '1px solid #cbd5e1',
-                              borderRadius: 8,
-                              padding: '6px 12px',
-                              fontSize: 12.5,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              minWidth: 62,
-                              justifyContent: 'center'
-                            }}
-                            onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                            onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#ffffff')}
-                          >
-                            View
-                          </button>
-                          <button
-                            onClick={() => handleCompleteVisit(item.visit!.id)}
-                            title="Mark site visit Completed"
-                            style={{
-                              backgroundColor: '#ecfdf5',
-                              color: '#047857',
-                              border: '1px solid #a7f3d0',
-                              borderRadius: 8,
-                              padding: '6px 10px',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            ✓ Done
-                          </button>
-                        </div>
-                      ) : item.lead ? (
-                        <button
-                          onClick={() => handleOpenFlyerPickerForClient(item.lead!)}
-                          title="View & send property flyer to buyer"
                           style={{
                             backgroundColor: '#ffffff',
                             color: '#0f172a',
                             border: '1px solid #cbd5e1',
                             borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
-                            fontWeight: 600,
+                            padding: '6px 10px',
+                            fontSize: 12,
+                            fontWeight: 700,
                             cursor: 'pointer',
-                            minWidth: 68,
-                            justifyContent: 'center'
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
                           }}
-                          onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                          onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#ffffff')}
                         >
-                          View
+                          <PhoneIcon size={12} color="#0f172a" />
+                          <span>Call</span>
                         </button>
-                      ) : item.task ? (
+                      )}
+
+                      {item.lead && (
                         <button
+                          type="button"
+                          onClick={() => openWhatsAppFlatsPickerForLead(item.lead!)}
+                          style={{
+                            backgroundColor: '#ecfdf5',
+                            color: '#059669',
+                            border: '1px solid #a7f3d0',
+                            borderRadius: 8,
+                            padding: '6px 11px',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                          }}
+                        >
+                          <WhatsAppIcon size={13} color="#059669" />
+                          <span>Send Flats</span>
+                        </button>
+                      )}
+
+                      {item.task && (
+                        <button
+                          type="button"
                           onClick={() => handleToggleTaskStatus(item.task!)}
                           style={{
-                            backgroundColor: item.task.status === 'Completed' ? '#d1fae5' : '#ffffff',
-                            color: item.task.status === 'Completed' ? '#065f46' : '#0f172a',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            minWidth: 68,
-                            justifyContent: 'center'
-                          }}
-                        >
-                          {item.task.status === 'Completed' ? '✓ Done' : 'Mark Done'}
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleCallClient(item.phone)}
-                          style={{
-                            backgroundColor: 'var(--primary)',
+                            backgroundColor: '#0f172a',
                             color: '#ffffff',
                             border: 'none',
                             borderRadius: 8,
-                            padding: '6px 14px',
-                            fontSize: 12.5,
+                            padding: '6px 11px',
+                            fontSize: 12,
                             fontWeight: 700,
                             cursor: 'pointer',
-                            minWidth: 70,
-                            justifyContent: 'center'
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
                           }}
                         >
-                          Call
+                          <CheckIcon size={12} color="#ffffff" />
+                          <span>Done</span>
+                        </button>
+                      )}
+
+                      {item.visit && (
+                        <button
+                          type="button"
+                          onClick={() => handleCompleteVisit(item.visit!.id)}
+                          style={{
+                            backgroundColor: '#2563eb',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: 8,
+                            padding: '6px 11px',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <CheckIcon size={12} color="#ffffff" />
+                          <span>Complete</span>
                         </button>
                       )}
                     </div>
@@ -963,356 +1005,282 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* ── RIGHT COLUMN: TODAY'S SCHEDULE + QUICK ACTIONS ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* ── RIGHT COLUMN: VISITS SCHEDULE + FAST FLAT SHARE + OPS SHORTCUTS ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-          {/* ── CARD 1: TODAY'S SCHEDULE ── */}
+          {/* Card 1: Visits Schedule */}
           <div style={{
             backgroundColor: '#ffffff',
             border: '1px solid var(--border)',
             borderRadius: 16,
-            padding: '20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+            padding: '18px 20px',
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                Today&apos;s Schedule
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ fontSize: 15.5, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                {isTodayVisits ? "Today's Visits" : 'Next Scheduled Visits'}
               </h2>
               <Link
-                href="/dashboard/site-visits"
-                style={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: 'var(--primary)',
-                  textDecoration: 'none'
-                }}
+                href={isTodayVisits ? '/dashboard/site-visits?schedule=today' : '/dashboard/site-visits?schedule=upcoming'}
+                style={{ fontSize: 12.5, fontWeight: 700, color: '#059669', textDecoration: 'none' }}
               >
-                View Calendar
+                All visits →
               </Link>
             </div>
 
-            {/* Vertical Timeline List */}
-            <div style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
-              {todayScheduleList.length === 0 ? (
-                <div style={{ padding: '18px 8px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-                  <div style={{ marginBottom: 8 }}>No visits or showings scheduled yet.</div>
-                  <Link href="/dashboard/site-visits?new=true" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>
-                    + Schedule a Site Visit
-                  </Link>
-                </div>
-              ) : (
-                todayScheduleList.map((item, index) => {
-                  const isLast = index === todayScheduleList.length - 1;
-
+            {visits.length === 0 ? (
+              <div style={{ padding: '16px 8px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+                <div style={{ marginBottom: 8 }}>No visits lined up right now.</div>
+                <Link href="/dashboard/site-visits?new=true" style={{ color: '#059669', fontWeight: 700, textDecoration: 'none' }}>
+                  + Schedule a Site Visit
+                </Link>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {visits.slice(0, 4).map(v => {
+                  const done = v.status === 'Completed';
                   return (
-                    <div key={item.id} style={{ display: 'flex', gap: 14, minHeight: 56, position: 'relative' }}>
-                      {/* Time Column */}
-                      <div style={{ width: 78, fontSize: 11.5, fontWeight: 700, color: '#64748b', textAlign: 'right', flexShrink: 0, paddingTop: 2, lineHeight: 1.3 }}>
-                        {item.time}
-                      </div>
-
-                      {/* Timeline Node & Connecting Line */}
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                    <div
+                      key={v.id}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        border: '1px solid #f1f5f9',
+                        backgroundColor: done ? '#f8fafc' : '#ffffff',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 700, color: done ? '#64748b' : '#2563eb' }}>
+                          {v.timeSlot || v.slotTime || 'Time TBD'} {!isTodayVisits && v.date ? `• ${v.date}` : ''}
+                        </div>
                         <div style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          backgroundColor: index === 0 ? 'var(--primary)' : index === 1 ? '#3b82f6' : '#94a3b8',
-                          marginTop: 6,
-                          boxShadow: index === 0 ? '0 0 0 3px rgba(5,150,105,0.2)' : 'none'
-                        }} />
-                        {!isLast && (
-                          <div style={{ width: 1.5, flex: 1, backgroundColor: '#e2e8f0', margin: '4px 0' }} />
-                        )}
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                          color: '#0f172a',
+                          textDecoration: done ? 'line-through' : 'none',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {v.property || 'Scheduled Property'}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748b' }}>
+                          {v.client}{v.locality ? ` • ${v.locality}` : ''}
+                        </div>
                       </div>
 
-                      {/* Event Content */}
-                      <div style={{ flex: 1, paddingBottom: isLast ? 0 : 18 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
-                          {item.title}
+                      {!done && (
+                        <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
+                          {v.clientPhone && (
+                            <button
+                              type="button"
+                              onClick={() => handleCallClient(v.clientPhone)}
+                              title={`Call ${v.client}`}
+                              style={{
+                                width: 30,
+                                height: 30,
+                                borderRadius: 8,
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <PhoneIcon size={13} color="#0f172a" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleCompleteVisit(v.id)}
+                            title="Mark Visit Done"
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 8,
+                              border: 'none',
+                              backgroundColor: '#ecfdf5',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <CheckIcon size={13} color="#059669" />
+                          </button>
                         </div>
-                        <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
-                          {item.person} {item.detail ? `• ${item.detail}` : ''}
-                        </div>
-                      </div>
+                      )}
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
 
-          {/* ── CARD 2: QUICK ACTIONS ── */}
+          {/* Card 2: Quick Property Flyer Share */}
           <div style={{
             backgroundColor: '#ffffff',
             border: '1px solid var(--border)',
             borderRadius: 16,
-            padding: '20px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+            padding: '18px 20px',
           }}>
-            <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 14px' }}>
-              Quick Actions
-            </h2>
-
-            {/* 2x2 Grid of Actions */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-              {/* + Add New Inquiry */}
-              <Link
-                href="/dashboard/leads?new=true"
-                style={{
-                  textDecoration: 'none',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  padding: '12px 10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                  e.currentTarget.style.backgroundColor = '#f8fafc';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.backgroundColor = '#ffffff';
-                }}
-              >
-                <UsersIcon size={14} color="var(--primary)" />
-                <span style={{ whiteSpace: 'nowrap' }}>+ Add Inquiry</span>
-              </Link>
-
-              {/* + Add Property */}
-              <Link
-                href="/dashboard/properties?new=true"
-                style={{
-                  textDecoration: 'none',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  padding: '12px 10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                  e.currentTarget.style.backgroundColor = '#f8fafc';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.backgroundColor = '#ffffff';
-                }}
-              >
-                <BuildingIcon size={14} color="#2563eb" />
-                <span style={{ whiteSpace: 'nowrap' }}>+ Add Property</span>
-              </Link>
-
-              {/* 📅 Schedule Visit */}
-              <Link
-                href="/dashboard/site-visits?new=true"
-                style={{
-                  textDecoration: 'none',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  padding: '12px 10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                  e.currentTarget.style.backgroundColor = '#f8fafc';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.backgroundColor = '#ffffff';
-                }}
-              >
-                <CalendarIcon size={14} color="#d97706" />
-                <span style={{ whiteSpace: 'nowrap' }}>Schedule Visit</span>
-              </Link>
-
-              {/* ✓ Create Task */}
-              <Link
-                href="/dashboard/tasks?new=true"
-                style={{
-                  textDecoration: 'none',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  padding: '12px 10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                  e.currentTarget.style.backgroundColor = '#f8fafc';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.backgroundColor = '#ffffff';
-                }}
-              >
-                <CheckSquareIcon size={14} color="#7c3aed" />
-                <span style={{ whiteSpace: 'nowrap' }}>Create Task</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ fontSize: 15.5, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                Ready Inventory to Share
+              </h2>
+              <Link href="/dashboard/properties" style={{ fontSize: 12.5, fontWeight: 700, color: '#059669', textDecoration: 'none' }}>
+                All ({properties.length}) →
               </Link>
             </div>
 
-            {/* Inline Quick Task Creator Form */}
-            <form onSubmit={handleAddTask} style={{ display: 'flex', gap: 6 }}>
-              <input
-                type="text"
-                placeholder="Type quick task & press Enter..."
-                value={newTaskInput}
-                onChange={e => setNewTaskInput(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: '8px 12px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  fontSize: 12.5,
-                  outline: 'none',
-                  fontWeight: 500,
-                  color: '#0f172a'
-                }}
-              />
-              <button
-                type="submit"
-                disabled={addingTask || !newTaskInput.trim()}
-                style={{
-                  backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: 8,
-                  padding: '8px 14px',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  opacity: addingTask || !newTaskInput.trim() ? 0.5 : 1,
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                +
-              </button>
-            </form>
+            {quickShareProperties.length === 0 ? (
+              <div style={{ fontSize: 13, color: '#64748b', textAlign: 'center', padding: '12px 0' }}>
+                Add properties to generate public links and flyers in 1 click.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {quickShareProperties.map(prop => (
+                  <div
+                    key={prop.id}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: '1px solid #f1f5f9',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: '#0f172a',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {prop.title}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#64748b' }}>
+                        {prop.locality || prop.city || 'Location'} • {formatINR(prop.price)}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPropertyForShare(prop);
+                        setShareModalOpen(true);
+                      }}
+                      title="Share public property link / flyer"
+                      style={{
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: 8,
+                        padding: '6px 10px',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: '#0f172a',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <ShareIcon size={12} color="#059669" />
+                      <span>Share</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
+          {/* Card 3: Billing & Agreement Shortcuts */}
+          <div style={{
+            backgroundColor: '#ffffff',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+              Billing & Agreements
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Link
+                href="/dashboard/invoices"
+                style={{
+                  textDecoration: 'none',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#f8fafc',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: '#0f172a',
+                }}
+              >
+                <ReceiptIcon size={15} color="#d97706" />
+                <span>GST Invoices</span>
+              </Link>
+              <Link
+                href="/dashboard/documents"
+                style={{
+                  textDecoration: 'none',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#f8fafc',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: '#0f172a',
+                }}
+              >
+                <FileTextIcon size={15} color="#2563eb" />
+                <span>Agreements</span>
+              </Link>
+            </div>
+          </div>
         </div>
-
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────
-          4. CLIENT FLYER SELECTOR MODAL
-          Allows picking any property from inventory to send immediately on WhatsApp.
-      ───────────────────────────────────────────────────────────────────────── */}
-      {selectedClientForFlyer && (
-        <div 
-          onClick={() => setSelectedClientForFlyer(null)}
-          className="responsive-modal-overlay"
-        >
-          <div 
-            onClick={e => e.stopPropagation()}
-            className="responsive-modal"
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: 18,
-              maxWidth: 620,
-              width: '100%',
-              maxHeight: '85vh',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
-              overflow: 'hidden'
-            }}
-          >
-            {/* Modal Header */}
-            <div style={{ padding: '18px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: '#0f172a' }}>
-                  Select Property to Send on WhatsApp
-                </h3>
-                <div style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600, marginTop: 4 }}>
-                  Sending to: <strong>{selectedClientForFlyer.name}</strong> ({selectedClientForFlyer.phone})
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectedClientForFlyer(null)}
-                style={{
-                  border: 'none',
-                  backgroundColor: '#f1f5f9',
-                  color: '#475569',
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  cursor: 'pointer',
-                  fontWeight: 800,
-                  fontSize: 15
-                }}
-              >
-                ✕
-              </button>
-            </div>
+      {/* ─── MULTI-PROPERTY WHATSAPP PICKER MODAL ────────────────────────────── */}
+      <ClientPropertyShareModal
+        isOpen={Boolean(shareRecipient)}
+        onClose={() => setShareRecipient(null)}
+        recipient={shareRecipient}
+        availableProperties={properties as ShareablePropertyItem[]}
+        onLinkedUpdate={(updatedProps, updatedPhone) => {
+          if (!shareRecipient) return;
+          setLeads(prev =>
+            prev.map(l =>
+              l.id === shareRecipient.id
+                ? {
+                    ...l,
+                    linkedProperties: updatedProps,
+                    ...(updatedPhone ? { phone: updatedPhone } : {}),
+                  }
+                : l
+            )
+          );
+        }}
+        onShareSuccess={msg => showToast(msg)}
+      />
 
-            {/* Property Items List */}
-            <div style={{ padding: '16px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {properties.map(p => (
-                <div
-                  key={p.id}
-                  onClick={() => handleSelectPropertyForClient(p)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 14px',
-                    borderRadius: 12,
-                    border: '1px solid #e2e8f0',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    backgroundColor: '#ffffff'
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = '#f0fdf4'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.backgroundColor = '#ffffff'; }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <div style={{ fontSize: 22 }}>🏢</div>
-                    <div>
-                      <div style={{ fontSize: 14.5, fontWeight: 700, color: '#0f172a' }}>{p.title}</div>
-                      <div style={{ fontSize: 12.5, color: '#64748b', fontWeight: 500 }}>📍 {p.locality || p.city} • {p.bhk || ''}</div>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--primary)' }}>{formatINR(p.price)}</div>
-                    <div style={{ fontSize: 11.5, color: '#25D366', fontWeight: 700 }}>Select & Share 💬</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────────────────
-          5. SHARE MODAL (Image Flyer Generator)
-      ───────────────────────────────────────────────────────────────────────── */}
+      {/* ─── SINGLE PROPERTY SHARE / FLYER MODAL ─────────────────────────────── */}
       {selectedPropertyForShare && (
         <ShareModal
           isOpen={shareModalOpen}
@@ -1323,7 +1291,6 @@ export default function DashboardPage() {
           property={selectedPropertyForShare}
         />
       )}
-
     </div>
   );
 }

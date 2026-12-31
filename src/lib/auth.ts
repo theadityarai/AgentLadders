@@ -6,9 +6,8 @@ import crypto from 'crypto';
 import { checkRateLimit, clearRateLimit } from '@/lib/rate-limit';
 import { verifyTOTP } from '@/lib/totp';
 import { generateSecureId } from '@/lib/sanitize';
-import { shouldUseSecureCookies } from '@/lib/auth-cookie';
-
-const FALLBACK_SECRET = 'agentladders-secret-production-key-998877665544332211';
+import { getAuthSecret, shouldUseSecureCookies } from '@/lib/auth-cookie';
+import { normalizeRole } from '@/lib/rbac';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -53,7 +52,7 @@ export const authOptions: NextAuthOptions = {
         clearRateLimit(rateLimitKey);
 
         // Verify agency status for non-superadmin users
-        const isSuperAdmin = user.role === 'SUPER_ADMIN' || user.email === 'aditya@agentladders.com' || user.email === 'admin@agentladders.com';
+        const isSuperAdmin = normalizeRole(user.role) === 'SUPER_ADMIN';
         if (!isSuperAdmin && user.agencyId) {
           const agency = (db.agencies || []).find((a: any) => a.id === user.agencyId);
           if (agency) {
@@ -99,15 +98,18 @@ export const authOptions: NextAuthOptions = {
           } else {
             // Validate Gmail OTP or standard 6-digit rolling TOTP code
             const emailOtp = (user as any).emailOtp;
-            const isEmailOtpValid = emailOtp && emailOtp.code === code && emailOtp.expiresAt > Date.now();
-            const secret = user.twoFactorSecret || 'AGLD-7734-K821-X992';
-            const isValidTotp = verifyTOTP(code, secret) || (process.env.NODE_ENV !== 'production' && code === '123456');
+            const isEmailOtpValid =
+              Boolean(emailOtp?.code) &&
+              emailOtp.expiresAt > Date.now() &&
+              emailOtp.code === code;
+            const secret = user.twoFactorSecret;
+            const isValidTotp = secret ? verifyTOTP(code, secret) : false;
 
             if (isEmailOtpValid) {
               delete (user as any).emailOtp;
               await saveDb(db);
             } else if (!isValidTotp) {
-              throw new Error('Invalid or expired 2FA code. Please check your Gmail or authenticator app.');
+              throw new Error('Invalid or expired 2FA code. Please check your email OTP or authenticator app.');
             }
           }
         }
@@ -160,6 +162,6 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || FALLBACK_SECRET,
+  secret: getAuthSecret(),
 };
 

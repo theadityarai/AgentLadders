@@ -213,7 +213,7 @@ export default function TasksPage() {
     setEditingTask(task);
     setForm({
       title: task.title || '',
-      assignedTo: task.assignedTo || 'Marcus Vance',
+      assignedTo: task.assignedTo || '',
       dueDate: task.dueDate || new Date().toISOString().split('T')[0],
       category: task.category || TASK_CATEGORIES[0],
       priority: task.priority || 'High',
@@ -1214,22 +1214,24 @@ export default function TasksPage() {
                 />
               </div>
 
-              {/* Category, Priority & Status */}
-              <div className="responsive-grid-3" style={{ gap: 14, marginBottom: 14 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Category</label>
-                  <CustomSelect
-                    value={form.category}
-                    onChange={val => setForm(prev => ({ ...prev, category: val }))}
-                    placeholder="Select Category..."
-                    options={TASK_CATEGORIES.map(c => ({
-                      value: c,
-                      label: c,
-                      icon: <span>{getCategoryIcon(c)}</span>
-                    }))}
-                  />
-                </div>
-                <div>
+              {/* Category */}
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Category</label>
+                <CustomSelect
+                  value={form.category}
+                  onChange={val => setForm(prev => ({ ...prev, category: val }))}
+                  placeholder="Select Category..."
+                  options={TASK_CATEGORIES.map(c => ({
+                    value: c,
+                    label: c,
+                    icon: <span>{getCategoryIcon(c)}</span>
+                  }))}
+                />
+              </div>
+
+              {/* Priority & Status */}
+              <div className="responsive-grid-2" style={{ gap: 14, marginBottom: 14 }}>
+                <div style={{ minWidth: 0 }}>
                   <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Priority</label>
                   <CustomSelect
                     value={form.priority}
@@ -1243,13 +1245,15 @@ export default function TasksPage() {
                     ]}
                   />
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>Status</label>
                   <StatusSelect
                     value={form.status}
                     onChange={(newStatus) => setForm(prev => ({ ...prev, status: newStatus }))}
                     options={taskStatuses}
                     placeholder="Select Status..."
                     variant="form"
+                    style={{ width: '100%' }}
                   />
                 </div>
               </div>
@@ -1303,7 +1307,7 @@ export default function TasksPage() {
                     required
                     value={form.assignedTo}
                     onChange={e => setForm({ ...form, assignedTo: e.target.value })}
-                    placeholder="e.g. Marcus Vance"
+                    placeholder="e.g. Rohan Verma"
                     style={{ width: '100%', padding: '9px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13.5 }}
                   />
                 </div>

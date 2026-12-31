@@ -1,153 +1,146 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { saveDb } from '@/lib/db';
 import { sendSupportEmail } from '@/lib/mail';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 import crypto from 'crypto';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  const tickets = (db.supportTickets || []).filter(t => t.agencyId === user.agencyId);
+  const tickets = (ctx.db.supportTickets || []).filter(t => t.agencyId === ctx.agencyId);
   return NextResponse.json({ tickets });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  const data = await req.json();
   const now = new Date().toISOString();
-  const agency = db.agencies.find(a => a.id === user.agencyId);
+  const agency = ctx.db.agencies.find(a => a.id === ctx.agencyId);
 
-  const cleanSubject = sanitizeString(data.subject || 'Support Inquiry', 200);
-  const cleanMessage = sanitizeString(data.message || data.subject || '', 2000);
-  const cleanContract = sanitizeString(data.contractType || '', 100);
+  const cleanSubject = cleanStr(data.subject, 200) || 'Support Inquiry';
+  const cleanMessage = cleanStr(data.message || data.subject, 2000);
+  const cleanContract = cleanStr(data.contractType, 100);
+  const cleanCategory = cleanStr(data.category, 60) || 'General';
+  const cleanPriority = ['Low', 'Medium', 'High', 'Urgent'].includes(cleanStr(data.priority, 20))
+    ? cleanStr(data.priority, 20)
+    : 'Medium';
 
   const newTicket = {
     id: generateSecureId('tic_'),
-    agencyId: user.agencyId,
+    agencyId: ctx.agencyId,
     agencyName: agency?.name || 'AgentLadders Agency',
     ticketNumber: 'TICK-' + crypto.randomInt(1000, 10000),
     subject: cleanSubject,
-    category: data.category || 'General',
-    priority: data.priority || 'Medium',
+    category: cleanCategory,
+    priority: cleanPriority,
     status: 'Open',
     contractType: cleanContract,
-    createdByName: user.name || 'Agency Admin',
-    createdByEmail: user.email,
+    createdByName: ctx.user.name || 'Agency Admin',
+    createdByEmail: ctx.user.email,
     messages: [
       {
         id: generateSecureId('msg_'),
-        sender: user.name || 'Agency Admin',
+        sender: ctx.user.name || 'Agency Admin',
         isStaff: false,
         text: cleanMessage,
-        timestamp: now
-      }
+        timestamp: now,
+      },
     ],
-    createdAt: now
+    createdAt: now,
   };
 
-  db.supportTickets = db.supportTickets || [];
-  db.supportTickets.unshift(newTicket as any);
+  ctx.db.supportTickets = ctx.db.supportTickets || [];
+  ctx.db.supportTickets.unshift(newTicket as any);
 
-  // Add in-app notification
-  db.notifications = db.notifications || [];
-  db.notifications.unshift({
+  ctx.db.notifications = ctx.db.notifications || [];
+  ctx.db.notifications.unshift({
     id: generateSecureId('notif_'),
-    agencyId: user.agencyId,
-    userId: user.id,
+    agencyId: ctx.agencyId,
+    userId: ctx.user.id,
     title: 'Support Ticket Submitted',
-    message: `Ticket ${newTicket.ticketNumber} "${newTicket.subject}" created. Confirmation email sent to ${user.email}.`,
+    message: `Ticket ${newTicket.ticketNumber} "${newTicket.subject}" created.`,
     type: 'system',
     read: false,
-    createdAt: now
+    createdAt: now,
   });
 
-  // Dispatch Email Confirmation to Broker
-  if (user.email) {
+  if (ctx.user.email) {
     await sendSupportEmail({
-      to: user.email,
+      to: ctx.user.email,
       subject: `[${newTicket.ticketNumber}] Ticket Received: ${newTicket.subject}`,
       template: 'ticket_created',
       ticket: newTicket as any,
       messageText: cleanMessage,
-      recipientRole: 'broker'
+      recipientRole: 'broker',
     });
   }
 
-  // Dispatch Email Notification to HQ Admin
   await sendSupportEmail({
     to: 'support@agentladders.com',
     subject: `[NEW TICKET] ${newTicket.ticketNumber} from ${newTicket.agencyName}: ${newTicket.subject}`,
     template: 'ticket_created',
     ticket: newTicket as any,
     messageText: cleanMessage,
-    recipientRole: 'admin'
+    recipientRole: 'admin',
   });
 
-  await saveDb(db);
+  await saveDb(ctx.db);
   return NextResponse.json({ success: true, ticket: newTicket, emailDispatched: true });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  const data = await req.json();
-  const { ticketId, message } = data;
+  const ticketId = typeof data.ticketId === 'string' ? data.ticketId : '';
+  const cleanMessage = cleanStr(data.message, 2000);
 
-  if (!ticketId || !message) {
+  if (!ticketId || !cleanMessage) {
     return NextResponse.json({ error: 'Missing ticketId or message' }, { status: 400 });
   }
 
-  const ticketIndex = (db.supportTickets || []).findIndex(t => t.id === ticketId && t.agencyId === user.agencyId);
+  const ticketIndex = (ctx.db.supportTickets || []).findIndex(t => t.id === ticketId && t.agencyId === ctx.agencyId);
   if (ticketIndex === -1) {
     return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
   }
 
   const now = new Date().toISOString();
-  const ticket = db.supportTickets[ticketIndex];
-  const cleanMessage = sanitizeString(message, 2000);
+  const ticket = ctx.db.supportTickets[ticketIndex];
+  if (!Array.isArray(ticket.messages)) {
+    ticket.messages = [];
+  }
 
   ticket.messages.push({
     id: generateSecureId('msg_'),
-    sender: user.name || 'Agency User',
+    sender: ctx.user.name || 'Agency User',
     isStaff: false,
     text: cleanMessage,
-    timestamp: now
+    timestamp: now,
   });
 
-  // Re-open if it was resolved
   if (ticket.status === 'Resolved') {
     ticket.status = 'In Review';
   }
 
-  // Alert HQ Admin via Email
   await sendSupportEmail({
     to: 'support@agentladders.com',
-    subject: `[BROKER REPLY] ${ticket.ticketNumber} from ${ticket.agencyName || user.name}: ${ticket.subject}`,
+    subject: `[BROKER REPLY] ${ticket.ticketNumber} from ${ticket.agencyName || ctx.user.name}: ${ticket.subject}`,
     template: 'ticket_reply_user',
     ticket: ticket as any,
     messageText: cleanMessage,
-    recipientRole: 'admin'
+    recipientRole: 'admin',
   });
 
-  await saveDb(db);
+  await saveDb(ctx.db);
   return NextResponse.json({ success: true, ticket });
 }
 

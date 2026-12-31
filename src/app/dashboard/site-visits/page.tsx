@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import Link from 'next/link';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { Toast, ToastMessage } from '@/components/ui/Toast';
@@ -28,12 +29,21 @@ import {
   ListIcon,
   FlameIcon,
   SparklesIcon,
-  ClockIcon
+  ClockIcon,
+  BriefcaseIcon
 } from '@/components/icons/NavIcons';
 import { ShareModal } from '@/components/ui/ShareModal';
 import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 import { isValid10DigitPhone, extract10DigitPhone } from '@/lib/phone-validation';
 import { PhoneInput } from '@/components/ui/PhoneInput';
+import {
+  SiteVisitScheduleFilter,
+  countSiteVisitSchedules,
+  getLocalDateStr,
+  getSiteVisitScheduleBucket,
+  matchesSiteVisitSchedule,
+  parseScheduleQueryParam
+} from '@/lib/site-visit-schedule';
 
 interface SiteVisit {
   id: string;
@@ -57,7 +67,7 @@ interface SiteVisit {
 export default function SiteVisitsPage() {
   const [data, setData] = useState<SiteVisit[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('Upcoming');
+  const [filter, setFilter] = useState<SiteVisitScheduleFilter>('Today');
   const [statusFilter, setStatusFilter] = useState('All');
   const [purposeFilter, setPurposeFilter] = useState<'All' | 'Buy' | 'Rent'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,22 +150,30 @@ export default function SiteVisitsPage() {
   }, [showModal, sharingVisit]);
 
   useEffect(() => {
-    // Open New Visit modal automatically if navigated via ?new=true
-    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
-      setEditingVisit(null);
-      setFormData({
-        client: '',
-        clientPhone: '',
-        property: '',
-        properties: [],
-        date: new Date().toISOString().split('T')[0],
-        timeSlot: '',
-        purpose: '' as any,
-        notes: '',
-        status: '',
-        priority: ''
-      });
-      setShowModal(true);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const scheduleParam = parseScheduleQueryParam(params.get('schedule'));
+      if (scheduleParam) {
+        setFilter(scheduleParam);
+      }
+
+      // Open New Visit modal automatically if navigated via ?new=true
+      if (params.get('new') === 'true' || window.location.search.includes('new=true')) {
+        setEditingVisit(null);
+        setFormData({
+          client: '',
+          clientPhone: '',
+          property: '',
+          properties: [],
+          date: getLocalDateStr(),
+          timeSlot: '',
+          purpose: '' as any,
+          notes: '',
+          status: '',
+          priority: ''
+        });
+        setShowModal(true);
+      }
     }
 
     // Check localStorage agency configs for instant sync
@@ -206,19 +224,15 @@ export default function SiteVisitsPage() {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr();
 
   const matchesVisitPurpose = useCallback((v: SiteVisit, targetPurpose: 'All' | 'Buy' | 'Rent') => {
     if (targetPurpose === 'All') return true;
     return getVisitPurpose(v) === targetPurpose;
   }, [getVisitPurpose]);
 
-  const matchesVisitSchedule = useCallback((v: SiteVisit, targetSchedule: string, todayDate: string) => {
-    if (targetSchedule === 'All Dates' || targetSchedule === 'All') return true;
-    if (targetSchedule === 'Upcoming') return v.date >= todayDate && v.status !== 'Cancelled';
-    if (targetSchedule === 'Past') return v.date < todayDate;
-    if (targetSchedule === 'Cancelled') return v.status === 'Cancelled';
-    return true;
+  const matchesVisitSchedule = useCallback((v: SiteVisit, targetSchedule: SiteVisitScheduleFilter, todayDate: string) => {
+    return matchesSiteVisitSchedule(v.date, targetSchedule, todayDate);
   }, []);
 
   const matchesVisitStatus = useCallback((v: SiteVisit, targetStatus: string) => {
@@ -266,12 +280,7 @@ export default function SiteVisitsPage() {
       return true;
     });
 
-    return {
-      all: dataForSchedule.length,
-      upcoming: dataForSchedule.filter(v => v.date >= today && v.status !== 'Cancelled').length,
-      past: dataForSchedule.filter(v => v.date < today).length,
-      cancelled: dataForSchedule.filter(v => v.status === 'Cancelled').length
-    };
+    return countSiteVisitSchedules(dataForSchedule, today);
   }, [data, purposeFilter, statusFilter, searchQuery, today, matchesVisitPurpose, matchesVisitStatus, matchesVisitSearch]);
 
   // Faceted Status Counts (Context-aware based on current Purpose, Schedule, and Search)
@@ -371,7 +380,11 @@ export default function SiteVisitsPage() {
   }, [calendarDate]);
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec((dateStr || '').trim());
+    const date = match
+      ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+      : new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr || 'Date TBD';
     return new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
   };
 
@@ -528,6 +541,7 @@ export default function SiteVisitsPage() {
       if (res.ok) {
         const created = json.visit || json;
         setData(prev => [created, ...prev.filter(v => v.id !== created.id)]);
+        setFilter(getSiteVisitScheduleBucket(created.date || formData.date, today));
         setShowModal(false);
         setEditingVisit(null);
         setFormData({ 
@@ -768,19 +782,19 @@ export default function SiteVisitsPage() {
             <span>{data.length} visits total</span>
             <span>•</span>
             <span style={{ fontWeight: 700, color: '#0f172a' }}>{filteredData.length} shown</span>
-            {(purposeFilter !== 'All' || filter !== 'All Dates' || statusFilter !== 'All' || searchQuery) && (
+            {(purposeFilter !== 'All' || filter !== 'Today' || statusFilter !== 'All' || searchQuery) && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: 12, color: 'var(--primary-text, var(--primary, #059669))', backgroundColor: 'var(--primary-light, #ecfdf5)', border: '1px solid rgba(var(--primary-rgb, 5, 150, 105), 0.25)', padding: '1px 8px', borderRadius: 10, fontWeight: 600 }}>
                   Filtered: {[
                     purposeFilter !== 'All' ? (purposeFilter === 'Buy' ? 'Buy Visits' : 'Rent Visits') : null,
-                    filter !== 'All Dates' ? filter : null,
+                    filter !== 'Today' ? filter : null,
                     statusFilter !== 'All' ? statusFilter : null,
                     searchQuery ? `"${searchQuery}"` : null
                   ].filter(Boolean).join(' + ')}
                 </span>
                 <button
                   type="button"
-                  onClick={() => { setPurposeFilter('All'); setFilter('All Dates'); setStatusFilter('All'); setSearchQuery(''); }}
+                  onClick={() => { setPurposeFilter('All'); setFilter('Today'); setStatusFilter('All'); setSearchQuery(''); }}
                   style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
                 >
                   Clear filters
@@ -890,13 +904,12 @@ export default function SiteVisitsPage() {
               label="Schedule:"
               size="sm"
               tabs={[
+                { id: 'Today', label: 'Today', count: scheduleCounts.today },
                 { id: 'Upcoming', label: 'Upcoming', count: scheduleCounts.upcoming },
-                { id: 'Past', label: 'Past', count: scheduleCounts.past },
-                { id: 'Cancelled', label: 'Cancelled', count: scheduleCounts.cancelled },
-                { id: 'All Dates', label: 'All Dates', count: scheduleCounts.all }
+                { id: 'Past', label: 'Past', count: scheduleCounts.past }
               ]}
               activeTab={filter}
-              onChange={(tabId) => setFilter(tabId as any)}
+              onChange={(tabId) => setFilter(tabId as SiteVisitScheduleFilter)}
             />
           </div>
 
@@ -1125,7 +1138,38 @@ export default function SiteVisitsPage() {
               <CalendarIcon size={36} color="#cbd5e1" />
             </div>
             <div style={{ fontSize: 15, fontWeight: 600, color: '#0f172a' }}>No {filter.toLowerCase()} site visits found</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>Try clearing the search or changing showing type (Buy / Rent).</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>Try clearing the search, switching between Today / Upcoming / Past, or changing showing type (Buy / Rent).</div>
+            {(scheduleCounts.today > 0 || scheduleCounts.upcoming > 0 || scheduleCounts.past > 0) && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+                {filter !== 'Today' && scheduleCounts.today > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter('Today')}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    View Today ({scheduleCounts.today})
+                  </button>
+                )}
+                {filter !== 'Upcoming' && scheduleCounts.upcoming > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter('Upcoming')}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    View Upcoming ({scheduleCounts.upcoming})
+                  </button>
+                )}
+                {filter !== 'Past' && scheduleCounts.past > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter('Past')}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f172a', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    View Past ({scheduleCounts.past})
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           Object.keys(groupedData).map((date) => (
@@ -1133,8 +1177,8 @@ export default function SiteVisitsPage() {
               
               {/* Date Column */}
               <div className="responsive-timeline-date" style={{ width: 100, flexShrink: 0, textAlign: 'right', paddingTop: 16 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{formatDate(date).split(',')[1]}</div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{formatDate(date).split(',')[0]}</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{(formatDate(date).split(',')[1] || formatDate(date)).trim()}</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{formatDate(date).includes(',') ? formatDate(date).split(',')[0] : ''}</div>
               </div>
 
               {/* Timeline Connector & Cards */}
@@ -1243,9 +1287,9 @@ export default function SiteVisitsPage() {
                     <div className="responsive-grid-2">
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8', marginBottom: 4, textTransform: 'uppercase' }}>
-                          {visit.properties && visit.properties.length > 1 ? `Showing Tour (${visit.properties.length} Stops)` : 'Property'}
+                          {Array.isArray(visit.properties) && visit.properties.length > 1 ? `Showing Tour (${visit.properties.length} Stops)` : 'Property'}
                         </div>
-                        {visit.properties && visit.properties.length > 1 ? (
+                        {Array.isArray(visit.properties) && visit.properties.length > 1 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                             {visit.properties.map((p, idx) => (
                               <div key={idx} style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1288,19 +1332,42 @@ export default function SiteVisitsPage() {
                             <span style={{ color: '#94a3b8' }}>Client: {visit.client}</span>
                           )}
                         </span>
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSharingVisit(visit);
-                          }}
-                          style={{ backgroundColor: '#25D366', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, transition: 'opacity 0.15s ease' }}
-                          onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
-                          onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-                          title="Share Site Visit Schedule with Client or Anyone"
-                        >
-                          <WhatsAppIcon size={14} color="#fff" />
-                          <span>Share / WhatsApp</span>
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <Link
+                            href={`/dashboard/deals?new=true&client=${encodeURIComponent(visit.client || '')}&phone=${encodeURIComponent(visit.clientPhone || '')}&property=${encodeURIComponent(visit.property || '')}&purpose=${encodeURIComponent(purpose)}`}
+                            onClick={e => e.stopPropagation()}
+                            style={{
+                              backgroundColor: '#eff6ff',
+                              color: '#1d4ed8',
+                              border: '1px solid #bfdbfe',
+                              borderRadius: 8,
+                              padding: '7px 12px',
+                              fontSize: 12,
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5
+                            }}
+                            title="Convert this site visit into an active Deal"
+                          >
+                            <BriefcaseIcon size={13} color="#1d4ed8" />
+                            <span>Convert to Deal</span>
+                          </Link>
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSharingVisit(visit);
+                            }}
+                            style={{ backgroundColor: '#25D366', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 14px', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, transition: 'opacity 0.15s ease' }}
+                            onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
+                            onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+                            title="Share Site Visit Schedule with Client or Anyone"
+                          >
+                            <WhatsAppIcon size={14} color="#fff" />
+                            <span>Share / WhatsApp</span>
+                          </button>
+                        </div>
                       </div>
                   </div>
                 );
@@ -1316,7 +1383,7 @@ export default function SiteVisitsPage() {
       {/* Universal Share Modal */}
       {sharingVisit && (() => {
         const v = sharingVisit;
-        const tourText = v.properties && v.properties.length > 1
+        const tourText = Array.isArray(v.properties) && v.properties.length > 1
           ? `showing tour on ${formatDate(v.date)} (${v.timeSlot || 'Scheduled Time'}):\n` + v.properties.map((p, i) => `Stop ${i + 1}: ${p}`).join('\n') + `\n\nPlease let me know if you need any directions or gate passes!`
           : `site visit for ${v.property} on ${formatDate(v.date)} (${v.timeSlot || 'Scheduled Time'}). Please let me know if you need location directions!`;
 

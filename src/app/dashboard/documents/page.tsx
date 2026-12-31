@@ -35,6 +35,8 @@ import { RecordHistoryDrawer } from '@/components/ui/RecordHistoryDrawer';
 
 export interface DocumentItem {
   id: string;
+  publicToken?: string;
+  isPublic?: boolean;
   name: string;
   type: string;
   category?: string;
@@ -390,7 +392,7 @@ const DocumentCardItem = React.memo(function DocumentCardItem({
 
           {/* Download */}
           <a
-            href={doc.fileData || `/api/public/document/${doc.id}/raw`}
+            href={doc.fileData || `/api/documents/raw?id=${encodeURIComponent(doc.id)}`}
             download={doc.name}
             title="Download File"
             style={{
@@ -551,7 +553,7 @@ const DocumentListItem = React.memo(function DocumentListItem({
             <EyeIcon size={13} color="#475569" />
           </button>
           <a
-            href={doc.fileData || `/api/public/document/${doc.id}/raw`}
+            href={doc.fileData || `/api/documents/raw?id=${encodeURIComponent(doc.id)}`}
             download={doc.name}
             title="Download"
             style={{
@@ -973,20 +975,39 @@ export default function DocumentsPage() {
     }
   };
 
-  const handleWhatsAppShare = (doc: DocumentItem) => {
-    setSharingDoc(doc);
+  const ensurePublicShareToken = async (doc: DocumentItem): Promise<string> => {
+    if (doc.isPublic && doc.publicToken) return doc.publicToken;
+    try {
+      const res = await fetch('/api/documents', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: doc.id, isPublic: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.document) {
+        setData(prev => prev.map(d => (d.id === doc.id ? { ...d, ...data.document } : d)));
+        return data.document.publicToken || doc.publicToken || doc.id;
+      }
+    } catch {}
+    return doc.publicToken || doc.id;
   };
 
-  const handleCopyDirectLink = (doc: DocumentItem) => {
+  const handleWhatsAppShare = async (doc: DocumentItem) => {
+    const token = await ensurePublicShareToken(doc);
+    setSharingDoc({ ...doc, isPublic: true, publicToken: token });
+  };
+
+  const handleCopyDirectLink = async (doc: DocumentItem) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const shareUrl = `${origin}/d/${doc.id}`;
+    const token = await ensurePublicShareToken(doc);
+    const shareUrl = `${origin}/d/${token}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(shareUrl);
       setToast({
         id: Date.now().toString(),
         type: 'success',
         title: 'Direct Link Copied',
-        message: 'Direct document download link copied to clipboard!'
+        message: 'Public document share link copied to clipboard!'
       });
     }
   };
@@ -998,7 +1019,7 @@ export default function DocumentsPage() {
       a.download = doc.name.endsWith('.pdf') ? doc.name : `${doc.name}.pdf`;
       a.click();
     } else {
-      const content = `AGENTLADDERS SECURE LEGAL REPOSITORY\n=======================================================\nDOCUMENT: ${doc.name}\nCATEGORY: ${doc.category || 'Contracts & MOUs'}\nTIMESTAMP: ${new Date().toISOString()}\n\n[Certified Real Estate Vault Record]\nMahaRERA Registration Reference: P51900001339\nAgency: Vance Luxury Realty\n\nARTICLES & LEGAL TERMS:\n1. Scope of Agreement and Exclusive Agency Representation\n2. Escrow & Consideration Schedule\n3. Verification of Title Deeds and Encumbrances\n4. Stamp Duty & Registration Act Execution\n\nAttested & Digitally Sealed by Agency Legal Cell.`;
+      const content = `AGENTLADDERS REAL ESTATE DOCUMENT\n=======================================================\nDOCUMENT: ${doc.name}\nCATEGORY: ${doc.category || 'Contracts & MOUs'}\nTIMESTAMP: ${new Date().toISOString()}\n\nARTICLES & LEGAL TERMS:\n1. Scope of Agreement and Brokerage Representation\n2. Escrow & Consideration Schedule\n3. Verification of Title Deeds and Encumbrances\n4. Stamp Duty & Registration Act Execution`;
       const blob = new Blob([content], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1026,22 +1047,22 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
 </head>
 <body>
   <h1>${doc.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ')}</h1>
-  <h2>Standard Real Estate Mandate &amp; Legal Agreement • Vance Luxury Realty</h2>
+  <h2>Standard Real Estate Mandate &amp; Legal Agreement</h2>
   <hr/>
   <div class="parties">
-    <p><strong>DATE:</strong> 14th October 2026</p>
+    <p><strong>DATE:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
     <p><strong>FIRST PARTY (PROMOTER / PROPERTY OWNER):</strong> Registered Legal Owner</p>
-    <p><strong>SECOND PARTY (EXCLUSIVE REAL ESTATE AGENT):</strong> Vance Luxury Realty (MahaRERA Reg: A51900004921)</p>
+    <p><strong>SECOND PARTY (REAL ESTATE BROKERAGE):</strong> Registered Brokerage Agency</p>
   </div>
   <h3>ARTICLE 1: EXCLUSIVE MANDATE &amp; SCOPE</h3>
-  <p>The Owner hereby grants to the Broker the sole, exclusive, and irrevocable marketing rights for the sale and disposition of designated luxury residential units.</p>
+  <p>The Owner hereby grants to the Broker the sole, exclusive marketing rights for the sale and disposition of designated residential units.</p>
   <h3>ARTICLE 2: PROFESSIONAL BROKERAGE &amp; ESCROW TERMS</h3>
-  <p>The Owner covenants to disburse professional fees of 2.0% (Two Percent) plus applicable statutory taxes on total transaction value upon clearance of token bayana and agreement registration.</p>
+  <p>The Owner covenants to disburse agreed professional fees plus applicable statutory taxes on total transaction value upon completion of token and agreement registration.</p>
   <h3>ARTICLE 3: CLIENT REGISTRATION &amp; POST-TERMINATION PROTECTION</h3>
   <p>The Broker shall register all introduced buyers. A run-off protection period of 180 (One Hundred Eighty) days applies for any introduced client who executes a purchase.</p>
   <div class="signatures">
     <div><p>__________________________<br/><strong>FOR THE PROMOTER / OWNER</strong><br/>Authorized Signatory</p></div>
-    <div><p>__________________________<br/><strong>FOR VANCE LUXURY REALTY</strong><br/>Marcus Vance, Managing Broker</p></div>
+    <div><p>__________________________<br/><strong>FOR THE BROKERAGE</strong><br/>Authorized Signatory</p></div>
   </div>
 </body>
 </html>`;
@@ -1676,7 +1697,7 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
 
                                 {/* Download File */}
                                 <a
-                                  href={doc.fileData || `/api/public/document/${doc.id}/raw`}
+                                  href={doc.fileData || `/api/documents/raw?id=${encodeURIComponent(doc.id)}`}
                                   download={doc.name}
                                   title="Download File"
                                   style={{
@@ -1897,7 +1918,7 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                                         <EyeIcon size={13} color="#475569" /> <span>Preview</span>
                                       </button>
                                       <a
-                                        href={doc.fileData || `/api/public/document/${doc.id}/raw`}
+                                        href={doc.fileData || `/api/documents/raw?id=${encodeURIComponent(doc.id)}`}
                                         download={doc.name}
                                         style={{ padding: '6px 12px', fontSize: 12, fontWeight: 600, backgroundColor: '#0f172a', color: '#fff', border: '1px solid #0f172a', borderRadius: 6, cursor: 'pointer', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}
                                       >
@@ -2682,8 +2703,8 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                         previewDoc.type.toLowerCase().includes('blueprint') ||
                         /\.(jpe?g|png|webp|gif|svg)$/i.test(previewDoc.name);
 
-        const docRawUrl = `/api/public/document/${previewDoc.id}/raw`;
-        const pdfViewerSrc = `${docRawUrl}#toolbar=1`;
+        const docRawUrl = `/api/documents/raw?id=${encodeURIComponent(previewDoc.id)}`;
+        const pdfViewerSrc = `${previewBlobUrl || `${docRawUrl}&inline=1`}#toolbar=1`;
 
         return (
           <div
@@ -2920,32 +2941,8 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
                 )}
               </div>
 
-              {/* Modal Bottom Bar (Compact 3-Action Strip for Desktop & Mobile) */}
+              {/* Modal Bottom Bar (Compact Action Strip for Desktop & Mobile) */}
               <div className="document-preview-footer">
-                {/* WhatsApp Share */}
-                <button
-                  type="button"
-                  onClick={() => handleWhatsAppShare(previewDoc)}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: 8,
-                    border: '1px solid #86efac',
-                    backgroundColor: '#ecfdf5',
-                    color: '#15803d',
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6
-                  }}
-                  title="Share Document on WhatsApp"
-                >
-                  <WhatsAppIcon size={14} color="#15803d" />
-                  <span>WhatsApp</span>
-                </button>
-
                 {/* History */}
                 <button
                   type="button"
@@ -3035,10 +3032,10 @@ p { font-size: 11pt; margin-bottom: 8pt; text-align: justify; }
             title: sharingDoc.name,
             subtitle: `${sharingDoc.category || 'Vault Document'} • ${sharingDoc.size}`,
             description: sharingDoc.description,
-            link: typeof window !== 'undefined' ? `${window.location.origin}/d/${sharingDoc.id}` : '',
+            link: typeof window !== 'undefined' ? `${window.location.origin}/d/${sharingDoc.publicToken || sharingDoc.id}` : '',
             badge: sharingDoc.category || 'Document',
             recipientName: sharingDoc.relatedTo || undefined,
-            defaultMessage: `Hello! Sharing document from AgentLadders Vault:\n\n📄 *${sharingDoc.name}*\n📁 Category: ${sharingDoc.category || 'General'}\n📦 Size: ${sharingDoc.size}${sharingDoc.description ? `\n📝 Notes: ${sharingDoc.description}` : ''}\n\n⬇️ *Direct Access & Download Link:*\n${typeof window !== 'undefined' ? window.location.origin : ''}/d/${sharingDoc.id}\n\n(No login required to view or download)`
+            defaultMessage: `Hello! Sharing document from AgentLadders:\n\n📄 *${sharingDoc.name}*\n📁 Category: ${sharingDoc.category || 'General'}\n📦 Size: ${sharingDoc.size}${sharingDoc.description ? `\n📝 Notes: ${sharingDoc.description}` : ''}\n\n⬇️ *View & Download Link:*\n${typeof window !== 'undefined' ? window.location.origin : ''}/d/${sharingDoc.publicToken || sharingDoc.id}`
           }}
         />
       )}

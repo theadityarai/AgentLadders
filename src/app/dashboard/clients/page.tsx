@@ -56,10 +56,10 @@ export default function ClientsPage() {
     status: 'Active Search',
     source: 'WhatsApp Inbound',
     requirement: '',
-    budget: '$1,500,000',
+    budget: '',
     preferredLocation: '',
     preferredChannel: 'WhatsApp',
-    assignedManager: 'Marcus Vance',
+    assignedManager: '',
     inquiredProperty: '',
     properties: [] as string[],
     notes: ''
@@ -376,10 +376,10 @@ export default function ClientsPage() {
       accessor: (row) => (
         <div>
           <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '13.5px' }}>
-            {row.budget || '$1,500,000'}
+            {row.budget || 'Budget open'}
           </div>
           <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
-            Agent: {row.assignedManager || 'Marcus Vance'}
+            Advisor: {row.assignedManager || 'Unassigned'}
           </div>
         </div>
       )
@@ -547,7 +547,11 @@ export default function ClientsPage() {
         </div>
 
         <div className="mobile-only-cards">
-          {filteredData.length === 0 ? (
+          {loading ? (
+            <div style={{ backgroundColor: '#fff', borderRadius: 12, border: '1px solid var(--border)', padding: '48px 20px', textAlign: 'center', color: '#64748b' }}>
+              Loading clients...
+            </div>
+          ) : filteredData.length === 0 ? (
             <div style={{ backgroundColor: '#fff', borderRadius: 12, border: '1px solid var(--border)', padding: '48px 20px', textAlign: 'center', color: '#94a3b8' }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>No clients found</div>
               <div style={{ fontSize: 13, marginTop: 4 }}>Try adjusting your filters or search query.</div>
@@ -720,7 +724,8 @@ export default function ClientsPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 44px', gap: 6, paddingTop: 4 }} onClick={e => e.stopPropagation()}>
                     <button
                       type="button"
-                      onClick={() => window.location.href = `tel:${c.phone}`}
+                      disabled={!c.phone}
+                      onClick={() => { if (c.phone) window.location.href = `tel:${c.phone}`; }}
                       title="Call Client"
                       style={{
                         display: 'flex',
@@ -729,12 +734,12 @@ export default function ClientsPage() {
                         gap: 6,
                         minHeight: 44,
                         borderRadius: 8,
-                        backgroundColor: '#eff6ff',
-                        color: '#1d4ed8',
-                        border: '1px solid #bfdbfe',
+                        backgroundColor: c.phone ? '#eff6ff' : '#f1f5f9',
+                        color: c.phone ? '#1d4ed8' : '#94a3b8',
+                        border: c.phone ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
                         fontSize: 12.5,
                         fontWeight: 700,
-                        cursor: 'pointer'
+                        cursor: c.phone ? 'pointer' : 'not-allowed'
                       }}
                     >
                       <PhoneIcon size={14} color="#1d4ed8" />

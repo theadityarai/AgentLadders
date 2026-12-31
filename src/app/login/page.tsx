@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { signIn, getSession } from 'next-auth/react';
 import styles from './auth.module.css';
+import { validatePasswordComplexity } from '@/lib/password-rules';
+import { PasswordRequirements } from '@/components/ui/PasswordRequirements';
 import { 
   ShieldIcon, 
   BuildingIcon, 
@@ -27,7 +29,6 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [activeDemo, setActiveDemo] = useState<'agency' | 'admin' | null>(null);
   const [otpDispatched, setOtpDispatched] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
 
@@ -75,8 +76,9 @@ export default function LoginPage() {
   const handleAcceptInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!invitePassword || invitePassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    const passCheck = validatePasswordComplexity(invitePassword);
+    if (!passCheck.valid) {
+      setError(passCheck.reason || 'Password does not meet security requirements.');
       return;
     }
     if (invitePassword !== inviteConfirmPassword) {
@@ -139,9 +141,8 @@ export default function LoginPage() {
 
     const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const rawCallback = searchParams?.get('callbackUrl');
-    const isSuperAdmin =
-      targetEmail.toLowerCase().includes('aditya@agentladders.com') ||
-      targetEmail.toLowerCase().includes('admin@agentladders.com');
+    const sess = await getSession();
+    const isSuperAdmin = String((sess?.user as any)?.role || '').toUpperCase() === 'SUPER_ADMIN';
 
     let destination = isSuperAdmin ? '/admin' : '/dashboard';
     if (rawCallback) {
@@ -247,7 +248,7 @@ export default function LoginPage() {
           } else if (res.error.includes('Too many')) {
             setError(res.error);
           } else {
-            setError('Invalid email or password. Please verify your credentials or select a 1-click demo account below.');
+            setError('Invalid email or password. Please check your credentials and try again.');
           }
         } else {
           await handleSuccessRedirect(email);
@@ -286,24 +287,6 @@ export default function LoginPage() {
     }
   };
 
-  const fillAgencyAdmin = () => {
-    setEmail('marcus@vancerealty.com');
-    setPassword('admin123');
-    setTwoFactorCode('');
-    setStep('credentials');
-    setActiveDemo('agency');
-    setError('');
-  };
-
-  const fillSuperAdmin = () => {
-    setEmail('aditya@agentladders.com');
-    setPassword('admin123');
-    setTwoFactorCode('');
-    setStep('credentials');
-    setActiveDemo('admin');
-    setError('');
-  };
-
   return (
     <div className={styles.authPage}>
       {/* ── LEFT SHOWCASE PANEL ── */}
@@ -311,7 +294,7 @@ export default function LoginPage() {
         <div className={styles.imageBgWrapper}>
           <Image
             src="/images/property_hero.jpg"
-            alt="Luxury Indian Penthouse"
+            alt="Modern Residential Property"
             fill
             className={styles.bgImage}
             priority
@@ -320,79 +303,54 @@ export default function LoginPage() {
         <div className={styles.imageOverlay} />
 
         <div className={styles.imagePanelContent}>
-          {/* Logo Row */}
           <Link href="/" className={styles.logoRow}>
             <div className={styles.logoMark}>⬡</div>
             <span className={styles.logoText}>AgentLadders</span>
             <span className={styles.logoTag}>India Broker CRM</span>
           </Link>
 
-          {/* Main Showcase Hero */}
           <div className={styles.showcaseHero}>
-            {/* Live Floating Deal Card */}
             <div className={styles.floatingDealCard}>
               <div className={styles.pulseDot} />
               <div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>
-                  ₹18.5 Cr Deal Closed • Bandra West
+                  Structured Real Estate CRM for Indian Brokers
                 </div>
                 <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>
-                  Matched with 4 HNW buyers in 24 hours via WhatsApp Pitch
+                  Buyer inquiries, private owner sheets, site visits, and GST invoicing
                 </div>
               </div>
             </div>
 
             <h1 className={styles.showcaseHeading}>
-              The Operating System for Elite Real Estate Brokerages.
+              One organized workspace for your brokerage.
             </h1>
             <p className={styles.showcaseSub}>
-              Supercharge your agency with automated buyer matching, 1-click WhatsApp site visit bookings, and live deal pipeline tracking.
+              Keep seller contacts strictly private, share matched flats on WhatsApp in one tap, and track deals from Token to Registration.
             </p>
 
-            {/* Stat Pills */}
             <div className={styles.statPills}>
               <div className={styles.statPill}>
-                <strong>₹450+ Cr</strong> Deals Closed
+                <strong>₹ L / Cr</strong> Native Currency
               </div>
               <div className={styles.statPill}>
-                <strong>15,000+</strong> HNW Buyers
+                <strong>RERA</strong> Carpet Area Ready
               </div>
               <div className={styles.statPill}>
-                <strong>99.8%</strong> Client Showing Turnout
-              </div>
-            </div>
-
-            {/* Testimonial Box */}
-            <div className={styles.testimonialBox}>
-              <p className={styles.quoteText}>
-                &ldquo;AgentLadders transformed our brokerage. The instant WhatsApp pitch generator and automated buyer match engine helped our 18 brokers double closed transactions in 90 days.&rdquo;
-              </p>
-              <div className={styles.authorRow}>
-                <Image
-                  src="/images/avatar_agent.jpg"
-                  alt="Rajesh Singhania"
-                  width={36}
-                  height={36}
-                  className={styles.authorAvatar}
-                />
-                <div>
-                  <div className={styles.authorName}>Rajesh Singhania</div>
-                  <div className={styles.authorTitle}>Managing Director • Apex Luxury Realty, Mumbai</div>
-                </div>
+                <strong>18% GST</strong> Brokerage Billing
               </div>
             </div>
           </div>
 
-          {/* Trust Badges Footer */}
           <div className={styles.trustFooter}>
             <div className={styles.trustBadgeItem}>
-              <ShieldIcon size={14} color="#059669" /> RERA & GST Compliant
+              <ShieldIcon size={14} color="#059669" /> Private Owner Records
             </div>
             <div className={styles.trustBadgeItem}>
-              <CheckIcon size={14} color="#059669" /> 256-Bit SSL Encryption
+              <CheckIcon size={14} color="#059669" /> 2FA Protected Login
             </div>
             <div className={styles.trustBadgeItem}>
-              <WhatsAppIcon size={14} color="#059669" /> WhatsApp Cloud Engine
+              <WhatsAppIcon size={14} color="#059669" /> WhatsApp Portfolio Share
             </div>
           </div>
         </div>
@@ -401,12 +359,11 @@ export default function LoginPage() {
       {/* ── RIGHT FORM PANEL ── */}
       <div className={styles.formPanel}>
         <div className={styles.formContainer}>
-          {/* Mobile-Only Brand Header */}
           <Link href="/" className={styles.mobileBrandHeader}>
             <div className={styles.mobileBrandLogo}>⬡</div>
             <div className={styles.mobileBrandText}>
               <span className={styles.mobileBrandName}>AgentLadders</span>
-              <span className={styles.mobileBrandTag}>India Real Estate OS</span>
+              <span className={styles.mobileBrandTag}>India Real Estate CRM</span>
             </div>
           </Link>
 
@@ -414,59 +371,12 @@ export default function LoginPage() {
             <>
               <div className={styles.formHeader}>
                 <div className={styles.formTag}>
-                  Agency Cockpit Login
+                  Workspace Sign In
                 </div>
                 <h2 className={styles.formTitle}>Welcome back</h2>
                 <p className={styles.formSubtitle}>
-                  Sign in to manage your inventory, active leads, and deals.
+                  Sign in with your agency email to manage inquiries, properties, site visits, and deals.
                 </p>
-              </div>
-
-              {/* Quick Demo Autofill Switcher */}
-              <div className={styles.demoSection}>
-                <div className={styles.demoHeader}>
-                  <span className={styles.demoTitle}>
-                    1-Click Demo Accounts
-                  </span>
-                  <span style={{ fontSize: 11, color: '#64748b' }}>Select to fill</span>
-                </div>
-                <div className={styles.demoGrid}>
-                  <button
-                    type="button"
-                    onClick={fillAgencyAdmin}
-                    className={styles.demoCard}
-                    style={{
-                      borderColor: activeDemo === 'agency' ? 'var(--primary)' : 'var(--border-color)',
-                      backgroundColor: activeDemo === 'agency' ? '#f0fdf4' : '#ffffff'
-                    }}
-                  >
-                    <div>
-                      <div className={styles.demoRole}>
-                        <BuildingIcon size={14} color="var(--primary)" /> Agency Owner
-                      </div>
-                      <div className={styles.demoEmail}>marcus@vancerealty.com</div>
-                    </div>
-                    <div className={styles.demoHint}>Tap to fill →</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={fillSuperAdmin}
-                    className={styles.demoCard}
-                    style={{
-                      borderColor: activeDemo === 'admin' ? 'var(--primary)' : 'var(--border-color)',
-                      backgroundColor: activeDemo === 'admin' ? '#f0fdf4' : '#ffffff'
-                    }}
-                  >
-                    <div>
-                      <div className={styles.demoRole}>
-                        <ShieldIcon size={14} color="var(--primary)" /> Super Admin
-                      </div>
-                      <div className={styles.demoEmail}>aditya@agentladders.com</div>
-                    </div>
-                    <div className={styles.demoHint}>Tap to fill →</div>
-                  </button>
-                </div>
               </div>
 
               {/* Error Banner */}
@@ -663,7 +573,7 @@ export default function LoginPage() {
                     </button>
                   </div>
                   <div style={{ fontSize: 12, color: '#64748b', marginTop: 8, lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <InfoIcon size={13} color="#059669" /> <span><em>Tip:</em> In demo mode, you can also enter <code>123456</code> or your configured backup code.</span>
+                    <InfoIcon size={13} color="#059669" /> <span>Enter the 6-digit OTP sent to your email, your authenticator TOTP code, or an emergency backup code.</span>
                   </div>
                 </div>
 
@@ -774,6 +684,7 @@ export default function LoginPage() {
                       style={{ paddingLeft: 14 }}
                       required
                     />
+                    <PasswordRequirements password={invitePassword} confirmPassword={inviteConfirmPassword} />
                   </div>
 
                   <button

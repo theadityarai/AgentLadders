@@ -486,7 +486,7 @@ export default function CalendarPage() {
                 <div>
                   <label style={{ fontSize: '13px', fontWeight: 500, display: 'block', marginBottom: '4px' }}>Attendees</label>
                   <input
-                    placeholder="e.g. Marcus Vance, John Doe, Client Legal Advisor"
+                    placeholder="e.g. Rohan Verma, Client Legal Advisor"
                     value={form.attendees}
                     onChange={e => setForm({ ...form, attendees: e.target.value })}
                     style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1' }}

@@ -167,7 +167,7 @@ export default function InvoicesPage() {
 
   // Agency branding & invoice configuration
   const [agencyInfo, setAgencyInfo] = useState<{ name: string; phone?: string; whatsapp?: string }>({
-    name: 'Vance Luxury Realty'
+    name: 'Real Estate Advisory'
   });
   const [invoiceSettings, setInvoiceSettings] = useState<AgencyInvoiceSettings>(DEFAULT_INVOICE_SETTINGS);
 
@@ -241,6 +241,40 @@ export default function InvoicesPage() {
     }
     loadInvoices();
     loadMeta();
+
+    if (typeof window !== 'undefined' && window.location.search.includes('new=true')) {
+      const params = new URLSearchParams(window.location.search);
+      const client = params.get('client') || '';
+      const phone = params.get('phone') || '';
+      const amount = params.get('amount') || '';
+      const dealRef = params.get('dealRef') || '';
+      setEditingInvoice(null);
+      setForm({
+        number: generateInvoiceNumber(),
+        clientName: client,
+        clientPhone: phone,
+        clientEmail: '',
+        clientAddress: '',
+        clientGstin: '',
+        dealRef,
+        items: [{
+          id: getClientRandomId('item_'),
+          description: dealRef ? `Brokerage Commission - ${dealRef}` : 'Real Estate Advisory & Brokerage Fee',
+          sacCode: '997221',
+          amount: amount || ''
+        }],
+        taxType: 'none',
+        taxRate: 'none',
+        issueDate: new Date().toISOString().split('T')[0],
+        dueDate: new Date(Date.now() + 86400000 * 14).toISOString().split('T')[0],
+        status: 'Pending',
+        notes: '',
+        paymentDate: new Date().toISOString().split('T')[0],
+        paymentMode: 'NEFT / RTGS',
+        paymentRef: ''
+      });
+      setShowModal(true);
+    }
   }, []);
 
   // Keyboard escape listeners

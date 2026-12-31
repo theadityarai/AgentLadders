@@ -1,122 +1,96 @@
 import { NextResponse } from 'next/server';
-import { getDb, saveDb, generateDummyDataForAgency } from '@/lib/db';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-
-import { canMutateCRMRecords } from '@/lib/rbac';
-import { sanitizeString, generateSecureId } from '@/lib/sanitize';
+import { saveDb, generateDummyDataForAgency } from '@/lib/db';
+import { generateSecureId } from '@/lib/sanitize';
+import { cleanStr, requireAuth, safeJson } from '@/lib/api-auth';
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth();
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if ((db.companies || []).filter(c => c.agencyId === user.agencyId).length === 0) {
-    generateDummyDataForAgency(user.agencyId, db);
+  if ((ctx.db.companies || []).filter(c => c.agencyId === ctx.agencyId).length === 0) {
+    generateDummyDataForAgency(ctx.agencyId, ctx.db);
   }
 
-  const agencyCompanies = (db.companies || []).filter(c => c.agencyId === user.agencyId);
+  const agencyCompanies = (ctx.db.companies || []).filter(c => c.agencyId === ctx.agencyId);
   return NextResponse.json({ companies: agencyCompanies });
 }
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to create companies.' }, { status: 403 });
-  }
-
-  const data = await req.json();
   const newCompany = {
-    ...data,
     id: generateSecureId('comp_'),
-    agencyId: user.agencyId,
-    name: sanitizeString(data.name || 'New Company', 120),
-    industry: sanitizeString(data.industry || 'Real Estate', 100),
-    website: sanitizeString(data.website || '', 200),
-    contactPerson: sanitizeString(data.contactPerson || '', 100),
-    phone: sanitizeString(data.phone || '', 30),
-    email: sanitizeString(data.email || '', 100),
-    address: sanitizeString(data.address || '', 300),
-    taxId: sanitizeString(data.taxId || '', 50),
-    createdAt: new Date().toISOString()
+    agencyId: ctx.agencyId,
+    name: cleanStr(data.name, 120) || 'New Company',
+    industry: cleanStr(data.industry, 100) || 'Real Estate',
+    website: cleanStr(data.website, 200),
+    contactPerson: cleanStr(data.contactPerson, 100),
+    phone: cleanStr(data.phone, 30),
+    email: cleanStr(data.email, 100),
+    address: cleanStr(data.address, 300),
+    taxId: cleanStr(data.taxId, 50),
+    createdAt: new Date().toISOString(),
   };
 
-  if (!db.companies) db.companies = [];
-  db.companies.push(newCompany);
-  await saveDb(db);
+  if (!ctx.db.companies) ctx.db.companies = [];
+  ctx.db.companies.push(newCompany as any);
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, company: newCompany });
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
 
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to modify companies.' }, { status: 403 });
+  if (typeof data.id !== 'string' || !data.id) {
+    return NextResponse.json({ error: 'Missing company id' }, { status: 400 });
   }
 
-  const data = await req.json();
-  if (!data.id) return NextResponse.json({ error: 'Missing company id' }, { status: 400 });
-
-  if (!db.companies) db.companies = [];
-  const index = db.companies.findIndex(c => c.id === data.id && c.agencyId === user.agencyId);
+  if (!ctx.db.companies) ctx.db.companies = [];
+  const index = ctx.db.companies.findIndex(c => c.id === data.id && c.agencyId === ctx.agencyId);
   if (index === -1) return NextResponse.json({ error: 'Company not found' }, { status: 404 });
 
+  const existing = ctx.db.companies[index] as any;
   const updatedCompany = {
-    ...db.companies[index],
-    ...data,
-    id: db.companies[index].id, // IMMUTABLE
-    agencyId: db.companies[index].agencyId, // IMMUTABLE: tenant isolation
-    name: data.name !== undefined ? sanitizeString(data.name, 120) : db.companies[index].name,
-    industry: data.industry !== undefined ? sanitizeString(data.industry, 100) : db.companies[index].industry,
-    website: data.website !== undefined ? sanitizeString(data.website, 200) : db.companies[index].website,
-    contactPerson: data.contactPerson !== undefined ? sanitizeString(data.contactPerson, 100) : db.companies[index].contactPerson,
-    phone: data.phone !== undefined ? sanitizeString(data.phone, 30) : db.companies[index].phone,
-    email: data.email !== undefined ? sanitizeString(data.email, 100) : db.companies[index].email,
-    address: data.address !== undefined ? sanitizeString(data.address, 300) : db.companies[index].address,
-    taxId: data.taxId !== undefined ? sanitizeString(data.taxId, 50) : db.companies[index].taxId,
-    updatedAt: new Date().toISOString()
+    ...existing,
+    id: existing.id,
+    agencyId: existing.agencyId,
+    name: data.name !== undefined ? cleanStr(data.name, 120) : existing.name,
+    industry: data.industry !== undefined ? cleanStr(data.industry, 100) : existing.industry,
+    website: data.website !== undefined ? cleanStr(data.website, 200) : existing.website,
+    contactPerson: data.contactPerson !== undefined ? cleanStr(data.contactPerson, 100) : existing.contactPerson,
+    phone: data.phone !== undefined ? cleanStr(data.phone, 30) : existing.phone,
+    email: data.email !== undefined ? cleanStr(data.email, 100) : existing.email,
+    address: data.address !== undefined ? cleanStr(data.address, 300) : existing.address,
+    taxId: data.taxId !== undefined ? cleanStr(data.taxId, 50) : existing.taxId,
+    updatedAt: new Date().toISOString(),
   };
 
-  db.companies[index] = updatedCompany;
-  await saveDb(db);
+  ctx.db.companies[index] = updatedCompany;
+  await saveDb(ctx.db);
 
   return NextResponse.json({ success: true, company: updatedCompany });
 }
 
 export async function DELETE(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const db = await getDb();
-  const user = db.users.find(u => u.id === (session.user as any).id);
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-  if (!canMutateCRMRecords(user.role)) {
-    return NextResponse.json({ error: 'Forbidden: Read-Only users do not have permission to delete companies.' }, { status: 403 });
-  }
+  const { ctx, errorResponse } = await requireAuth({ mutate: true });
+  if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'Missing company id' }, { status: 400 });
 
-  if (db.companies) {
-    db.companies = db.companies.filter(c => !(c.id === id && c.agencyId === user.agencyId));
-    await saveDb(db);
+  if (ctx.db.companies) {
+    ctx.db.companies = ctx.db.companies.filter(c => !(c.id === id && c.agencyId === ctx.agencyId));
+    await saveDb(ctx.db);
   }
 
   return NextResponse.json({ success: true });

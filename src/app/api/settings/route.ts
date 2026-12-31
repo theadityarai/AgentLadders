@@ -5,7 +5,8 @@ import { authOptions } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { isValidPassword, isValidEmail, sanitizeString, generateRandom12Digits, generateSecureBackupCodes, generateSecureId } from '@/lib/sanitize';
-import { canUpdateUserRole, canRemoveUser, canInviteUsers, getAllowedInviteRoles, canManageBilling } from '@/lib/rbac';
+import { canUpdateUserRole, canRemoveUser, canInviteUsers, getAllowedInviteRoles, canManageBilling, canManageFinancials, normalizeRole } from '@/lib/rbac';
+import { cleanStr, safeJson, sanitizeMediaUrl, sanitizeStringArray } from '@/lib/api-auth';
 import { 
   DEFAULT_BHK_OPTIONS, 
   DEFAULT_PROPERTY_TYPES, 
@@ -169,11 +170,15 @@ export async function GET() {
     phone: user.phone || '',
     agencyId: user.agencyId,
     twoFactorEnabled: !!user.twoFactorEnabled,
-    twoFactorSecret: user.twoFactorSecret || (user.twoFactorEnabled ? `AGLD-${crypto.randomBytes(3).toString('hex').toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}` : ''),
-    twoFactorBackupCodes: user.twoFactorBackupCodes || (user.twoFactorEnabled ? generateSecureBackupCodes(5) : [])
+    backupCodesRemaining: Array.isArray(user.twoFactorBackupCodes) ? user.twoFactorBackupCodes.length : 0
   };
 
-  return NextResponse.json({ user: safeUser, agency, users: agencyUsers });
+  const safeAgency = agency ? (() => {
+    const { inviteToken: _omit, ...rest } = agency as any;
+    return rest;
+  })() : agency;
+
+  return NextResponse.json({ user: safeUser, agency: safeAgency, users: agencyUsers });
 }
 
 export async function PUT(req: Request) {
@@ -182,7 +187,9 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const data = await req.json();
+  const { data, errorResponse: jsonErr } = await safeJson(req);
+  if (jsonErr) return jsonErr;
+
   const db = await getDb();
   const sessionUserEmail = session.user.email?.toLowerCase().trim();
   const sessionUserId = (session.user as any).id;
@@ -193,79 +200,113 @@ export async function PUT(req: Request) {
   if (agencyIndex === -1) return NextResponse.json({ error: 'Agency not found' }, { status: 404 });
 
   const { action } = data;
-  const userRole = (user.role || '').toUpperCase();
-  const isSuperAdmin = userRole === 'SUPER_ADMIN' || user.email === 'aditya@agentladders.com' || user.email === 'admin@agentladders.com';
-  const canManageUsers = ['OWNER', 'ADMIN', 'SUPER_ADMIN'].includes(userRole) || isSuperAdmin;
+  const userRole = normalizeRole(user.role);
+  const isSuperAdmin = userRole === 'SUPER_ADMIN';
+  const canConfigureAgency = canManageFinancials(userRole, isSuperAdmin);
   let invitedTemporaryPassword: string | undefined = undefined;
+  let new2FASetupPayload: { secret?: string; backupCodes?: string[] } | undefined = undefined;
 
   if (action === 'updateAgency') {
-    if (data.agencyName) db.agencies[agencyIndex].name = data.agencyName;
-    if (data.country) db.agencies[agencyIndex].country = data.country;
-    if (data.currency) db.agencies[agencyIndex].currency = data.currency;
-    if (data.timezone) db.agencies[agencyIndex].timezone = data.timezone;
-    if (data.whatsapp !== undefined) {
-      const cleanWa = data.whatsapp.trim();
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Only Owners, Managers, or Admins can update agency profile settings.' }, { status: 403 });
+    }
+    const cleanAgencyName = cleanStr(data.agencyName, 120);
+    if (cleanAgencyName) db.agencies[agencyIndex].name = cleanAgencyName;
+    const cleanCountry = cleanStr(data.country, 60);
+    if (cleanCountry) db.agencies[agencyIndex].country = cleanCountry;
+    const cleanCurrency = cleanStr(data.currency, 10);
+    if (cleanCurrency) db.agencies[agencyIndex].currency = cleanCurrency;
+    const cleanTz = cleanStr(data.timezone, 60);
+    if (cleanTz) db.agencies[agencyIndex].timezone = cleanTz;
+
+    if (typeof data.whatsapp === 'string') {
+      const cleanWa = cleanStr(data.whatsapp, 30);
       db.agencies[agencyIndex].whatsapp = cleanWa;
       db.agencies[agencyIndex].phone = cleanWa;
-    } else if (data.phone !== undefined) {
-      const cleanPh = data.phone.trim();
+    } else if (typeof data.phone === 'string') {
+      const cleanPh = cleanStr(data.phone, 30);
       db.agencies[agencyIndex].phone = cleanPh;
       db.agencies[agencyIndex].whatsapp = cleanPh;
     }
     if (data.logo !== undefined) {
-      db.agencies[agencyIndex].logo = data.logo;
-      db.agencies[agencyIndex].logoUrl = data.logo;
+      const cleanLogo = sanitizeMediaUrl(data.logo);
+      db.agencies[agencyIndex].logo = cleanLogo;
+      db.agencies[agencyIndex].logoUrl = cleanLogo;
     }
   } 
   else if (action === 'updateAgencyLogo') {
-    db.agencies[agencyIndex].logo = data.logo || '';
-    db.agencies[agencyIndex].logoUrl = data.logo || '';
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to change agency logo.' }, { status: 403 });
+    }
+    const cleanLogo = sanitizeMediaUrl(data.logo);
+    db.agencies[agencyIndex].logo = cleanLogo;
+    db.agencies[agencyIndex].logoUrl = cleanLogo;
   }
   else if (action === 'updateProfilePhoto') {
-    user.avatar = data.avatar || '';
-    user.image = data.avatar || '';
+    const cleanAvatar = sanitizeMediaUrl(data.avatar);
+    user.avatar = cleanAvatar;
+    user.image = cleanAvatar;
   }
   else if (action === 'updatePlan') {
     if (!canManageBilling(userRole, isSuperAdmin)) {
       return NextResponse.json({ error: 'Forbidden: Only the Agency Owner can modify subscription plans.' }, { status: 403 });
     }
-    db.agencies[agencyIndex].plan = data.plan;
+    const cleanPlan = cleanStr(data.plan, 40);
+    if (cleanPlan) db.agencies[agencyIndex].plan = cleanPlan;
   }
   else if (action === 'updateBranding') {
-    if (data.fontFamily) db.agencies[agencyIndex].fontFamily = data.fontFamily;
-    if (data.colorScheme) db.agencies[agencyIndex].colorScheme = data.colorScheme;
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to update branding.' }, { status: 403 });
+    }
+    if (typeof data.fontFamily === 'string') db.agencies[agencyIndex].fontFamily = cleanStr(data.fontFamily, 40);
+    if (typeof data.colorScheme === 'string') db.agencies[agencyIndex].colorScheme = cleanStr(data.colorScheme, 40);
     if (data.logo !== undefined) {
-      db.agencies[agencyIndex].logo = data.logo;
-      db.agencies[agencyIndex].logoUrl = data.logo;
+      const cleanLogo = sanitizeMediaUrl(data.logo);
+      db.agencies[agencyIndex].logo = cleanLogo;
+      db.agencies[agencyIndex].logoUrl = cleanLogo;
     }
   }
   else if (action === 'updateConfig') {
-    if (data.bhkOptions) db.agencies[agencyIndex].bhkOptions = data.bhkOptions;
-    if (data.propertyTypes) db.agencies[agencyIndex].propertyTypes = data.propertyTypes;
-    if (data.leadSources) db.agencies[agencyIndex].leadSources = data.leadSources;
-    if (data.propertySpecs) db.agencies[agencyIndex].propertySpecs = data.propertySpecs;
-    if (data.constructionStages) db.agencies[agencyIndex].constructionStages = data.constructionStages;
-    if (data.vastuOptions) db.agencies[agencyIndex].vastuOptions = data.vastuOptions;
-    if (data.dealStages) db.agencies[agencyIndex].dealStages = data.dealStages;
-    if (data.parkingOptions) db.agencies[agencyIndex].parkingOptions = data.parkingOptions;
-    if (data.propertyStatuses) db.agencies[agencyIndex].propertyStatuses = data.propertyStatuses;
-    if (data.leadStatuses) db.agencies[agencyIndex].leadStatuses = data.leadStatuses;
-    if (data.siteVisitStatuses) db.agencies[agencyIndex].siteVisitStatuses = data.siteVisitStatuses;
-    if (data.taskStatuses) db.agencies[agencyIndex].taskStatuses = data.taskStatuses;
-    if (data.clientStatuses) db.agencies[agencyIndex].clientStatuses = data.clientStatuses;
-    if (data.invoiceStatuses) db.agencies[agencyIndex].invoiceStatuses = data.invoiceStatuses;
-    if (data.statusColors && typeof data.statusColors === 'object') {
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to update workflow pipelines.' }, { status: 403 });
+    }
+    if (Array.isArray(data.bhkOptions)) db.agencies[agencyIndex].bhkOptions = sanitizeStringArray(data.bhkOptions);
+    if (Array.isArray(data.propertyTypes)) db.agencies[agencyIndex].propertyTypes = sanitizeStringArray(data.propertyTypes);
+    if (Array.isArray(data.leadSources)) db.agencies[agencyIndex].leadSources = sanitizeStringArray(data.leadSources);
+    if (Array.isArray(data.propertySpecs)) db.agencies[agencyIndex].propertySpecs = sanitizeStringArray(data.propertySpecs);
+    if (Array.isArray(data.constructionStages)) db.agencies[agencyIndex].constructionStages = sanitizeStringArray(data.constructionStages);
+    if (Array.isArray(data.vastuOptions)) db.agencies[agencyIndex].vastuOptions = sanitizeStringArray(data.vastuOptions);
+    if (Array.isArray(data.dealStages)) db.agencies[agencyIndex].dealStages = sanitizeStringArray(data.dealStages);
+    if (Array.isArray(data.parkingOptions)) db.agencies[agencyIndex].parkingOptions = sanitizeStringArray(data.parkingOptions);
+    if (Array.isArray(data.propertyStatuses)) db.agencies[agencyIndex].propertyStatuses = sanitizeStringArray(data.propertyStatuses);
+    if (Array.isArray(data.leadStatuses)) db.agencies[agencyIndex].leadStatuses = sanitizeStringArray(data.leadStatuses);
+    if (Array.isArray(data.siteVisitStatuses)) db.agencies[agencyIndex].siteVisitStatuses = sanitizeStringArray(data.siteVisitStatuses);
+    if (Array.isArray(data.taskStatuses)) db.agencies[agencyIndex].taskStatuses = sanitizeStringArray(data.taskStatuses);
+    if (Array.isArray(data.clientStatuses)) db.agencies[agencyIndex].clientStatuses = sanitizeStringArray(data.clientStatuses);
+    if (Array.isArray(data.invoiceStatuses)) db.agencies[agencyIndex].invoiceStatuses = sanitizeStringArray(data.invoiceStatuses);
+    if (data.statusColors && typeof data.statusColors === 'object' && !Array.isArray(data.statusColors)) {
+      const cleanColors: Record<string, string> = {};
+      for (const [k, v] of Object.entries(data.statusColors)) {
+        if (typeof v === 'string') cleanColors[cleanStr(k, 60)] = cleanStr(v, 30);
+      }
       db.agencies[agencyIndex].statusColors = {
         ...(db.agencies[agencyIndex].statusColors || {}),
-        ...data.statusColors
+        ...cleanColors
       };
     }
   }
   else if (action === 'updateStatusColors') {
-    if (data.statusColors && typeof data.statusColors === 'object') {
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to modify status colors.' }, { status: 403 });
+    }
+    if (data.statusColors && typeof data.statusColors === 'object' && !Array.isArray(data.statusColors)) {
+      const cleanColors: Record<string, string> = {};
+      for (const [k, v] of Object.entries(data.statusColors)) {
+        if (typeof v === 'string') cleanColors[cleanStr(k, 60)] = cleanStr(v, 30);
+      }
       db.agencies[agencyIndex].statusColors = {
         ...(db.agencies[agencyIndex].statusColors || {}),
-        ...data.statusColors
+        ...cleanColors
       };
       await saveDb(db);
       return NextResponse.json({
@@ -275,32 +316,49 @@ export async function PUT(req: Request) {
     }
   }
   else if (action === 'updateInvoiceSettings') {
-    const inv = data.invoiceSettings || {};
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Only Owners, Managers, or Admins can edit bank, UPI, or GST billing details.' }, { status: 403 });
+    }
+    const inv = data.invoiceSettings && typeof data.invoiceSettings === 'object' ? data.invoiceSettings : {};
     db.agencies[agencyIndex].invoiceSettings = {
-      agencyName: sanitizeString(inv.agencyName ?? (db.agencies[agencyIndex].name || '')),
-      tagline: sanitizeString(inv.tagline ?? ''),
-      gstin: sanitizeString(inv.gstin ?? ''),
-      reraReg: sanitizeString(inv.reraReg ?? ''),
-      address: sanitizeString(inv.address ?? ''),
-      phone: sanitizeString(inv.phone ?? ''),
-      email: sanitizeString(inv.email ?? ''),
-      pan: sanitizeString(inv.pan ?? ''),
-      accountName: sanitizeString(inv.accountName ?? ''),
-      bankName: sanitizeString(inv.bankName ?? ''),
-      accountType: sanitizeString(inv.accountType ?? 'Current'),
-      accountNumber: sanitizeString(inv.accountNumber ?? ''),
-      ifscCode: sanitizeString(inv.ifscCode ?? ''),
-      upiId: sanitizeString(inv.upiId ?? ''),
-      placeOfSupply: sanitizeString(inv.placeOfSupply ?? ''),
-      sacCode: sanitizeString(inv.sacCode ?? ''),
-      defaultNotes: sanitizeString(inv.defaultNotes ?? ''),
+      agencyName: cleanStr(inv.agencyName ?? db.agencies[agencyIndex].name ?? '', 120),
+      tagline: cleanStr(inv.tagline ?? '', 160),
+      gstin: cleanStr(inv.gstin ?? '', 30),
+      reraReg: cleanStr(inv.reraReg ?? '', 60),
+      address: cleanStr(inv.address ?? '', 300),
+      phone: cleanStr(inv.phone ?? '', 30),
+      email: cleanStr(inv.email ?? '', 120),
+      pan: cleanStr(inv.pan ?? '', 20),
+      accountName: cleanStr(inv.accountName ?? '', 120),
+      bankName: cleanStr(inv.bankName ?? '', 120),
+      accountType: cleanStr(inv.accountType ?? 'Current', 30),
+      accountNumber: cleanStr(inv.accountNumber ?? '', 40),
+      ifscCode: cleanStr(inv.ifscCode ?? '', 20),
+      upiId: cleanStr(inv.upiId ?? '', 80),
+      placeOfSupply: cleanStr(inv.placeOfSupply ?? '', 80),
+      sacCode: cleanStr(inv.sacCode ?? '', 20),
+      defaultNotes: cleanStr(inv.defaultNotes ?? '', 500),
       enableGstTaxation: Boolean(inv.enableGstTaxation)
     };
     await saveDb(db);
     return NextResponse.json({ success: true, invoiceSettings: db.agencies[agencyIndex].invoiceSettings });
   }
   else if (action === 'updateNotifications') {
-    db.agencies[agencyIndex].notificationPrefs = data.notificationPrefs;
+    if (!canConfigureAgency) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to update agency notification defaults.' }, { status: 403 });
+    }
+    if (data.notificationPrefs && typeof data.notificationPrefs === 'object' && !Array.isArray(data.notificationPrefs)) {
+      const cleanedPrefs: Record<string, { inApp: boolean; email: boolean }> = {};
+      for (const [k, v] of Object.entries(data.notificationPrefs)) {
+        if (v && typeof v === 'object') {
+          cleanedPrefs[cleanStr(k, 80)] = {
+            inApp: Boolean((v as any).inApp),
+            email: Boolean((v as any).email),
+          };
+        }
+      }
+      db.agencies[agencyIndex].notificationPrefs = cleanedPrefs;
+    }
   }
   else if (action === 'inviteUser') {
     if (!canInviteUsers(userRole, isSuperAdmin)) {
@@ -337,14 +395,14 @@ export async function PUT(req: Request) {
     };
     db.users.push(newUser);
 
-    // Add welcome notification for the agency
+    // Add notification WITHOUT storing plaintext temporary password
     db.notifications = db.notifications || [];
     db.notifications.unshift({
       id: generateSecureId('notif_'),
       agencyId: user.agencyId,
       userId: user.id,
-      title: 'New Team Member Invited 👥',
-      message: `${cleanName} (${data.email}) was invited as ${cleanRole}. Temporary password is ${temporaryPassword}.`,
+      title: 'New Team Member Invited',
+      message: `${cleanName} (${data.email.toLowerCase().trim()}) was invited as ${cleanRole}.`,
       type: 'info',
       read: false,
       createdAt: new Date().toISOString()
@@ -416,11 +474,12 @@ export async function PUT(req: Request) {
     });
   }
   else if (action === 'enable2FA') {
+    const generatedSecret = user.twoFactorSecret || `AGLD-${crypto.randomBytes(3).toString('hex').toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const generatedCodes = generateSecureBackupCodes(5);
     user.twoFactorEnabled = true;
-    user.twoFactorSecret = data.secret || user.twoFactorSecret || `AGLD-${crypto.randomBytes(3).toString('hex').toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-    user.twoFactorBackupCodes = data.backupCodes && Array.isArray(data.backupCodes) && data.backupCodes.length > 0
-      ? data.backupCodes
-      : generateSecureBackupCodes(5);
+    user.twoFactorSecret = generatedSecret;
+    user.twoFactorBackupCodes = generatedCodes;
+    new2FASetupPayload = { secret: generatedSecret, backupCodes: generatedCodes };
 
     db.auditLogs = db.auditLogs || [];
     db.auditLogs.unshift({
@@ -515,18 +574,23 @@ export async function PUT(req: Request) {
   const updatedAgencyUsers = db.users.filter(u => u.agencyId === user.agencyId).map(u => ({
     id: u.id, name: u.name, email: u.email, role: u.role
   }));
+  const safeAgencyAfterSave = (() => {
+    const { inviteToken: _omit, ...rest } = db.agencies[agencyIndex] as any;
+    return rest;
+  })();
+
   return NextResponse.json({
     success: true,
     temporaryPassword: invitedTemporaryPassword,
-    agency: db.agencies[agencyIndex],
+    agency: safeAgencyAfterSave,
     user: {
       id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
       twoFactorEnabled: !!user.twoFactorEnabled,
-      twoFactorSecret: user.twoFactorSecret,
-      twoFactorBackupCodes: user.twoFactorBackupCodes
+      backupCodesRemaining: Array.isArray(user.twoFactorBackupCodes) ? user.twoFactorBackupCodes.length : 0,
+      ...(new2FASetupPayload ? { twoFactorSecret: new2FASetupPayload.secret, twoFactorBackupCodes: new2FASetupPayload.backupCodes } : {})
     },
     users: updatedAgencyUsers
   });

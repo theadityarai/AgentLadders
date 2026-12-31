@@ -14,3 +14,11 @@ export function getSessionCookieName(): string {
     ? '__Secure-next-auth.session-token'
     : 'next-auth.session-token';
 }
+
+export function getAuthSecret(): string | undefined {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (secret && secret.trim().length > 0) {
+    return secret.trim();
+  }
+  return undefined;
+}
